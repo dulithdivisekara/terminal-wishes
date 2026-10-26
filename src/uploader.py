@@ -8,10 +8,11 @@ import os
 import re
 import subprocess
 from typing import Dict, Any
+from src.shortener import URLShortener
 
 
 class GistUploader:
-    """Manages secure secret hosting via GitHub Gists."""
+    """Manages secure secret hosting and deletion via GitHub Gists."""
 
     @staticmethod
     def is_gh_authenticated() -> bool:
@@ -21,6 +22,17 @@ class GistUploader:
             return res.returncode == 0
         except FileNotFoundError:
             return False
+
+    @staticmethod
+    def burn(gist_id_or_url: str) -> bool:
+        """
+        Remotely deletes a secret Gist using GitHub CLI, instantly burning the payload.
+        """
+        match = re.search(r"([a-f0-9]{20,32})", gist_id_or_url)
+        gist_id = match.group(1) if match else gist_id_or_url.strip()
+
+        proc = subprocess.run(["gh", "gist", "delete", gist_id], capture_output=True, text=True)
+        return proc.returncode == 0
 
     @staticmethod
     def publish(sh_file_path: str, ps1_file_path: str, description: str = "CipherDrop Dispatch") -> Dict[str, Any]:
@@ -62,8 +74,11 @@ class GistUploader:
         sh_raw_url = f"{raw_base}/{sh_name}"
         ps1_raw_url = f"{raw_base}/{ps1_name}"
 
-        unix_cmd = f"curl -sL {sh_raw_url} | bash"
-        win_cmd = f"irm {ps1_raw_url} | iex"
+        sh_short_url = URLShortener.shorten(sh_raw_url)
+        ps1_short_url = URLShortener.shorten(ps1_raw_url)
+
+        unix_cmd = f"curl -sL {sh_short_url} | bash"
+        win_cmd = f"irm {ps1_short_url} | iex"
 
         return {
             "gist_url": gist_url,
@@ -71,6 +86,8 @@ class GistUploader:
             "username": username,
             "sh_url": sh_raw_url,
             "ps1_url": ps1_raw_url,
+            "sh_short_url": sh_short_url,
+            "ps1_short_url": ps1_short_url,
             "unix_command": unix_cmd,
             "windows_command": win_cmd
         }

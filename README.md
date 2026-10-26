@@ -1,20 +1,37 @@
-# ⚡ CipherDrop
+# ⚡ CipherDrop v2.0
 
 > **Cinematic, zero-dependency terminal letters & encrypted message delivery framework.**  
-> Send movie-style typewriter letters, ASCII banners, and AES-256 encrypted dispatches directly into anyone's terminal with a single pasteable command.
+> Send movie-style typewriter letters, animated ASCII banners, and AES-256 encrypted dispatches directly into anyone's terminal with a single pasteable command.
 
 [![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](LICENSE)
-[![Platform](https://img.shields.io/badge/Platform-Linux%20%7C%20macOS%20%7C%20Windows-blue)](README.md)
+[![Cost](https://img.shields.io/badge/Cost-%240.00%20(Free%20Forever)-brightgreen)](README.md)
+[![Platform](https://img.shields.io/badge/Platform-Linux%20%7C%20macOS%20%7C%20Windows%20%7C%20Web-blue)](README.md)
 [![Security](https://img.shields.io/badge/Encryption-AES--256--CBC%20%2B%20PBKDF2-brightgreen)](README.md)
 [![Zero-Dependency](https://img.shields.io/badge/Recipient%20Dependencies-0-orange)](README.md)
 
 ---
 
-## 🎬 The Vision
+## 💰 100% Free Lifetime Guarantee ($0.00 Cost)
 
-Remember those classic spy and hacker movies where an operative turns on their monitor, pastes a cryptic string, and a glowing green terminal executes a secure handshake before typing out a secret dispatch line by line?
+As an IT undergraduate, you never have to spend a cent to host or run this project:
+* **Private Codebase Hosting**: GitHub (100% Free)
+* **Secret Dispatches**: GitHub Secret Gists (100% Free, unlimited bandwidth)
+* **URL Shortening**: `is.gd` public gateway (100% Free, zero API keys or accounts required)
+* **Client Encryption**: Local OpenSSL & Python (Open Source)
+* **Mobile Web Terminal**: Static single-page HTML player (100% Free, zero server required)
 
-**CipherDrop** brings that experience to life. It lets you write personalized, heartfelt messages, birthday wishes, and secret notes in clean markdown files on your computer, preview the exact animation locally, and compile them into self-executing one-liners that run on **any** computer without requiring the recipient to install Python, Node, or any third-party tools.
+---
+
+## 🎭 Emotional Archetypes & Tone Packs
+
+CipherDrop v2.0 introduces specialized visual, audible, and emotional cadences:
+
+| Archetype | Theme | Animation | Visual Palette | Cadence & Atmosphere |
+| :--- | :--- | :--- | :--- | :--- |
+| **Friendship / Birthday** | `matrix` | Matrix Rain | Neon Matrix Green & Gold | Upbeat, celebratory, terminal bell alert |
+| **Girlfriend / Romance** | `romance` | Beating Heart | Sakura Pink & Electric Violet | Gentle, affectionate, thoughtful pauses |
+| **Ex-Girlfriend / Rage** | `rage` | Burning Flames | Blood Crimson Red & Fire Orange | Fast, intense, warning sirens, **10s Self-Destruct** |
+| **Apology / Amends** | `apology` | Storm Rain | Slate Blue & Misty Grey | Slow, reflective, hesitant, dignified |
 
 ---
 
@@ -23,163 +40,107 @@ Remember those classic spy and hacker movies where an operative turns on their m
 * **Zero Recipient Dependencies:**
   * 🍎 **macOS & 🐧 Linux:** Runs via native `curl` and `bash`.
   * 🪟 **Windows:** Runs via native PowerShell (`irm ... | iex`).
-* **Cinematic Visuals & Audio:**
-  * Secure handshake connection animation.
-  * Real-time Matrix digital rain sequence.
-  * Terminal audio alert bell on dramatic beats.
-  * Adaptive human-cadence typewriter effect with natural pauses at punctuation.
-  * Multi-line ASCII banners (Birthday cakes, custom block lettering, ciphers).
-* **The "Instagram Story" Cipher Mode:**
-  * Encrypt your message with military-grade **AES-256-CBC** and **PBKDF2**.
-  * Post the one-liner command publicly on your Instagram Story or group chat.
-  * Random onlookers who paste it get an **"ACCESS DENIED"** self-destruct sequence.
-  * Only your target friend with the secret passcode can unlock and decrypt the stream.
-* **Separation of Content & Engine:**
-  * Letters live in simple, editable Markdown files (`letters/*.md`).
-  * Customize speed, theme (`matrix`, `cyberpunk`, `amber`, `classic`), banners, and passcodes per letter.
-* **One-Click Secure Publishing:**
-  * Integrates with GitHub CLI (`gh gist`) to publish encrypted scripts as unlisted, secret drops with immediate copy-paste one-liners.
+  * 📱 **Mobile Phone (Instagram Story):** Includes a standalone retro CRT Web Terminal player (`dist/<name>.html`) so followers or friends on iPhone/Android can tap and experience the terminal in Safari/Chrome.
+* **Compact Instagram One-Liners:**
+  * Integrated with `is.gd` so long Gist URLs are automatically shortened into clean links:  
+    `curl -sL https://is.gd/xyz | bash`
+* **Burn-After-Reading & Self-Destruct:**
+  * **Client-side Buffer Wipe:** Angry letters can initiate a 10-second countdown and permanently wipe the terminal screen.
+  * **Remote Server Burn:** Run `./cli.py burn <gist_id>` to delete the secret drop from GitHub instantly, making all links a 404 dead end.
+* **Military-Grade Encryption:**
+  * AES-256-CBC with PBKDF2 (10,000 iterations). Anyone without the key sees an **"ACCESS DENIED"** sequence.
 
 ---
 
-## 🚀 Quick Start
+## 🚀 Quick Start Guide
 
-### 1. Requirements (Author's Machine Only)
-* Linux or macOS
-* Python 3.8+
-* `openssl` CLI (standard on Linux/macOS)
-* GitHub CLI (`gh`) authenticated with `gh auth login`
-
-*(Your friends need **zero** tools installed on their computers!)*
-
-### 2. Available Commands
+### 1. Create a Letter Draft
 
 ```bash
-# List all your draft letters
-./cli.py list
+# Create a romantic letter for your girlfriend (Sakura pink + beating heart)
+./cli.py new love_note --type romance
 
-# Create a new letter draft
-./cli.py new friend_birthday
+# Create a dignified closure / anger letter for an ex (Blood red + flames + self-destruct)
+./cli.py new closure --type rage
 
-# Preview the animation live in your own terminal
-./cli.py preview letters/friend_birthday.md
+# Create a sincere apology letter (Slate blue + rain)
+./cli.py new make_amends --type apology
 
-# Compile standalone packages into dist/ (.sh and .ps1)
-./cli.py build letters/friend_birthday.md
-
-# Publish to an unlisted secret gist & get ready-to-share one-liners
-./cli.py publish letters/friend_birthday.md
+# Create a birthday letter
+./cli.py new friend_birthday --type birthday
 ```
+
+### 2. Preview the Animation in Your Terminal
+
+```bash
+./cli.py preview letters/love_note.md
+./cli.py preview letters/closure.md
+```
+*(Watch the exact heartbeat, flames, and typing cadence live!)*
+
+### 3. Build Standalone Distributables
+
+```bash
+./cli.py build letters/love_note.md
+```
+Generates 3 zero-dependency artifacts in `dist/`:
+* `dist/love_note.sh` (macOS / Linux)
+* `dist/love_note.ps1` (Windows PowerShell)
+* `dist/love_note.html` (Mobile Web Terminal)
+
+### 4. Publish to Instagram Story / Private Drop
+
+```bash
+./cli.py publish letters/love_note.md
+```
+Prints ready-to-copy, shortened one-liners and an Instagram teaser caption!
+
+### 5. Burn / Self-Destruct a Sent Letter
+
+```bash
+./cli.py burn <gist_id_or_url>
+```
+Instantly vaporizes the gist from GitHub.
 
 ---
 
-## ✍️ Writing a Letter (`letters/friend_birthday.md`)
-
-Each letter is an editable Markdown file with YAML-style configuration at the top:
+## ✍️ Example: Ex-Girlfriend Rage & Closure Letter
 
 ```markdown
 ---
-recipient: "My Brother & Closest Friend"
-theme: "matrix"             # Options: matrix, cyberpunk, amber, classic
-typing_speed: 0.035         # Speed in seconds (0.02 = fast, 0.05 = slow)
-cadence_jitter: true        # Realistic human pauses after commas & periods
-encrypted: true             # Enable AES-256 passcode protection
-passcode: "BROTHERHOOD"     # The secret key needed to unlock
-hint: "What binds two brothers together?"
-sound_bell: true            # Terminal alert bell
-matrix_intro: true          # Matrix rain transition
+recipient: "To Someone Who Once Mattered"
+theme: "rage"               # Blood red, flashing alerts
+animation_type: "flames"    # Animated burning flames ASCII
+typing_speed: 0.022         # Fast, sharp, cutting typing speed
+cadence_jitter: true        # Dramatic punctuation stops
+encrypted: true             # Instagram Story / Classified drop
+passcode: "GOODBYE"         # The final password
+hint: "The last word before it all ended"
+sound_bell: true            # Emergency alert siren
+self_destruct: true         # 10s countdown wipe after being read
 ---
 
 # BANNER
-HAPPY BIRTHDAY BRO
+BURNING BRIDGES
 
 # MESSAGE
-Hey my brother,
+I stayed silent for a long time, but there are truths that demand to be stated plainly before the door closes forever.
 
-Happy Birthday! 
+You treated my loyalty, my patience, and my genuine care as if they were disposable commodities. You took everything I offered and gave back deceit, excuses, and emotional cowardice.
 
-I wanted to take a moment today to step back and tell you something I don't say out loud often enough.
+Here is the reality: You did not break me. You simply exposed your own limits...
 
-Looking back at where I started and who I am today, you played an irreplaceable part in shaping me into a better person...
+Consider this my final transmission. The link is severed, the memories are purged, and you no longer occupy a single breath in my future.
+
+Do not contact me. We are done.
 
 # FOOTER
-Transmitted from: Dulith Divisekara
-[TERMINAL SECURE RELAY // MISSION COMPLETE]
+STATUS: ARCHIVE ZEROED. CONNECTION PERMANENTLY SEVERED.
 ```
 
 ---
 
-## 📸 The "Instagram Story" Movie Scene Workflow
-
-Want to drop a movie-style teaser on Instagram, Discord, or WhatsApp?
-
-1. **Write & Encrypt:**
-   In your letter file, set `encrypted: true` and define your `passcode` and `hint`.
-
-2. **Publish:**
-   ```bash
-   ./cli.py publish letters/friend_birthday.md
-   ```
-   The CLI outputs the ready-to-paste commands:
-   * **macOS / Linux:** `curl -sL https://gist.githubusercontent.com/.../raw/friend_birthday.sh | bash`
-   * **Windows:** `irm https://gist.githubusercontent.com/.../raw/friend_birthday.ps1 | iex`
-
-3. **Post on Instagram Story:**
-   > **[CLASSIFIED TRANSMISSION DETECTED]**  
-   > Special dispatch routed to terminal.  
-   > Open your terminal and run:  
-   > `curl -sL https://gist.githubusercontent.com/.../raw/friend_birthday.sh | bash`  
-   > *(Windows: `irm ... | iex`)*  
-   >  
-   > *Hint: What binds two brothers together?*  
-   > *If you know the secret key, the transmission is yours.*
-
-4. **What Happens When Followers Try It:**
-   * Anyone without the key sees:
-     ```
-     [●] TRANSMISSION RECEIVED: DISPATCH_ID #7749
-     [●] SENDER: Dulith Divisekara
-     [●] SECURITY: CLASSIFIED "EYES ONLY" (AES-256)
-     [?] INTEL HINT: What binds two brothers together?
-     [?] ENTER PASSPHRASE TO DECRYPT: *******
-     
-     [-] AUTHENTICATION FAILED.
-     [-] KEY MISMATCH. PAYLOAD DESTROYED TO PREVENT BREACH.
-     ```
-   * When your friend enters the correct passcode:
-     ```
-     [✔] KEY VERIFIED. INTEGRITY CHECK 100% PASSED.
-     ```
-     The screen flashes into falling Matrix green rain, sounds the terminal bell, illuminates the birthday banner, and types out your personal letter!
-
----
-
-## 🛡️ Architecture & Cryptography
-
-```
-+-------------------------------------------------------------+
-|                     CipherDrop Engine                       |
-+-------------------------------------------------------------+
-                              |
-       +----------------------+----------------------+
-       |                                             |
-[Linux / macOS]                                  [Windows]
-- Standard Bash                                 - PowerShell 5.1 / 7+
-- OpenSSL AES-256-CBC                           - .NET System.Security.Cryptography.Aes
-- PBKDF2 HMAC-SHA256 (10,000 iter)             - PBKDF2 HMAC-SHA256 (10,000 iter)
-- ANSI Escape Color Engine                      - Native Host Foreground Colors
-```
-
-1. **Key Derivation:**
-   Passcodes are stretched using **PBKDF2** with **HMAC-SHA256**, 10,000 iterations, and a cryptographically random 8-byte salt.
-2. **Cipher:**
-   Payloads are encrypted using **AES-256 in CBC mode** with PKCS7 padding.
-3. **Integrity Verification:**
-   Decryption verifies an internal magic integrity token (`CIPHERDROP_OK`). Attempting decryption with an invalid passcode fails instantly without leaking data or outputting binary garbage.
-
----
-
-## 🧪 Running Automated Tests
+## 🧪 Automated Testing
 
 ```bash
 python3 -m unittest discover tests

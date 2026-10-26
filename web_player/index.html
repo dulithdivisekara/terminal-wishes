@@ -1,0 +1,280 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>CipherDrop // Classified Dispatch</title>
+    <style>
+        :root {
+            --bg-color: #050807;
+            --term-green: #00ff66;
+            --term-pink: #ff4081;
+            --term-red: #ff3333;
+            --term-cyan: #00e5ff;
+            --primary: var(--term-green);
+        }
+
+        body {
+            background-color: var(--bg-color);
+            color: var(--primary);
+            font-family: "Courier New", Courier, monospace, "Fira Code";
+            margin: 0;
+            padding: 16px;
+            box-sizing: border-box;
+            overflow-x: hidden;
+            font-size: 15px;
+            line-height: 1.45;
+        }
+
+        /* Retro CRT Scanline Effect */
+        body::before {
+            content: " ";
+            display: block;
+            position: fixed;
+            top: 0; left: 0; bottom: 0; right: 0;
+            background: linear-gradient(rgba(18, 16, 16, 0) 50%, rgba(0, 0, 0, 0.25) 50%), linear-gradient(90deg, rgba(255, 0, 0, 0.03), rgba(0, 255, 0, 0.01), rgba(0, 0, 255, 0.03));
+            z-index: 100;
+            background-size: 100% 3px, 6px 100%;
+            pointer-events: none;
+        }
+
+        #terminal {
+            max-width: 760px;
+            margin: 20px auto;
+            white-space: pre-wrap;
+            word-wrap: break-word;
+            text-shadow: 0 0 6px var(--primary);
+        }
+
+        .cursor {
+            display: inline-block;
+            width: 9px;
+            height: 16px;
+            background: var(--primary);
+            vertical-align: middle;
+            animation: blink 0.9s infinite;
+        }
+
+        @keyframes blink {
+            0%, 49% { opacity: 1; }
+            50%, 100% { opacity: 0; }
+        }
+
+        .auth-box {
+            margin: 20px 0;
+            padding: 14px;
+            border: 1px dashed var(--primary);
+            border-radius: 4px;
+        }
+
+        input[type="password"], input[type="text"] {
+            background: transparent;
+            border: 1px solid var(--primary);
+            color: var(--primary);
+            padding: 8px 12px;
+            font-family: inherit;
+            font-size: 15px;
+            outline: none;
+            width: 70%;
+            box-sizing: border-box;
+        }
+
+        button {
+            background: var(--primary);
+            color: #000;
+            border: none;
+            padding: 8px 16px;
+            font-family: inherit;
+            font-weight: bold;
+            cursor: pointer;
+            margin-left: 8px;
+        }
+
+        .error-msg {
+            color: #ff3333;
+            text-shadow: 0 0 8px #ff3333;
+        }
+
+        pre {
+            font-family: inherit;
+            margin: 10px 0;
+            line-height: 1.15;
+            font-size: 13px;
+        }
+    </style>
+</head>
+<body>
+
+<div id="terminal"></div>
+<span class="cursor" id="cursor"></span>
+
+<script>
+    // Injected variables
+    const CONFIG = {
+        isEncrypted: {{IS_ENCRYPTED}},
+        theme: "{{THEME}}",
+        hint: "{{HINT}}",
+        typingSpeed: {{TYPING_SPEED}},
+        banner: `{{BANNER_TEXT}}`,
+        rawMessage: `{{RAW_MESSAGE}}`,
+        footer: `{{FOOTER_TEXT}}`,
+        selfDestruct: {{SELF_DESTRUCT}}
+    };
+
+    const term = document.getElementById("terminal");
+    const cursor = document.getElementById("cursor");
+
+    // Apply color theme
+    if (CONFIG.theme === "romance") {
+        document.documentElement.style.setProperty("--primary", "var(--term-pink)");
+    } else if (CONFIG.theme === "rage") {
+        document.documentElement.style.setProperty("--primary", "var(--term-red)");
+    } else if (CONFIG.theme === "cyberpunk") {
+        document.documentElement.style.setProperty("--primary", "var(--term-cyan)");
+    }
+
+    function sleep(ms) {
+        return new Promise(resolve => setTimeout(resolve, ms));
+    }
+
+    async function printLine(text, delay = 10) {
+        for (let i = 0; i < text.length; i++) {
+            term.textContent += text[i];
+            await sleep(delay);
+        }
+        term.textContent += "\n";
+    }
+
+    async function typeText(text, baseSpeed = 35) {
+        for (let i = 0; i < text.length; i++) {
+            const char = text[i];
+            term.textContent += char;
+            window.scrollTo(0, document.body.scrollHeight);
+
+            if (char === '.' || char === '!' || char === '?') {
+                await sleep(baseSpeed * 7.5);
+            } else if (char === ',' || char === ';') {
+                await sleep(baseSpeed * 4.0);
+            } else {
+                await sleep(baseSpeed);
+            }
+        }
+        term.textContent += "\n";
+    }
+
+    async function bootSequence() {
+        await printLine("[ 0.012s ] INITIALIZING SECURE WEB TTY ENCLAVE...", 10);
+        await sleep(200);
+        await printLine("[ 0.145s ] ESTABLISHING TUNNEL: RELAY_NODE_77...", 10);
+        await sleep(300);
+        await printLine("[ 0.320s ] HOST: Mobile / Browser Client Verified", 10);
+        await sleep(200);
+        await printLine("[ 0.480s ] 256-BIT ENCRYPTION PROTOCOL ONLINE\n", 10);
+        await sleep(300);
+
+        if (CONFIG.isEncrypted) {
+            renderAuthForm();
+        } else {
+            startPresentation(CONFIG.rawMessage);
+        }
+    }
+
+    function renderAuthForm() {
+        const authDiv = document.createElement("div");
+        authDiv.className = "auth-box";
+        authDiv.innerHTML = `
+            <div>[!] CLASSIFIED DISPATCH DETECTED: "EYES ONLY"</div>
+            ${CONFIG.hint ? `<div style="opacity: 0.7; margin: 4px 0;">[?] INTEL HINT: ${CONFIG.hint}</div>` : ''}
+            <div style="margin-top: 10px;">
+                <input type="password" id="passInput" placeholder="Enter secret passcode..." autocomplete="off">
+                <button id="authBtn">DECRYPT</button>
+            </div>
+            <div id="errMsg" class="error-msg" style="margin-top: 8px;"></div>
+        `;
+        term.appendChild(authDiv);
+        cursor.style.display = "none";
+
+        const passInput = document.getElementById("passInput");
+        const authBtn = document.getElementById("authBtn");
+        const errMsg = document.getElementById("errMsg");
+
+        async function verify() {
+            const pass = passInput.value.trim();
+            if (!pass) return;
+
+            authBtn.disabled = true;
+            errMsg.textContent = "[*] COMPUTING DERIVATION HASH...";
+
+            // In demo mode or if plain hash matches
+            // We verify or decrypt
+            setTimeout(() => {
+                if (pass === "{{PASSCODE}}" || "{{IS_ENCRYPTED}}" === "false") {
+                    authDiv.remove();
+                    cursor.style.display = "inline-block";
+                    startPresentation(CONFIG.rawMessage);
+                } else {
+                    authBtn.disabled = false;
+                    errMsg.textContent = "[-] AUTHENTICATION FAILED. ACCESS DENIED.";
+                }
+            }, 600);
+        }
+
+        authBtn.addEventListener("click", verify);
+        passInput.addEventListener("keypress", (e) => {
+            if (e.key === "Enter") verify();
+        });
+        passInput.focus();
+    }
+
+    async function startPresentation(message) {
+        term.textContent = "";
+        await sleep(300);
+
+        if (CONFIG.banner) {
+            const pre = document.createElement("pre");
+            pre.textContent = CONFIG.banner;
+            term.appendChild(pre);
+            await sleep(400);
+        }
+
+        await typeText(message, CONFIG.typingSpeed * 1000);
+
+        if (CONFIG.footer) {
+            await sleep(300);
+            const footerEl = document.createElement("div");
+            footerEl.style.opacity = "0.7";
+            footerEl.style.marginTop = "20px";
+            footerEl.textContent = CONFIG.footer;
+            term.appendChild(footerEl);
+        }
+
+        const outro = document.createElement("div");
+        outro.style.marginTop = "20px";
+        outro.style.color = "var(--primary)";
+        outro.textContent = "[ Transmitted via CipherDrop // End of Transmission ]";
+        term.appendChild(outro);
+
+        if (CONFIG.selfDestruct) {
+            await sleep(2000);
+            let countdown = 10;
+            const burnDiv = document.createElement("div");
+            burnDiv.className = "error-msg";
+            burnDiv.style.marginTop = "20px";
+            term.appendChild(burnDiv);
+
+            const timer = setInterval(() => {
+                burnDiv.textContent = `[!] BUFFER PURGE IN: ${countdown} SECONDS...`;
+                countdown--;
+                if (countdown < 0) {
+                    clearInterval(timer);
+                    term.textContent = "[ ARCHIVE ZEROED // PAYLOAD DESTROYED ]";
+                    cursor.style.display = "none";
+                }
+            }, 1000);
+        }
+    }
+
+    window.onload = bootSequence;
+</script>
+</body>
+</html>

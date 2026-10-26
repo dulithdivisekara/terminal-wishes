@@ -10,6 +10,8 @@ $Ciphertext = "{{CIPHERTEXT}}"
 $PlaintextB64 = "{{PLAINTEXT_B64}}"
 $Hint = "{{HINT}}"
 $Theme = "{{THEME}}"
+$AnimationType = "{{ANIMATION_TYPE}}"
+$SelfDestruct = ("{{SELF_DESTRUCT}}" -eq "true")
 $TypingSpeed = [double]"{{TYPING_SPEED}}"
 $CadenceJitter = ("{{CADENCE_JITTER}}" -eq "true")
 $SoundBell = ("{{SOUND_BELL}}" -eq "true")
@@ -37,6 +39,21 @@ switch ($Theme) {
         $PrimaryColor = "White"
         $SecondaryColor = "Gray"
         $AccentColor = "DarkGray"
+    }
+    "romance" {
+        $PrimaryColor = "Magenta"
+        $SecondaryColor = "DarkMagenta"
+        $AccentColor = "Red"
+    }
+    "rage" {
+        $PrimaryColor = "Red"
+        $SecondaryColor = "DarkRed"
+        $AccentColor = "Yellow"
+    }
+    "apology" {
+        $PrimaryColor = "Cyan"
+        $SecondaryColor = "DarkCyan"
+        $AccentColor = "Gray"
     }
     default {
         $PrimaryColor = "Green"
@@ -128,8 +145,60 @@ if ($IsEncrypted -eq "true") {
     $FinalMessage = [System.Text.Encoding]::UTF8.GetString($rawBytes)
 }
 
-# Matrix Digital Rain Sequence
-if ($MatrixIntro -eq "true") {
+# Cinematic Visual Transition Sequence
+if ($AnimationType -eq "heart") {
+    for ($beat = 1; $beat -le 3; $beat++) {
+        Clear-Host
+        Write-Host "        .---. .---." -ForegroundColor $PrimaryColor
+        Write-Host "       /     V     \" -ForegroundColor $PrimaryColor
+        Write-Host "       \           /" -ForegroundColor $PrimaryColor
+        Write-Host "        `-.     .-'" -ForegroundColor $PrimaryColor
+        Write-Host "           `---'" -ForegroundColor $PrimaryColor
+        Start-Sleep -Milliseconds 150
+
+        Clear-Host
+        Write-Host "         ,d88b.d88b," -ForegroundColor $AccentColor
+        Write-Host "         88888888888" -ForegroundColor $AccentColor
+        Write-Host "         `Y8888888Y'" -ForegroundColor $AccentColor
+        Write-Host "           `Y888Y'" -ForegroundColor $AccentColor
+        Write-Host "             `Y'" -ForegroundColor $AccentColor
+        Start-Sleep -Milliseconds 200
+
+        Clear-Host
+        Write-Host "       .-''''-.  .-''''-." -ForegroundColor $PrimaryColor
+        Write-Host "      /        \/        \" -ForegroundColor $PrimaryColor
+        Write-Host "     |                    |" -ForegroundColor $PrimaryColor
+        Write-Host "      \                  /" -ForegroundColor $PrimaryColor
+        Write-Host "       `-.            .-'" -ForegroundColor $PrimaryColor
+        Write-Host "          `-.      .-'" -ForegroundColor $PrimaryColor
+        Write-Host "             `----'" -ForegroundColor $PrimaryColor
+        Start-Sleep -Milliseconds 300
+    }
+    Start-Sleep -Milliseconds 200
+} elseif ($AnimationType -eq "flames") {
+    for ($f = 1; $f -le 4; $f++) {
+        Clear-Host
+        Write-Host "           (  .      )" -ForegroundColor $PrimaryColor
+        Write-Host "           )           (              )" -ForegroundColor $PrimaryColor
+        Write-Host "                 .  '   .   '  .  '  . " -ForegroundColor $PrimaryColor
+        Write-Host "        (    , )       (.   )  (   ',    )" -ForegroundColor $PrimaryColor
+        Write-Host "         .' ) ( . )    ,  ( ,     )   ( ." -ForegroundColor $PrimaryColor
+        Write-Host "      ). , ( .   (  ) ( , ')  . (  ,  )   )" -ForegroundColor $PrimaryColor
+        Write-Host "     (_,)___(_,)_(_,)_(_,)_(_,)_(_,)_(_,) " -ForegroundColor $PrimaryColor
+        Start-Sleep -Milliseconds 120
+
+        Clear-Host
+        Write-Host "                 (  .      )" -ForegroundColor $AccentColor
+        Write-Host "           )           (              )" -ForegroundColor $AccentColor
+        Write-Host "        .       .  '   .   '  .  '  ." -ForegroundColor $AccentColor
+        Write-Host "        (    , )       (.   )  (   ',    )" -ForegroundColor $AccentColor
+        Write-Host "         .' ) ( . )    ,  ( ,     )   ( ." -ForegroundColor $AccentColor
+        Write-Host "      ). , ( .   (  ) ( , ')  . (  ,  )   )" -ForegroundColor $AccentColor
+        Write-Host "     (_,)_(_,)_(_,)_(_,)_(_,)_(_,)_(_,)_  " -ForegroundColor $AccentColor
+        Start-Sleep -Milliseconds 120
+    }
+    Start-Sleep -Milliseconds 200
+} elseif ($MatrixIntro -eq "true") {
     Clear-Host
     $chars = "0123456789ABCDEF!@#$%^&*+-~=".ToCharArray()
     $random = New-Object System.Random
@@ -203,4 +272,20 @@ if ($FooterB64) {
 }
 
 Write-Host "`n[ Transmitted via CipherDrop // End of Transmission ]" -ForegroundColor $AccentColor
+
+# Self Destruct Sequence
+if ($SelfDestruct) {
+    Write-Host "`n======================================================================" -ForegroundColor Red
+    Write-Host " [!] NOTICE: THIS DISPATCH HAS BEEN MARKED TO SELF-DESTRUCT." -ForegroundColor Red
+    Write-Host "======================================================================" -ForegroundColor Red
+
+    for ($s = 10; $s -ge 1; $s--) {
+        Write-Host " [!] TERMINAL MEMORY PURGE IN: $s SECONDS...`r" -NoNewline -ForegroundColor Red
+        Start-Sleep -Seconds 1
+    }
+    Clear-Host
+    Write-Host "[ ARCHIVE ZEROED // PAYLOAD DESTROYED // CONNECTION TERMINATED ]" -ForegroundColor DarkGray
+    Start-Sleep -Milliseconds 800
+}
+
 [Console]::CursorVisible = $true

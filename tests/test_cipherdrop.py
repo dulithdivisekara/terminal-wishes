@@ -90,13 +90,32 @@ Happy birthday to my brother!
             "footer": "End"
         }
         compiler = LetterCompiler(dist_dir="dist")
-        sh_path, ps1_path = compiler.compile(sample_parsed, output_name="unit_test_run")
+        sh_path, ps1_path, html_path = compiler.compile(sample_parsed, output_name="unit_test_run")
         self.assertTrue(os.path.exists(sh_path))
         self.assertTrue(os.path.exists(ps1_path))
+        self.assertTrue(os.path.exists(html_path))
 
         # Test bash syntax check
         check = subprocess.run(["bash", "-n", sh_path], capture_output=True, text=True)
         self.assertEqual(check.returncode, 0, f"Bash syntax check failed: {check.stderr}")
+
+    def test_romance_and_rage_compile(self):
+        for tpl in ["romance_girlfriend.md", "rage_ex_closure.md"]:
+            path = os.path.join("letters", "templates", tpl)
+            parsed = LetterParser.parse(path)
+            compiler = LetterCompiler(dist_dir="dist")
+            sh, ps, html = compiler.compile(parsed, output_name=f"test_{tpl.replace('.md', '')}")
+            self.assertTrue(os.path.exists(sh))
+            self.assertTrue(os.path.exists(ps))
+            self.assertTrue(os.path.exists(html))
+            check = subprocess.run(["bash", "-n", sh], capture_output=True, text=True)
+            self.assertEqual(check.returncode, 0)
+
+    def test_shortener_fallback(self):
+        from src.shortener import URLShortener
+        # Empty or invalid url should safely return original
+        res = URLShortener.shorten("https://example.com/test")
+        self.assertTrue(res.startswith("http"))
 
 
 if __name__ == "__main__":

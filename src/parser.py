@@ -19,6 +19,7 @@ class LetterParser:
         metadata: Dict[str, Any] = {
             "recipient": "Friend",
             "theme": "matrix",
+            "animation_type": "default",
             "typing_speed": 0.035,
             "cadence_jitter": True,
             "encrypted": False,
@@ -26,6 +27,7 @@ class LetterParser:
             "hint": "",
             "sound_bell": True,
             "matrix_intro": True,
+            "self_destruct": False,
         }
 
         # Check for frontmatter between --- and ---

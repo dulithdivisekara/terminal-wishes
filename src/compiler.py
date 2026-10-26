@@ -35,15 +35,30 @@ class LetterCompiler:
         if is_encrypted and not passcode:
             raise ValueError("Encryption is enabled but no passcode was provided in letter frontmatter or CLI arguments.")
 
+        theme = meta.get("theme", "matrix").lower()
+        anim_type = meta.get("animation_type", "default").lower()
+        if anim_type == "default":
+            if theme == "romance":
+                anim_type = "heart"
+            elif theme == "rage":
+                anim_type = "flames"
+            elif theme == "apology":
+                anim_type = "rain"
+            else:
+                anim_type = "matrix"
+
+        self_destruct = meta.get("self_destruct", False)
+
         # Process Banner: if banner has no newlines and is short, render it with block font!
         final_banner = banner_raw
         if banner_raw and "\n" not in banner_raw and len(banner_raw) <= 25:
-            cake_path = os.path.join(self.ascii_dir, "birthday_cake.txt")
-            cake_art = ""
-            if os.path.exists(cake_path):
-                with open(cake_path, "r", encoding="utf-8") as f:
-                    cake_art = f.read() + "\n\n"
-            final_banner = cake_art + render_banner(banner_raw)
+            header_art = ""
+            if "BDAY" in banner_raw.upper() or "BIRTHDAY" in banner_raw.upper():
+                cake_path = os.path.join(self.ascii_dir, "birthday_cake.txt")
+                if os.path.exists(cake_path):
+                    with open(cake_path, "r", encoding="utf-8") as f:
+                        header_art = f.read() + "\n\n"
+            final_banner = header_art + render_banner(banner_raw)
 
         # Base64 encode assets for clean embedding
         banner_b64 = base64.b64encode(final_banner.encode("utf-8")).decode("utf-8") if final_banner else ""
@@ -64,7 +79,9 @@ class LetterCompiler:
             "{{CIPHERTEXT}}": ciphertext,
             "{{PLAINTEXT_B64}}": plaintext_b64,
             "{{HINT}}": hint,
-            "{{THEME}}": meta.get("theme", "matrix"),
+            "{{THEME}}": theme,
+            "{{ANIMATION_TYPE}}": anim_type,
+            "{{SELF_DESTRUCT}}": "true" if self_destruct else "false",
             "{{TYPING_SPEED}}": str(meta.get("typing_speed", 0.035)),
             "{{CADENCE_JITTER}}": "true" if meta.get("cadence_jitter", True) else "false",
             "{{SOUND_BELL}}": "true" if meta.get("sound_bell", True) else "false",
@@ -98,4 +115,28 @@ class LetterCompiler:
         with open(ps_out_path, "w", encoding="utf-8") as f:
             f.write(ps_code)
 
-        return sh_out_path, ps_out_path
+        # 3. Compile Web Player (HTML)
+        web_tpl_path = os.path.join("web_player", "index.html")
+        html_out_path = os.path.join(self.dist_dir, f"{output_name}.html")
+        if os.path.exists(web_tpl_path):
+            with open(web_tpl_path, "r", encoding="utf-8") as f:
+                html_code = f.read()
+
+            html_replacements = {
+                "{{IS_ENCRYPTED}}": "true" if is_encrypted else "false",
+                "{{THEME}}": theme,
+                "{{HINT}}": hint.replace('"', '\\"'),
+                "{{TYPING_SPEED}}": str(meta.get("typing_speed", 0.035)),
+                "{{BANNER_TEXT}}": final_banner.replace("`", "\\`"),
+                "{{RAW_MESSAGE}}": message_raw.replace("`", "\\`"),
+                "{{FOOTER_TEXT}}": footer_raw.replace("`", "\\`"),
+                "{{SELF_DESTRUCT}}": "true" if self_destruct else "false",
+                "{{PASSCODE}}": passcode
+            }
+            for key, val in html_replacements.items():
+                html_code = html_code.replace(key, val)
+
+            with open(html_out_path, "w", encoding="utf-8") as f:
+                f.write(html_code)
+
+        return sh_out_path, ps_out_path, html_out_path
