@@ -1,0 +1,19 @@
+# Build artifacts
+dist/
+*.sh.tmp
+*.ps1.tmp
+.preview_temp*
+
+# Python
+__pycache__/
+*.py[cod]
+*$py.class
+*.so
+.Python
+env/
+venv/
+.venv/
+
+# Environment / OS
+.DS_Store
+Thumbs.db
