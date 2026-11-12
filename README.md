@@ -28,7 +28,7 @@
 
 `terminal-wishes` pairs a responsive **Ink** (React for CLIs) authoring studio with zero-dependency compiled wish players for **Linux**, **macOS**, and **Windows**. Authors compose wishes in Markdown with YAML frontmatter, preview animations live in the terminal, and publish unlisted GitHub Gists that recipients run with a single `curl` or `irm` command.
 
-Every compiled wish adapts dynamically to the recipient's terminal width, handles piped `stdin` safely via `/dev/tty` (Bash) or `[Console]::ReadKey` (PowerShell), and supports interactive moments such as flickering ASCII cake candles with keypress blow-out, fireworks, typewriter cadence, and optional AES-256-CBC passcode protection.
+Every compiled wish adapts dynamically to the recipient's terminal width, handles piped `stdin` safely via `/dev/tty` (Bash) or `[Console]::ReadKey` (PowerShell), and renders 24-bit truecolor half-block pixel art (`▀`/`▄`) alongside a 2x4 sub-pixel Unicode Braille (`⣿`) fireworks physics engine inside Ink.
 
 ---
 

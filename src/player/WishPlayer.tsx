@@ -1,10 +1,16 @@
-import React, { useEffect, useMemo, useState } from 'react';
+import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { Box, Text, useApp, useInput } from 'ink';
 import TextInput from 'ink-text-input';
 import chalk from 'chalk';
 import { useTerminalSize } from '../ui/useTerminalSize.js';
 import { decryptOpenSSL } from '../core/crypto.js';
-import { getPalette, renderGradientBlock, renderGradientLine } from './palettes.js';
+import { getPalette, renderGradientLine } from './palettes.js';
+import {
+  FireworksEngine,
+  getGiftBoxFrame,
+  getPixelCakeFrame,
+  shimmerGradientBlock,
+} from './graphics.js';
 
 export interface WishPayload {
   isEncrypted: boolean;
@@ -25,16 +31,16 @@ export interface WishPayload {
   footer: string;
 }
 
-type Stage = 'passcode' | 'boot' | 'gift' | 'cake' | 'blowout' | 'card';
-type Tab = 0 | 1 | 2;
+type Stage = 'passcode' | 'boot' | 'gift' | 'gift_open' | 'cake' | 'blowout' | 'card';
+type Tab = 0 | 1 | 2 | 3;
 
-const CONFETTI_CHARS = ['✦', '✧', '★', '·', '˚', '✿', '*'];
+const CONFETTI_CHARS = ['✦', '✧', '★', '·', '˚', '*'];
 
 function makeSparkleStrip(width: number, tick: number, colors: string[]): string {
   const out: string[] = [];
   for (let i = 0; i < width; i++) {
-    const hash = (i * 7 + tick * 3) % 13;
-    if (hash === 0 || hash === 5) {
+    const hash = (i * 7 + tick * 2) % 15;
+    if (hash === 0 || hash === 6) {
       const ch = CONFETTI_CHARS[(i + tick) % CONFETTI_CHARS.length];
       const col = colors[(i + tick) % colors.length];
       out.push(chalk.hex(col)(ch));
@@ -43,43 +49,6 @@ function makeSparkleStrip(width: number, tick: number, colors: string[]): string
     }
   }
   return out.join('');
-}
-
-function getCakeLines(tick: number, blownOut: boolean, compact: boolean, primary: string, secondary: string, accent: string): string[] {
-  const flame0 = blownOut
-    ? chalk.dim('   .    )    .   ')
-    : [
-        chalk.hex(accent)('  *  ^  *  ^  *  '),
-        chalk.hex(primary)('  ^  ~  ^  ~  ^  '),
-        chalk.hex(accent)('  ~  *  ~  *  ~  '),
-      ][tick % 3];
-
-  if (compact) {
-    return [
-      flame0,
-      chalk.hex(accent)('  |  |  |  |  |  '),
-      chalk.hex(primary)(' ╭─────────────╮ '),
-      chalk.hex(secondary)(' │  H B D !    │ '),
-      chalk.hex(primary)(' ╰─────────────╯ '),
-    ];
-  }
-
-  const smokeLine = blownOut ? chalk.dim('    (   .   )    ') : '';
-  const sL = tick % 2 === 0 ? chalk.hex(accent)('✦') : chalk.hex(secondary)('✧');
-  const sR = tick % 2 === 0 ? chalk.hex(secondary)('✧') : chalk.hex(accent)('✦');
-
-  const lines = [
-    ...(smokeLine ? [smokeLine] : []),
-    `${sL} ${flame0} ${sR}`,
-    `   ${chalk.hex(accent)(' |  |  |  |  | ')}   `,
-    `  ${chalk.hex(primary)('╭───────────────╮')}  `,
-    `  ${chalk.hex(secondary)('│ ˚  *  ˚  *  ˚ │')}  `,
-    `  ${chalk.hex(primary)('├───────────────┤')}  `,
-    `  ${chalk.white.bold('│  H A P P Y    │')}  `,
-    `  ${chalk.hex(accent).bold('│    B - D A Y  │')}  `,
-    `  ${chalk.hex(primary)('╰───────────────╯')}  `,
-  ];
-  return lines;
 }
 
 export const WishPlayer: React.FC<{ payload: WishPayload; onExit?: () => void }> = ({
@@ -105,13 +74,28 @@ export const WishPlayer: React.FC<{ payload: WishPayload; onExit?: () => void }>
   const [tab, setTab] = useState<Tab>(0);
   const [voucherClaimed, setVoucherClaimed] = useState(false);
 
-  // Global animation heartbeat (~180ms)
+  const fwWidth = Math.max(32, Math.min(size.columns - 10, 56));
+  const fwHeight = 8;
+  const fireworksRef = useRef<FireworksEngine>(new FireworksEngine(fwWidth, fwHeight));
+  const [fireworkLines, setFireworkLines] = useState<string[]>([]);
+
+  useEffect(() => {
+    fireworksRef.current = new FireworksEngine(fwWidth, fwHeight);
+  }, [fwWidth]);
+
+  // Smooth ~11fps heartbeat for pixel-art flames, gradient shimmer, and Braille physics
   useEffect(() => {
     const id = setInterval(() => {
-      setTick((t) => (t + 1) % 1000);
-    }, 180);
+      setTick((t) => (t + 1) % 10000);
+      if (stage === 'blowout' || (stage === 'card' && tab === 3)) {
+        if (Math.random() < 0.22) {
+          fireworksRef.current.launchBurst();
+        }
+        setFireworkLines(fireworksRef.current.step());
+      }
+    }, 90);
     return () => clearInterval(id);
-  }, []);
+  }, [stage, tab]);
 
   // Stage 1: Boot progress bar
   useEffect(() => {
@@ -126,31 +110,42 @@ export const WishPlayer: React.FC<{ payload: WishPayload; onExit?: () => void }>
         }
         return Math.min(100, p + 10);
       });
-    }, 110);
+    }, 95);
     return () => clearInterval(id);
   }, [stage]);
 
-  // Stage 3b: Blowout transition -> Card
+  // Gift lid-pop transition -> Cake
+  useEffect(() => {
+    if (stage !== 'gift_open') return;
+    const timer = setTimeout(() => {
+      setStage(payload.animationType === 'cake' ? 'cake' : 'blowout');
+    }, 600);
+    return () => clearTimeout(timer);
+  }, [stage, payload.animationType]);
+
+  // Blowout + Braille Fireworks Finale -> Card
   useEffect(() => {
     if (stage !== 'blowout') return;
     if (payload.soundBell) {
       process.stdout.write('\x07');
     }
+    fireworksRef.current.launchBurst();
+    fireworksRef.current.launchBurst();
+    setFireworkLines(fireworksRef.current.step());
     const timer = setTimeout(() => {
       setTypedLen(0);
       setStage('card');
-    }, 1250);
+    }, 1600);
     return () => clearTimeout(timer);
   }, [stage, payload.soundBell]);
 
-  // Stage 4: Typewriter effect inside card
+  // Typewriter inside Card Tab 0
   useEffect(() => {
     if (stage !== 'card' || tab !== 0) return;
     if (typedLen >= messageText.length) return;
-    const ms = Math.max(8, Math.round((payload.typingSpeed || 0.025) * 700));
+    const ms = Math.max(8, Math.round((payload.typingSpeed || 0.025) * 650));
     const timer = setTimeout(() => {
-      // Reveal 2 chars at a time for silky smooth Ink frame rate
-      setTypedLen((n) => Math.min(messageText.length, n + 2));
+      setTypedLen((n) => Math.min(messageText.length, n + 3));
     }, ms);
     return () => clearTimeout(timer);
   }, [stage, tab, typedLen, messageText.length, payload.typingSpeed]);
@@ -164,7 +159,7 @@ export const WishPlayer: React.FC<{ payload: WishPayload; onExit?: () => void }>
     }
 
     if (stage === 'gift' && (key.return || input === ' ')) {
-      setStage(payload.animationType === 'cake' ? 'cake' : 'blowout');
+      setStage('gift_open');
       return;
     }
 
@@ -174,7 +169,7 @@ export const WishPlayer: React.FC<{ payload: WishPayload; onExit?: () => void }>
     }
 
     if (stage === 'card') {
-      if (input === 's' || input === 'S' || input === ' ') {
+      if (input === 's' || input === 'S') {
         setTypedLen(messageText.length);
       } else if (input === '1') {
         setTab(0);
@@ -182,12 +177,20 @@ export const WishPlayer: React.FC<{ payload: WishPayload; onExit?: () => void }>
         setTab(1);
       } else if (input === '3') {
         setTab(2);
+      } else if (input === '4') {
+        fireworksRef.current.launchBurst();
+        setTab(3);
       } else if (key.leftArrow) {
-        setTab((t) => ((t + 2) % 3) as Tab);
+        setTab((t) => ((t + 3) % 4) as Tab);
       } else if (key.rightArrow || key.tab) {
-        setTab((t) => ((t + 1) % 3) as Tab);
+        setTab((t) => ((t + 1) % 4) as Tab);
       } else if ((input === 'c' || input === 'C') && tab === 2) {
         setVoucherClaimed(true);
+      } else if ((input === ' ' || input === 'f' || input === 'F') && tab === 3) {
+        fireworksRef.current.launchBurst();
+        fireworksRef.current.launchBurst();
+      } else if (input === ' ' && tab === 0) {
+        setTypedLen(messageText.length);
       } else if (input === 'r' || input === 'R') {
         setStage('cake');
       }
@@ -208,11 +211,13 @@ export const WishPlayer: React.FC<{ payload: WishPayload; onExit?: () => void }>
 
   const isWide = size.columns >= 104;
   const isCompact = size.columns < 64;
-  const cardWidth = Math.min(size.columns - 4, isWide ? 68 : 74);
+  const cardWidth = Math.min(size.columns - 4, isWide ? 70 : 76);
   const sparkleColors = [palette.primaryHex, palette.secondaryHex, palette.accentHex];
-  const sparkleWidth = Math.max(24, Math.min(size.columns - 8, isWide ? 96 : cardWidth));
+  const sparkleWidth = Math.max(24, Math.min(size.columns - 8, isWide ? 100 : cardWidth));
 
-  // Center the entire Ink canvas inside the user's terminal viewport
+  const giftLines = getGiftBoxFrame(Math.floor(tick / 2), stage === 'gift_open');
+  const cakeLines = getPixelCakeFrame(Math.floor(tick / 2), stage === 'blowout');
+
   return (
     <Box
       flexDirection="column"
@@ -258,7 +263,7 @@ export const WishPlayer: React.FC<{ payload: WishPayload; onExit?: () => void }>
       {stage === 'boot' && (
         <Box
           flexDirection="column"
-          width={Math.min(58, size.columns - 4)}
+          width={Math.min(60, size.columns - 4)}
           borderStyle="round"
           borderColor={palette.cardBorderInk}
           paddingX={2}
@@ -270,7 +275,7 @@ export const WishPlayer: React.FC<{ payload: WishPayload; onExit?: () => void }>
               {bootProgress >= 20 ? '✓' : '·'} ssh {payload.recipient.toLowerCase()}@dec01.wish
             </Text>
             <Text color={palette.primaryHex}>
-              {bootProgress >= 50 ? '✓' : '·'} mounting pastel-confetti-engine
+              {bootProgress >= 50 ? '✓' : '·'} initializing 24-bit pixel & braille physics engine
             </Text>
             <Text color={palette.accentHex}>
               {bootProgress >= 80 ? '✓' : '·'} status: 200 OK ({payload.targetDate || payload.occasion})
@@ -288,7 +293,7 @@ export const WishPlayer: React.FC<{ payload: WishPayload; onExit?: () => void }>
         </Box>
       )}
 
-      {stage === 'gift' && (
+      {(stage === 'gift' || stage === 'gift_open') && (
         <Box
           flexDirection="column"
           alignItems="center"
@@ -298,24 +303,22 @@ export const WishPlayer: React.FC<{ payload: WishPayload; onExit?: () => void }>
           paddingX={2}
           paddingY={1}
         >
-          <Text>{makeSparkleStrip(38, tick, sparkleColors)}</Text>
+          <Text>{makeSparkleStrip(40, Math.floor(tick / 2), sparkleColors)}</Text>
           <Box marginY={1} flexDirection="column" alignItems="center">
-            <Text color={palette.accentHex}>      .-.   .-.      </Text>
-            <Text color={palette.primaryHex}>     (   \ /   )     </Text>
-            <Text color={palette.secondaryHex}>  ╭───────┴───────╮  </Text>
-            <Text color={palette.primaryHex}>  │       │       │  </Text>
-            <Text color={palette.secondaryHex}>  ├───────┼───────┤  </Text>
-            <Text color={palette.primaryHex}>  │  FOR  │ PINKY │  </Text>
-            <Text color={palette.secondaryHex}>  ╰───────┴───────╯  </Text>
+            {giftLines.map((line, i) => (
+              <Text key={i}>{line}</Text>
+            ))}
           </Box>
           <Text bold color={palette.accentHex}>
-            A {payload.targetDate || 'Dec 1'} delivery arrived for {payload.recipient}!
+            {stage === 'gift_open'
+              ? 'Unwrapping your Dec 1 surprise...'
+              : `A ${payload.targetDate || 'Dec 1'} delivery arrived for ${payload.recipient}!`}
           </Text>
-          <Box marginTop={1}>
-            <Text color={palette.secondaryHex}>
-              Press [ENTER] or [SPACE] to unwrap
-            </Text>
-          </Box>
+          {stage === 'gift' ? (
+            <Box marginTop={1}>
+              <Text color={palette.secondaryHex}>Press [ENTER] or [SPACE] to unwrap</Text>
+            </Box>
+          ) : null}
         </Box>
       )}
 
@@ -323,22 +326,23 @@ export const WishPlayer: React.FC<{ payload: WishPayload; onExit?: () => void }>
         <Box
           flexDirection="column"
           alignItems="center"
-          width={Math.min(62, size.columns - 4)}
+          width={Math.min(64, size.columns - 4)}
           borderStyle="round"
           borderColor={palette.borderInk}
           paddingX={2}
           paddingY={1}
         >
-          <Text>{makeSparkleStrip(42, tick, sparkleColors)}</Text>
+          {stage === 'blowout' ? (
+            <Box flexDirection="column" alignItems="center">
+              {fireworkLines.map((line, i) => (
+                <Text key={i}>{line}</Text>
+              ))}
+            </Box>
+          ) : (
+            <Text>{makeSparkleStrip(44, Math.floor(tick / 2), sparkleColors)}</Text>
+          )}
           <Box marginY={1} flexDirection="column" alignItems="center">
-            {getCakeLines(
-              tick,
-              stage === 'blowout',
-              isCompact,
-              palette.primaryHex,
-              palette.secondaryHex,
-              palette.accentHex
-            ).map((line, i) => (
+            {cakeLines.map((line, i) => (
               <Text key={i}>{line}</Text>
             ))}
           </Box>
@@ -347,34 +351,32 @@ export const WishPlayer: React.FC<{ payload: WishPayload; onExit?: () => void }>
               Make a wish & press [SPACE] or [ENTER] to blow out the candles!
             </Text>
           ) : (
-            <Text>{renderGradientLine('✦ Wish queued! Deploying your birthday card... ✦', palette.gradient)}</Text>
+            <Text>{renderGradientLine('✦ Wish queued! Launching birthday card... ✦', palette.gradient)}</Text>
           )}
-          <Text>{makeSparkleStrip(42, tick + 3, sparkleColors)}</Text>
+          <Text>{makeSparkleStrip(44, Math.floor(tick / 2) + 3, sparkleColors)}</Text>
         </Box>
       )}
 
       {stage === 'card' && (
         <Box flexDirection="column" alignItems="center">
-          {/* Top Sparkle & Gradient Banner */}
-          <Text>{makeSparkleStrip(sparkleWidth, tick, sparkleColors)}</Text>
+          <Text>{makeSparkleStrip(sparkleWidth, Math.floor(tick / 2), sparkleColors)}</Text>
           <Box marginY={1} flexDirection="column" alignItems="center">
             <Text>
-              {renderGradientBlock(
+              {shimmerGradientBlock(
                 isCompact ? payload.compactBanner : payload.banner,
+                Math.floor(tick / 2),
                 palette.gradient
               )}
             </Text>
           </Box>
 
-          {/* Main Responsive Bento Layout */}
           <Box flexDirection={isWide ? 'row' : 'column'} alignItems={isWide ? 'stretch' : 'center'} gap={1}>
-            {/* Left / Top Side Card: Mini Cake & Cute Metadata */}
             {isWide ? (
               <Box
                 flexDirection="column"
                 alignItems="center"
                 justifyContent="space-between"
-                width={28}
+                width={30}
                 borderStyle="round"
                 borderColor={palette.cardBorderInk}
                 paddingX={1}
@@ -382,18 +384,11 @@ export const WishPlayer: React.FC<{ payload: WishPayload; onExit?: () => void }>
               >
                 <Text>{renderGradientLine('★ DEC 01 RELEASE ★', palette.gradient)}</Text>
                 <Box flexDirection="column" alignItems="center" marginY={1}>
-                  {getCakeLines(
-                    tick,
-                    false,
-                    true,
-                    palette.primaryHex,
-                    palette.secondaryHex,
-                    palette.accentHex
-                  ).map((line, i) => (
+                  {cakeLines.map((line, i) => (
                     <Text key={i}>{line}</Text>
                   ))}
                 </Box>
-                <Box flexDirection="column" width={24}>
+                <Box flexDirection="column" width={26}>
                   <Text color={palette.secondaryHex}>To:     <Text color="white" bold>{payload.recipient}</Text></Text>
                   <Text color={palette.secondaryHex}>Status: <Text color="#38EF7D" bold>200 OK</Text></Text>
                   <Text color={palette.secondaryHex}>Bugs:   <Text color={palette.accentHex}>0 allowed</Text></Text>
@@ -402,7 +397,6 @@ export const WishPlayer: React.FC<{ payload: WishPayload; onExit?: () => void }>
               </Box>
             ) : null}
 
-            {/* Right / Primary Card: Interactive Tabs */}
             <Box
               flexDirection="column"
               width={cardWidth}
@@ -411,17 +405,19 @@ export const WishPlayer: React.FC<{ payload: WishPayload; onExit?: () => void }>
               paddingX={2}
               paddingY={1}
             >
-              {/* Tab Bar */}
               <Box justifyContent="space-between" marginBottom={1}>
                 <Box gap={2}>
                   <Text bold={tab === 0} color={tab === 0 ? palette.primaryHex : palette.mutedHex}>
-                    {tab === 0 ? '[1] Birthday Note' : ' 1  Birthday Note'}
+                    {tab === 0 ? '[1] Note' : ' 1  Note'}
                   </Text>
                   <Text bold={tab === 1} color={tab === 1 ? palette.secondaryHex : palette.mutedHex}>
-                    {tab === 1 ? '[2] Release Notes' : ' 2  Release Notes'}
+                    {tab === 1 ? '[2] Changelog' : ' 2  Changelog'}
                   </Text>
                   <Text bold={tab === 2} color={tab === 2 ? palette.accentHex : palette.mutedHex}>
-                    {tab === 2 ? '[3] Treat Voucher' : ' 3  Treat Voucher'}
+                    {tab === 2 ? '[3] Voucher' : ' 3  Voucher'}
+                  </Text>
+                  <Text bold={tab === 3} color={tab === 3 ? '#72EFDD' : palette.mutedHex}>
+                    {tab === 3 ? '[4] Fireworks' : ' 4  Fireworks'}
                   </Text>
                 </Box>
               </Box>
@@ -483,18 +479,41 @@ export const WishPlayer: React.FC<{ payload: WishPayload; onExit?: () => void }>
                 </Box>
               )}
 
+              {tab === 3 && (
+                <Box flexDirection="column" alignItems="center">
+                  <Box flexDirection="column" alignItems="center">
+                    {fireworkLines.map((line, i) => (
+                      <Text key={i}>{line}</Text>
+                    ))}
+                  </Box>
+                  <Box marginTop={1}>
+                    <Text color={palette.accentHex}>
+                      Press [SPACE] or [F] to launch a Braille particle burst!
+                    </Text>
+                  </Box>
+                </Box>
+              )}
+
               {payload.footer ? (
-                <Box marginTop={1} borderStyle="single" borderTop borderBottom={false} borderLeft={false} borderRight={false} borderColor={palette.mutedHex} paddingTop={1}>
+                <Box
+                  marginTop={1}
+                  borderStyle="single"
+                  borderTop
+                  borderBottom={false}
+                  borderLeft={false}
+                  borderRight={false}
+                  borderColor={palette.mutedHex}
+                  paddingTop={1}
+                >
                   <Text color={palette.accentHex}>{payload.footer}</Text>
                 </Box>
               ) : null}
             </Box>
           </Box>
 
-          {/* Interactive Footer Controls */}
           <Box marginTop={1}>
             <Text color={palette.mutedHex}>
-              [1/2/3 or ←/→] Switch Tabs  •  [S] Skip Typing  •  [R] Replay Cake  •  [Q] Exit
+              [1-4 or ←/→] Switch Tabs  •  [S] Skip Typing  •  [R] Replay Cake  •  [Q] Exit
             </Text>
           </Box>
         </Box>

@@ -4,7 +4,7 @@
 
 ## Hybrid Ink Delivery
 
-- **When Node.js >= 18 is installed** on the recipient's laptop: the `.sh` or `.ps1` launcher extracts the embedded Ink bundle to a temporary directory (cleaned up automatically on exit) and launches the full centered pastel Ink React UI, binding `/dev/tty` on Linux/macOS so keyboard shortcuts work even under `curl | bash`.
+- **When Node.js >= 18 is installed** on the recipient's laptop: the `.sh` or `.ps1` launcher extracts the embedded Ink bundle to a temporary directory (cleaned up automatically on exit) and launches the full centered pastel Ink React UI with 24-bit truecolor half-block pixel art (`▀`/`▄`) and 2x4 Braille sub-pixel fireworks physics, binding `/dev/tty` on Linux/macOS so keyboard shortcuts work even under `curl | bash`.
 - **When Node.js is absent**: it falls back seamlessly to the centered rounded-box pure Bash 3.2+ or PowerShell 5.1+ player.
 
 ## Linux & macOS (`curl -sL <url> | bash`)

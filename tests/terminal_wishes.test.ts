@@ -8,6 +8,14 @@ import { parseWishContent, parseWishFile } from '../src/core/parser.js';
 import { renderBlockBanner, renderCompactBanner } from '../src/core/banners.js';
 import { WishCompiler } from '../src/core/compiler.js';
 import { getPalette, renderGradientLine } from '../src/player/palettes.js';
+import {
+  BrailleCanvas,
+  FireworksEngine,
+  getGiftBoxFrame,
+  getPixelCakeFrame,
+  renderPixelGrid,
+  shimmerGradientBlock,
+} from '../src/player/graphics.js';
 
 describe('crypto', () => {
   it('encrypts and decrypts with OpenSSL PBKDF2 format', () => {
@@ -110,5 +118,33 @@ describe('compiler', () => {
     const grad = renderGradientLine('HAPPY BDAY PINKY', pal.gradient);
     expect(grad).toContain('H');
     expect(grad).toContain('Y');
+  });
+
+  it('renders 24-bit half-block pixel art and Braille physics fireworks', () => {
+    const grid = renderPixelGrid([
+      [[255, 100, 150], null],
+      [[100, 200, 255], [255, 220, 100]],
+    ]);
+    expect(grid.length).toBe(1);
+    expect(grid[0]).toContain('▀');
+    expect(grid[0]).toContain('▄');
+
+    const gift = getGiftBoxFrame(0, false);
+    const cake = getPixelCakeFrame(1, false);
+    expect(gift.length).toBeGreaterThan(4);
+    expect(cake.length).toBeGreaterThan(6);
+
+    const canvas = new BrailleCanvas(10, 4);
+    canvas.setPixel(3, 5, [255, 143, 171]);
+    const rendered = canvas.render();
+    expect(rendered.length).toBe(4);
+
+    const fw = new FireworksEngine(20, 6);
+    fw.launchBurst(20, 12, 16);
+    const fwLines = fw.step();
+    expect(fwLines.length).toBe(6);
+
+    const shimmer = shimmerGradientBlock('HI', 2, [[255, 143, 171], [142, 202, 230]]);
+    expect(shimmer).toContain('H');
   });
 });
