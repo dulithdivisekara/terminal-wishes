@@ -1,18 +1,18 @@
-# Build artifacts
+# Dependencies
+node_modules/
+
+# TypeScript build & compiled wish outputs
 dist/
+build/
 *.sh.tmp
 *.ps1.tmp
 .preview_temp*
 
-# Python
-__pycache__/
-*.py[cod]
-*$py.class
-*.so
-.Python
-env/
-venv/
-.venv/
+# Logs & local state
+*.log
+npm-debug.log*
+.env
+.env.*
 
 # Environment / OS
 .DS_Store

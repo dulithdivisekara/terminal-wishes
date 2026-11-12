@@ -1,0 +1,113 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Terminal Wishes — {{RECIPIENT}}</title>
+  <style>
+    :root {
+      --bg: #0b0e14;
+      --fg: #f8f8f2;
+      --primary: #ff79c6;
+      --secondary: #8be9fd;
+      --accent: #f1fa8c;
+    }
+    body {
+      margin: 0;
+      min-height: 100vh;
+      background: var(--bg);
+      color: var(--fg);
+      font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 1.5rem;
+    }
+    .terminal {
+      width: 100%;
+      max-width: 760px;
+      border: 1px solid #2b3245;
+      border-radius: 10px;
+      background: #11151f;
+      box-shadow: 0 20px 50px rgba(0, 0, 0, 0.6);
+      overflow: hidden;
+    }
+    .bar {
+      display: flex;
+      gap: 8px;
+      align-items: center;
+      padding: 10px 14px;
+      background: #171c29;
+      border-bottom: 1px solid #2b3245;
+      font-size: 12px;
+      color: #8c95ab;
+    }
+    .dot { width: 10px; height: 10px; border-radius: 50%; }
+    .r { background: #ff5f56; }
+    .y { background: #ffbd2e; }
+    .g { background: #27c93f; }
+    .screen {
+      padding: 20px;
+      white-space: pre-wrap;
+      line-height: 1.5;
+      font-size: 14px;
+    }
+    .banner { color: var(--primary); font-weight: bold; }
+    .meta { color: var(--secondary); }
+    .footer { color: var(--accent); margin-top: 16px; }
+    .btn {
+      margin-top: 14px;
+      background: var(--primary);
+      color: #0b0e14;
+      border: none;
+      padding: 8px 14px;
+      border-radius: 6px;
+      font-family: inherit;
+      font-weight: 700;
+      cursor: pointer;
+    }
+  </style>
+</head>
+<body>
+  <div class="terminal">
+    <div class="bar">
+      <span class="dot r"></span>
+      <span class="dot y"></span>
+      <span class="dot g"></span>
+      <span>terminal-wishes — {{RECIPIENT}}</span>
+    </div>
+    <div class="screen" id="screen"></div>
+  </div>
+  <script>
+    const bannerB64 = "{{BANNER_B64}}";
+    const plaintextB64 = "{{PLAINTEXT_B64}}";
+    const footerB64 = "{{FOOTER_B64}}";
+    const isEncrypted = "{{IS_ENCRYPTED}}" === "true";
+    const decode = (s) => s ? new TextDecoder().decode(Uint8Array.from(atob(s), c => c.charCodeAt(0))) : "";
+    const screen = document.getElementById("screen");
+
+    function render() {
+      screen.innerHTML = "";
+      const b = document.createElement("pre");
+      b.className = "banner";
+      b.textContent = decode(bannerB64);
+      screen.appendChild(b);
+
+      const m = document.createElement("div");
+      if (isEncrypted) {
+        m.className = "meta";
+        m.textContent = "This wish is AES-256 encrypted. Run the curl or PowerShell command in your terminal to unlock.";
+      } else {
+        m.textContent = decode(plaintextB64);
+      }
+      screen.appendChild(m);
+
+      const f = document.createElement("div");
+      f.className = "footer";
+      f.textContent = decode(footerB64);
+      screen.appendChild(f);
+    }
+    render();
+  </script>
+</body>
+</html>

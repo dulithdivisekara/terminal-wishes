@@ -1,9 +1,10 @@
 # ==============================================================================
-# CIPHER-DROP: Cinematic Terminal Letter & Secret Message Delivery Engine
-# Zero-dependency, pure PowerShell player for Windows 10 & 11
+# TERMINAL-WISHES: Multi-OS Animated Terminal Wish Player
+# Zero-dependency PowerShell 5.1+ / 7+ player for Windows (works via irm | iex)
 # ==============================================================================
 
 [Console]::OutputEncoding = [System.Text.Encoding]::UTF8
+$ESC = [char]27
 
 $IsEncrypted = "{{IS_ENCRYPTED}}"
 $Ciphertext = "{{CIPHERTEXT}}"
@@ -11,281 +12,245 @@ $PlaintextB64 = "{{PLAINTEXT_B64}}"
 $Hint = "{{HINT}}"
 $Theme = "{{THEME}}"
 $AnimationType = "{{ANIMATION_TYPE}}"
-$SelfDestruct = ("{{SELF_DESTRUCT}}" -eq "true")
 $TypingSpeed = [double]"{{TYPING_SPEED}}"
 $CadenceJitter = ("{{CADENCE_JITTER}}" -eq "true")
 $SoundBell = ("{{SOUND_BELL}}" -eq "true")
-$MatrixIntro = ("{{MATRIX_INTRO}}" -eq "true")
+$InteractiveBlowout = ("{{INTERACTIVE_BLOWOUT}}" -eq "true")
+$Recipient = "{{RECIPIENT}}"
+$Occasion = "{{OCCASION}}"
+$TargetDate = "{{TARGET_DATE}}"
+$Sender = "{{SENDER}}"
 $BannerB64 = "{{BANNER_B64}}"
+$CompactBannerB64 = "{{COMPACT_BANNER_B64}}"
 $FooterB64 = "{{FOOTER_B64}}"
 
-# Color mapping
-$PrimaryColor = "Green"
-$SecondaryColor = "DarkGreen"
+$PrimaryColor = "Magenta"
+$SecondaryColor = "Cyan"
 $AccentColor = "Yellow"
 
 switch ($Theme) {
-    "cyberpunk" {
-        $PrimaryColor = "Cyan"
-        $SecondaryColor = "Magenta"
-        $AccentColor = "Yellow"
-    }
-    "amber" {
-        $PrimaryColor = "DarkYellow"
-        $SecondaryColor = "Yellow"
-        $AccentColor = "White"
-    }
-    "classic" {
-        $PrimaryColor = "White"
-        $SecondaryColor = "Gray"
-        $AccentColor = "DarkGray"
-    }
-    "romance" {
-        $PrimaryColor = "Magenta"
-        $SecondaryColor = "DarkMagenta"
-        $AccentColor = "Red"
-    }
-    "rage" {
-        $PrimaryColor = "Red"
-        $SecondaryColor = "DarkRed"
-        $AccentColor = "Yellow"
-    }
-    "apology" {
-        $PrimaryColor = "Cyan"
-        $SecondaryColor = "DarkCyan"
-        $AccentColor = "Gray"
-    }
-    default {
-        $PrimaryColor = "Green"
-        $SecondaryColor = "DarkGreen"
-        $AccentColor = "Yellow"
+    "celebration" { $PrimaryColor = "Magenta"; $SecondaryColor = "Cyan"; $AccentColor = "Yellow" }
+    "cyberpunk"   { $PrimaryColor = "Cyan"; $SecondaryColor = "Magenta"; $AccentColor = "Yellow" }
+    "matrix"      { $PrimaryColor = "Green"; $SecondaryColor = "DarkGreen"; $AccentColor = "Yellow" }
+    "amber"       { $PrimaryColor = "DarkYellow"; $SecondaryColor = "Yellow"; $AccentColor = "White" }
+    "aurora"      { $PrimaryColor = "Green"; $SecondaryColor = "Cyan"; $AccentColor = "Magenta" }
+    default       { $PrimaryColor = "White"; $SecondaryColor = "Gray"; $AccentColor = "Yellow" }
+}
+
+function Get-TermWidth {
+    try {
+        $w = [Console]::WindowWidth
+        if ($w -ge 20) { return $w }
+    } catch {}
+    return 80
+}
+
+function Write-Centered([string]$Text, [string]$Color = "White") {
+    $w = Get-TermWidth
+    foreach ($line in ($Text -split "`r?`n")) {
+        $pad = [Math]::Max(0, [Math]::Floor(($w - $line.Length) / 2))
+        Write-Host ((" " * $pad) + $line) -ForegroundColor $Color
     }
 }
 
-# Cinematic Boot Handshake
-Clear-Host
-[Console]::CursorVisible = $false
+function Decode-Base64Utf8([string]$B64) {
+    if (-not $B64) { return "" }
+    $bytes = [System.Convert]::FromBase64String($B64)
+    return [System.Text.Encoding]::UTF8.GetString($bytes)
+}
 
-Write-Host "[ 0.012s ] INITIALIZING SECURE TTY BUFFER..." -ForegroundColor $SecondaryColor
-Start-Sleep -Milliseconds 200
-Write-Host "[ 0.145s ] CONNECTING TO CLASSIFIED RELAY NODE [CIPHER-DROP]..." -ForegroundColor $SecondaryColor
-Start-Sleep -Milliseconds 300
-Write-Host "[ 0.320s ] HOST ENVIRONMENT: Windows ($([System.Environment]::OSVersion.VersionString))" -ForegroundColor $SecondaryColor
-Start-Sleep -Milliseconds 200
-Write-Host "[ 0.480s ] SECURE ENCLAVE ACTIVE. CIPHER PROTOCOL: AES-256-CBC" -ForegroundColor $PrimaryColor
-Start-Sleep -Milliseconds 400
-Write-Host ""
-
-$FinalMessage = ""
-
-if ($IsEncrypted -eq "true") {
-    Write-Host "[!] TOP SECRET DISPATCH DETECTED: CLASSIFICATION ""EYES ONLY""" -ForegroundColor $AccentColor
-    if ($Hint) {
-        Write-Host "[?] INTEL HINT: $Hint" -ForegroundColor Gray
-    }
-    [Console]::CursorVisible = $true
-    $PassInput = Read-Host "[?] ENTER PASSPHRASE TO DECRYPT"
+try {
     [Console]::CursorVisible = $false
+    Clear-Host
 
-    if (-not $PassInput) {
-        Write-Host "`n[-] ACCESS DENIED: Empty passcode. Aborting transmission." -ForegroundColor Red
-        [Console]::CursorVisible = $true
-        exit 1
+    $cols = Get-TermWidth
+    Write-Host "[ 0.014s ] ssh wish@terminal-wishes.local (Windows, $cols cols)" -ForegroundColor $SecondaryColor
+    Start-Sleep -Milliseconds 180
+    Write-Host "[ 0.142s ] Verifying payload signature for $Recipient..." -ForegroundColor $SecondaryColor
+    Start-Sleep -Milliseconds 180
+    if ($TargetDate) {
+        Write-Host "[ 0.289s ] Target release date: $TargetDate | Status: 200 OK" -ForegroundColor Green
+    } else {
+        Write-Host "[ 0.289s ] Occasion: $Occasion | Status: 200 OK" -ForegroundColor Green
     }
-
-    Write-Host "[*] COMPUTING PBKDF2 DERIVATION & DECRYPTING PAYLOAD..." -ForegroundColor $SecondaryColor
+    Start-Sleep -Milliseconds 220
+    Write-Host "[ 0.420s ] Mounting celebration graphics & TTY buffer...`n" -ForegroundColor $PrimaryColor
     Start-Sleep -Milliseconds 300
 
-    try {
-        $cipherBytes = [System.Convert]::FromBase64String($Ciphertext)
-        # OpenSSL format: Salted__ (8 bytes) + Salt (8 bytes) + Ciphertext
-        $salt = $cipherBytes[8..15]
-        $encryptedData = $cipherBytes[16..($cipherBytes.Length - 1)]
-        $passBytes = [System.Text.Encoding]::UTF8.GetBytes($PassInput)
+    $FinalMessage = ""
+    if ($IsEncrypted -eq "true") {
+        Write-Host "[LOCKED WISH] Passcode required for $Recipient" -ForegroundColor $AccentColor
+        if ($Hint) { Write-Host "Hint: $Hint" -ForegroundColor Gray }
 
-        # Derive 32-byte key + 16-byte IV via PBKDF2 HMAC-SHA256
-        $rfcType = [System.Security.Cryptography.Rfc2898DeriveBytes]
-        $hasSha256 = $false
-        try {
-            $rfc = New-Object System.Security.Cryptography.Rfc2898DeriveBytes($passBytes, $salt, 10000, [System.Security.Cryptography.HashAlgorithmName]::SHA256)
-            $hasSha256 = $true
-        } catch {
-            $rfc = New-Object System.Security.Cryptography.Rfc2898DeriveBytes($passBytes, $salt, 10000)
-        }
+        $unlocked = $false
+        for ($attempt = 1; $attempt -le 3; $attempt++) {
+            [Console]::CursorVisible = $true
+            $passInput = Read-Host "Enter passcode"
+            [Console]::CursorVisible = $false
 
-        $key = $rfc.GetBytes(32)
-        $iv = $rfc.GetBytes(16)
+            if ($passInput) {
+                try {
+                    $cipherBytes = [System.Convert]::FromBase64String($Ciphertext)
+                    $salt = $cipherBytes[8..15]
+                    $encryptedData = $cipherBytes[16..($cipherBytes.Length - 1)]
+                    $passBytes = [System.Text.Encoding]::UTF8.GetBytes($passInput)
 
-        $aes = [System.Security.Cryptography.Aes]::Create()
-        $aes.Mode = [System.Security.Cryptography.CipherMode]::CBC
-        $aes.Padding = [System.Security.Cryptography.PaddingMode]::PKCS7
-        $decryptor = $aes.CreateDecryptor($key, $iv)
-        $decryptedBytes = $decryptor.TransformFinalBlock($encryptedData, 0, $encryptedData.Length)
-        $rawDecrypted = [System.Text.Encoding]::UTF8.GetString($decryptedBytes)
+                    try {
+                        $rfc = New-Object System.Security.Cryptography.Rfc2898DeriveBytes($passBytes, $salt, 10000, [System.Security.Cryptography.HashAlgorithmName]::SHA256)
+                    } catch {
+                        $rfc = New-Object System.Security.Cryptography.Rfc2898DeriveBytes($passBytes, $salt, 10000)
+                    }
 
-        if (-not $rawDecrypted.StartsWith("CIPHERDROP_OK`n") -and -not $rawDecrypted.StartsWith("CIPHERDROP_OK`r`n")) {
-            throw "Integrity check failed: invalid token"
-        }
+                    $key = $rfc.GetBytes(32)
+                    $iv = $rfc.GetBytes(16)
+                    $aes = [System.Security.Cryptography.Aes]::Create()
+                    $aes.Mode = [System.Security.Cryptography.CipherMode]::CBC
+                    $aes.Padding = [System.Security.Cryptography.PaddingMode]::PKCS7
+                    $decryptor = $aes.CreateDecryptor($key, $iv)
+                    $decBytes = $decryptor.TransformFinalBlock($encryptedData, 0, $encryptedData.Length)
+                    $rawDec = [System.Text.Encoding]::UTF8.GetString($decBytes)
 
-        # Strip header
-        $firstNewline = $rawDecrypted.IndexOf("`n")
-        $FinalMessage = $rawDecrypted.Substring($firstNewline + 1)
-
-        Write-Host "[✔] KEY VERIFIED. INTEGRITY CHECK 100% PASSED." -ForegroundColor $PrimaryColor
-        Start-Sleep -Milliseconds 600
-    } catch {
-        Write-Host "`n[-] AUTHENTICATION FAILED." -ForegroundColor Red
-        Write-Host "[-] KEY MISMATCH. PAYLOAD DESTROYED TO PREVENT BREACH." -ForegroundColor Red
-        Start-Sleep -Milliseconds 800
-        [Console]::CursorVisible = $true
-        exit 1
-    }
-} else {
-    $rawBytes = [System.Convert]::FromBase64String($PlaintextB64)
-    $FinalMessage = [System.Text.Encoding]::UTF8.GetString($rawBytes)
-}
-
-# Cinematic Visual Transition Sequence
-if ($AnimationType -eq "heart") {
-    for ($beat = 1; $beat -le 3; $beat++) {
-        Clear-Host
-        Write-Host "        .---. .---." -ForegroundColor $PrimaryColor
-        Write-Host "       /     V     \" -ForegroundColor $PrimaryColor
-        Write-Host "       \           /" -ForegroundColor $PrimaryColor
-        Write-Host "        `-.     .-'" -ForegroundColor $PrimaryColor
-        Write-Host "           `---'" -ForegroundColor $PrimaryColor
-        Start-Sleep -Milliseconds 150
-
-        Clear-Host
-        Write-Host "         ,d88b.d88b," -ForegroundColor $AccentColor
-        Write-Host "         88888888888" -ForegroundColor $AccentColor
-        Write-Host "         `Y8888888Y'" -ForegroundColor $AccentColor
-        Write-Host "           `Y888Y'" -ForegroundColor $AccentColor
-        Write-Host "             `Y'" -ForegroundColor $AccentColor
-        Start-Sleep -Milliseconds 200
-
-        Clear-Host
-        Write-Host "       .-''''-.  .-''''-." -ForegroundColor $PrimaryColor
-        Write-Host "      /        \/        \" -ForegroundColor $PrimaryColor
-        Write-Host "     |                    |" -ForegroundColor $PrimaryColor
-        Write-Host "      \                  /" -ForegroundColor $PrimaryColor
-        Write-Host "       `-.            .-'" -ForegroundColor $PrimaryColor
-        Write-Host "          `-.      .-'" -ForegroundColor $PrimaryColor
-        Write-Host "             `----'" -ForegroundColor $PrimaryColor
-        Start-Sleep -Milliseconds 300
-    }
-    Start-Sleep -Milliseconds 200
-} elseif ($AnimationType -eq "flames") {
-    for ($f = 1; $f -le 4; $f++) {
-        Clear-Host
-        Write-Host "           (  .      )" -ForegroundColor $PrimaryColor
-        Write-Host "           )           (              )" -ForegroundColor $PrimaryColor
-        Write-Host "                 .  '   .   '  .  '  . " -ForegroundColor $PrimaryColor
-        Write-Host "        (    , )       (.   )  (   ',    )" -ForegroundColor $PrimaryColor
-        Write-Host "         .' ) ( . )    ,  ( ,     )   ( ." -ForegroundColor $PrimaryColor
-        Write-Host "      ). , ( .   (  ) ( , ')  . (  ,  )   )" -ForegroundColor $PrimaryColor
-        Write-Host "     (_,)___(_,)_(_,)_(_,)_(_,)_(_,)_(_,) " -ForegroundColor $PrimaryColor
-        Start-Sleep -Milliseconds 120
-
-        Clear-Host
-        Write-Host "                 (  .      )" -ForegroundColor $AccentColor
-        Write-Host "           )           (              )" -ForegroundColor $AccentColor
-        Write-Host "        .       .  '   .   '  .  '  ." -ForegroundColor $AccentColor
-        Write-Host "        (    , )       (.   )  (   ',    )" -ForegroundColor $AccentColor
-        Write-Host "         .' ) ( . )    ,  ( ,     )   ( ." -ForegroundColor $AccentColor
-        Write-Host "      ). , ( .   (  ) ( , ')  . (  ,  )   )" -ForegroundColor $AccentColor
-        Write-Host "     (_,)_(_,)_(_,)_(_,)_(_,)_(_,)_(_,)_  " -ForegroundColor $AccentColor
-        Start-Sleep -Milliseconds 120
-    }
-    Start-Sleep -Milliseconds 200
-} elseif ($MatrixIntro -eq "true") {
-    Clear-Host
-    $chars = "0123456789ABCDEF!@#$%^&*+-~=".ToCharArray()
-    $random = New-Object System.Random
-
-    for ($r = 0; $r -lt 12; $r++) {
-        $line = ""
-        for ($c = 0; $c -lt 70; $c++) {
-            if ($random.Next(0, 3) -eq 0) {
-                $line += $chars[$random.Next(0, $chars.Length)]
-            } else {
-                $line += " "
+                    if ($rawDec.StartsWith("WISH_OK`n") -or $rawDec.StartsWith("WISH_OK`r`n")) {
+                        $idx = $rawDec.IndexOf("`n")
+                        $FinalMessage = $rawDec.Substring($idx + 1)
+                        $unlocked = $true
+                        Write-Host "[UNLOCKED] Integrity verified." -ForegroundColor Green
+                        Start-Sleep -Milliseconds 450
+                        break
+                    }
+                } catch {}
             }
+            Write-Host "Invalid passcode ($attempt/3)." -ForegroundColor Red
         }
-        Write-Host $line -ForegroundColor $SecondaryColor
-        Start-Sleep -Milliseconds 40
+        if (-not $unlocked) {
+            Write-Host "Too many failed attempts. Exiting." -ForegroundColor Red
+            exit 1
+        }
+    } else {
+        $FinalMessage = Decode-Base64Utf8 $PlaintextB64
     }
-    Start-Sleep -Milliseconds 200
-}
 
-Clear-Host
-
-# Sound bell / Beep
-if ($SoundBell -eq "true") {
-    try { [System.Console]::Beep(800, 150) } catch {}
-}
-
-# Banner
-if ($BannerB64) {
-    $bannerBytes = [System.Convert]::FromBase64String($BannerB64)
-    $bannerText = [System.Text.Encoding]::UTF8.GetString($bannerBytes)
-    Write-Host $bannerText -ForegroundColor $PrimaryColor
-    Write-Host ""
-    Start-Sleep -Milliseconds 400
-}
-
-# Typewriter Effect
-$charSleep = [int]($TypingSpeed * 1000)
-if ($charSleep -le 0) { $charSleep = 35 }
-$punctSleep = [int]($charSleep * 7.5)
-$commaSleep = [int]($charSleep * 4.0)
-
-$lines = $FinalMessage -split "`r?`n"
-foreach ($line in $lines) {
-    for ($i = 0; $i -lt $line.Length; $i++) {
-        $c = $line[$i]
-        Write-Host $c -NoNewline -ForegroundColor $PrimaryColor
-        
-        if ($CadenceJitter) {
-            if ($c -eq '.' -or $c -eq '!' -or $c -eq '?') {
-                Start-Sleep -Milliseconds $punctSleep
-            } elseif ($c -eq ',' -or $c -eq ';' -or $c -eq ':') {
-                Start-Sleep -Milliseconds $commaSleep
-            } else {
-                Start-Sleep -Milliseconds $charSleep
-            }
+    function Show-CakeFrame([int]$Frame, [bool]$Blown) {
+        Write-Host "$ESC[H" -NoNewline
+        Write-Host ""
+        $w = Get-TermWidth
+        $flames = switch ($Frame) {
+            0 { "  *  ^  *  ^  *  " }
+            1 { "  ^  ~  ^  ~  ^  " }
+            default { "  ~  *  ~  *  ~  " }
+        }
+        if ($w -lt 60) {
+            if ($Blown) { Write-Centered "  .   .   .  " "DarkGray" }
+            else { Write-Centered $flames "Yellow" }
+            Write-Centered "  |   |   |  " $AccentColor
+            Write-Centered " [=========] " $PrimaryColor
+            Write-Centered " | H B D ! | " $SecondaryColor
+            Write-Centered " [=========] " $PrimaryColor
         } else {
-            Start-Sleep -Milliseconds $charSleep
+            if ($Blown) {
+                Write-Centered "   .    )    .   " "DarkGray"
+                Write-Centered "    (   .   )    " "DarkGray"
+            } else {
+                Write-Centered $flames "Yellow"
+            }
+            Write-Centered "  |  |  |  |  |  " $AccentColor
+            Write-Centered " .-------------. " $PrimaryColor
+            Write-Centered "(  *   *   *   * )" $SecondaryColor
+            Write-Centered "(-----------------)" $PrimaryColor
+            Write-Centered "|   H A P P Y     |" "White"
+            Write-Centered "|     B - D A Y   |" $AccentColor
+            Write-Centered "(=================)" $PrimaryColor
+        }
+        Write-Host ""
+    }
+
+    function Show-Fireworks {
+        $frames = @(
+            @("        .         ", "      . * .       ", "        .         "),
+            @("    *   .   *     ", "  .  \  |  /  .   ", " --  * * * *  --  ", "  .  /  |  \  .   ", "    *   .   *     "),
+            @(" *  .   *   .  *  ", "   \  *   *  /    ", " *  ( 200 OK )  * ", "   /  *   *  \    ", " *  .   *   .  *  "),
+            @("  +   *   +   *   ", "    *   +   *     ", "  *   +   *   +   ")
+        )
+        foreach ($fr in $frames) {
+            Clear-Host
+            Write-Host ""
+            foreach ($l in $fr) { Write-Centered $l $AccentColor }
+            Start-Sleep -Milliseconds 220
+        }
+    }
+
+    if ($AnimationType -eq "cake") {
+        Clear-Host
+        for ($i = 0; $i -lt 6; $i++) {
+            Show-CakeFrame ($i % 3) $false
+            Start-Sleep -Milliseconds 160
+        }
+        if ($InteractiveBlowout) {
+            Write-Centered "Press [ENTER] or [SPACE] to blow out the candles..." $SecondaryColor
+            try { $null = [Console]::ReadKey($true) } catch { Start-Sleep -Milliseconds 1200 }
+            Show-CakeFrame 1 $true
+            Start-Sleep -Milliseconds 250
+            Show-CakeFrame 2 $true
+            if ($SoundBell) { [Console]::Write("`a") }
+            Write-Centered "Wish queued! Sending payload..." $AccentColor
+            Start-Sleep -Milliseconds 550
+        }
+        Show-Fireworks
+    } elseif ($AnimationType -eq "fireworks" -or $AnimationType -eq "confetti") {
+        Show-Fireworks
+    }
+
+    Clear-Host
+    if ($SoundBell) { [Console]::Write("`a") }
+    Write-Host ""
+
+    $w = Get-TermWidth
+    if ($w -lt 60 -and $CompactBannerB64) {
+        Write-Centered (Decode-Base64Utf8 $CompactBannerB64) $PrimaryColor
+    } elseif ($BannerB64) {
+        Write-Centered (Decode-Base64Utf8 $BannerB64) $PrimaryColor
+    }
+
+    Write-Host ""
+    $wrapW = [Math]::Max(24, [Math]::Min($w - 6, 72))
+    $divider = [string]::new([char]0x2500, $wrapW)
+    Write-Host "  $divider`n" -ForegroundColor $SecondaryColor
+
+    $delayMs = [int]($TypingSpeed * 1000)
+    foreach ($para in ($FinalMessage -split "`r?`n")) {
+        Write-Host "  " -NoNewline
+        $col = 0
+        foreach ($word in ($para -split " ")) {
+            if ($col -gt 0 -and ($col + 1 + $word.Length) -gt $wrapW) {
+                Write-Host "`n  " -NoNewline
+                $col = 0
+            } elseif ($col -gt 0) {
+                Write-Host " " -NoNewline
+                $col++
+            }
+            foreach ($ch in $word.ToCharArray()) {
+                Write-Host $ch -NoNewline -ForegroundColor White
+                if ($CadenceJitter) {
+                    if ($ch -in '.', '!', '?') { Start-Sleep -Milliseconds 140 }
+                    elseif ($ch -in ',', ';', ':') { Start-Sleep -Milliseconds 60 }
+                    else { Start-Sleep -Milliseconds $delayMs }
+                } else {
+                    Start-Sleep -Milliseconds $delayMs
+                }
+            }
+            $col += $word.Length
+        }
+        Write-Host ""
+    }
+
+    Write-Host "`n  $divider" -ForegroundColor $SecondaryColor
+    if ($FooterB64) {
+        Write-Host ""
+        foreach ($fl in ((Decode-Base64Utf8 $FooterB64) -split "`r?`n")) {
+            Write-Host "  $fl" -ForegroundColor $AccentColor
         }
     }
     Write-Host ""
-    Start-Sleep -Milliseconds 150
+} finally {
+    [Console]::CursorVisible = $true
 }
-
-Write-Host ""
-
-# Footer
-if ($FooterB64) {
-    $footerBytes = [System.Convert]::FromBase64String($FooterB64)
-    $footerText = [System.Text.Encoding]::UTF8.GetString($footerBytes)
-    Write-Host $footerText -ForegroundColor $SecondaryColor
-}
-
-Write-Host "`n[ Transmitted via CipherDrop // End of Transmission ]" -ForegroundColor $AccentColor
-
-# Self Destruct Sequence
-if ($SelfDestruct) {
-    Write-Host "`n======================================================================" -ForegroundColor Red
-    Write-Host " [!] NOTICE: THIS DISPATCH HAS BEEN MARKED TO SELF-DESTRUCT." -ForegroundColor Red
-    Write-Host "======================================================================" -ForegroundColor Red
-
-    for ($s = 10; $s -ge 1; $s--) {
-        Write-Host " [!] TERMINAL MEMORY PURGE IN: $s SECONDS...`r" -NoNewline -ForegroundColor Red
-        Start-Sleep -Seconds 1
-    }
-    Clear-Host
-    Write-Host "[ ARCHIVE ZEROED // PAYLOAD DESTROYED // CONNECTION TERMINATED ]" -ForegroundColor DarkGray
-    Start-Sleep -Milliseconds 800
-}
-
-[Console]::CursorVisible = $true

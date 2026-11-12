@@ -1,153 +1,158 @@
-# ⚡ CipherDrop v2.0
+<h1 align="center">terminal-wishes</h1>
 
-> **Cinematic, zero-dependency terminal letters & encrypted message delivery framework.**  
-> Send movie-style typewriter letters, animated ASCII banners, and AES-256 encrypted dispatches directly into anyone's terminal with a single pasteable command.
+<p align="center">
+  Interactive Ink terminal studio for crafting, previewing, and sending multi-OS animated wishes via a single curl or PowerShell command.
+</p>
 
-[![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](LICENSE)
-[![Cost](https://img.shields.io/badge/Cost-%240.00%20(Free%20Forever)-brightgreen)](README.md)
-[![Platform](https://img.shields.io/badge/Platform-Linux%20%7C%20macOS%20%7C%20Windows%20%7C%20Web-blue)](README.md)
-[![Security](https://img.shields.io/badge/Encryption-AES--256--CBC%20%2B%20PBKDF2-brightgreen)](README.md)
-[![Zero-Dependency](https://img.shields.io/badge/Recipient%20Dependencies-0-orange)](README.md)
+<p align="center">
+  <a href="https://nodejs.org/"><img src="https://img.shields.io/badge/Node.js-22%2B-339933?style=flat-square&logo=node.js&logoColor=white" alt="Node.js"></a>
+  <a href="https://github.com/vadimdemedes/ink"><img src="https://img.shields.io/badge/UI-Ink%20%2B%20React-61DAFB?style=flat-square&logo=react&logoColor=black" alt="Ink"></a>
+  <a href="https://www.typescriptlang.org/"><img src="https://img.shields.io/badge/TypeScript-5.7-3178C6?style=flat-square&logo=typescript&logoColor=white" alt="TypeScript"></a>
+  <a href="LICENSE"><img src="https://img.shields.io/badge/License-MIT-blue?style=flat-square" alt="License"></a>
+</p>
 
----
-
-## 💰 100% Free Lifetime Guarantee ($0.00 Cost)
-
-As an IT undergraduate, you never have to spend a cent to host or run this project:
-* **Private Codebase Hosting**: GitHub (100% Free)
-* **Secret Dispatches**: GitHub Secret Gists (100% Free, unlimited bandwidth)
-* **URL Shortening**: `is.gd` public gateway (100% Free, zero API keys or accounts required)
-* **Client Encryption**: Local OpenSSL & Python (Open Source)
-* **Mobile Web Terminal**: Static single-page HTML player (100% Free, zero server required)
-
----
-
-## 🎭 Emotional Archetypes & Tone Packs
-
-CipherDrop v2.0 introduces specialized visual, audible, and emotional cadences:
-
-| Archetype | Theme | Animation | Visual Palette | Cadence & Atmosphere |
-| :--- | :--- | :--- | :--- | :--- |
-| **Friendship / Birthday** | `matrix` | Matrix Rain | Neon Matrix Green & Gold | Upbeat, celebratory, terminal bell alert |
-| **Girlfriend / Romance** | `romance` | Beating Heart | Sakura Pink & Electric Violet | Gentle, affectionate, thoughtful pauses |
-| **Ex-Girlfriend / Rage** | `rage` | Burning Flames | Blood Crimson Red & Fire Orange | Fast, intense, warning sirens, **10s Self-Destruct** |
-| **Apology / Amends** | `apology` | Storm Rain | Slate Blue & Misty Grey | Slow, reflective, hesitant, dignified |
+<p align="center">
+  <a href="#overview">Overview</a> &bull;
+  <a href="#architecture--delivery-modes">Architecture</a> &bull;
+  <a href="#project-structure">Structure</a> &bull;
+  <a href="#installation">Installation</a> &bull;
+  <a href="#usage">Usage</a> &bull;
+  <a href="#verification-tests">Testing</a> &bull;
+  <a href="#security--privacy">Security</a> &bull;
+  <a href="#license">License</a>
+</p>
 
 ---
 
-## 🌟 Key Features
+## Overview
 
-* **Zero Recipient Dependencies:**
-  * 🍎 **macOS & 🐧 Linux:** Runs via native `curl` and `bash`.
-  * 🪟 **Windows:** Runs via native PowerShell (`irm ... | iex`).
-  * 📱 **Mobile Phone (Instagram Story):** Includes a standalone retro CRT Web Terminal player (`dist/<name>.html`) so followers or friends on iPhone/Android can tap and experience the terminal in Safari/Chrome.
-* **Compact Instagram One-Liners:**
-  * Integrated with `is.gd` so long Gist URLs are automatically shortened into clean links:  
-    `curl -sL https://is.gd/xyz | bash`
-* **Burn-After-Reading & Self-Destruct:**
-  * **Client-side Buffer Wipe:** Angry letters can initiate a 10-second countdown and permanently wipe the terminal screen.
-  * **Remote Server Burn:** Run `./cli.py burn <gist_id>` to delete the secret drop from GitHub instantly, making all links a 404 dead end.
-* **Military-Grade Encryption:**
-  * AES-256-CBC with PBKDF2 (10,000 iterations). Anyone without the key sees an **"ACCESS DENIED"** sequence.
+`terminal-wishes` pairs a responsive **Ink** (React for CLIs) authoring studio with zero-dependency compiled wish players for **Linux**, **macOS**, and **Windows**. Authors compose wishes in Markdown with YAML frontmatter, preview animations live in the terminal, and publish unlisted GitHub Gists that recipients run with a single `curl` or `irm` command.
+
+Every compiled wish adapts dynamically to the recipient's terminal width, handles piped `stdin` safely via `/dev/tty` (Bash) or `[Console]::ReadKey` (PowerShell), and supports interactive moments such as flickering ASCII cake candles with keypress blow-out, fireworks, typewriter cadence, and optional AES-256-CBC passcode protection.
 
 ---
 
-## 🚀 Quick Start Guide
+## Architecture & Delivery Modes
 
-### 1. Create a Letter Draft
+| Target | Command / Entry | Dependencies | Interactive Features |
+| :--- | :--- | :--- | :--- |
+| **Author Studio** | `terminal-wishes` | Node.js 18+, Ink | Responsive TUI, Wish Wizard, Live Preview, Gist Publish & Burn |
+| **Linux & macOS** | `curl -sL <url> \| bash` | None (Bash 3.2+) | `/dev/tty` candle blow-out, passcode unlock, ANSI cursor-home |
+| **Windows** | `irm <url> \| iex` | None (PowerShell 5.1+) | `[Console]::ReadKey` blow-out, `.NET` AES-256 decryption |
+| **Web Fallback** | `build/<name>.html` | Any modern browser | Standalone retro terminal view |
+
+```mermaid
+graph TD
+    A[Markdown Wish File] --> B[Ink Studio / CLI]
+    B --> C[WishCompiler]
+    C --> D[Bash Player .sh]
+    C --> E[PowerShell Player .ps1]
+    C --> F[Web Player .html]
+    D --> G[Secret GitHub Gist]
+    E --> G
+    G --> H[curl / irm Recipient Terminal]
+```
+
+---
+
+## Project Structure
+
+```
+.
+├── src/
+│   ├── cli.tsx                 # CLI router & Ink entrypoint
+│   ├── core/
+│   │   ├── banners.ts          # 5-line Unicode block & compact banner renderers
+│   │   ├── compiler.ts         # Multi-OS .sh, .ps1, and .html compiler
+│   │   ├── crypto.ts           # OpenSSL-compatible AES-256-CBC + PBKDF2
+│   │   ├── parser.ts           # YAML frontmatter & section parser
+│   │   ├── publisher.ts        # GitHub Gist publisher, shortener & burn
+│   │   └── types.ts            # Shared TypeScript interfaces
+│   └── ui/
+│       ├── App.tsx             # Responsive Ink studio router
+│       ├── Header.tsx          # Terminal size & target date status bar
+│       ├── WishWizard.tsx      # Interactive step-by-step wish creator
+│       └── useTerminalSize.ts  # Live stdout resize hook
+├── templates/
+│   ├── bash_player.sh          # Zero-dependency Linux/macOS player
+│   ├── ps_player.ps1           # Zero-dependency Windows PowerShell player
+│   └── web_player.html         # Standalone HTML fallback
+├── wishes/
+│   ├── pinky_birthday.md       # Flagship Dec 1 best-friend birthday wish
+│   └── templates/              # Starter wish templates
+├── docs/
+│   └── MULTI_OS.md             # Cross-platform notes & troubleshooting
+└── tests/
+    └── terminal_wishes.test.ts # Vitest unit & compiler test suite
+```
+
+---
+
+## Installation
+
+### Prerequisites
+- Node.js `>= 18.0.0` (tested on Node `v22.22.1`)
+- GitHub CLI (`gh`) authenticated via `gh auth login` (only required on the sender's machine for publishing)
+
+### Setup Steps
+1. Clone the repository:
+   ```bash
+   git clone https://github.com/dulithdivisekara/terminal-wishes.git
+   cd terminal-wishes
+   ```
+2. Install dependencies and build:
+   ```bash
+   npm install
+   npm run build
+   ```
+
+---
+
+## Usage
+
+### Launch Interactive Ink Studio
+```bash
+npm start
+```
+Use arrow keys and `Enter` to browse wishes, run the **New Wish Wizard**, preview animations live, build multi-OS artifacts, or publish a secret Gist.
+
+### CLI Subcommands
+```bash
+# List wishes
+node dist/cli.js list
+
+# Build .sh, .ps1, and .html into build/
+node dist/cli.js build wishes/pinky_birthday.md
+
+# Live terminal preview
+node dist/cli.js preview wishes/pinky_birthday.md
+
+# Publish to secret GitHub Gist and print curl / irm one-liners
+node dist/cli.js publish wishes/pinky_birthday.md
+
+# Permanently delete a published Gist
+node dist/cli.js burn <gist_id_or_url>
+```
+
+---
+
+## Verification Tests
 
 ```bash
-# Create a romantic letter for your girlfriend (Sakura pink + beating heart)
-./cli.py new love_note --type romance
-
-# Create a dignified closure / anger letter for an ex (Blood red + flames + self-destruct)
-./cli.py new closure --type rage
-
-# Create a sincere apology letter (Slate blue + rain)
-./cli.py new make_amends --type apology
-
-# Create a birthday letter
-./cli.py new friend_birthday --type birthday
+npm run build && npm test
 ```
-
-### 2. Preview the Animation in Your Terminal
-
-```bash
-./cli.py preview letters/love_note.md
-./cli.py preview letters/closure.md
-```
-*(Watch the exact heartbeat, flames, and typing cadence live!)*
-
-### 3. Build Standalone Distributables
-
-```bash
-./cli.py build letters/love_note.md
-```
-Generates 3 zero-dependency artifacts in `dist/`:
-* `dist/love_note.sh` (macOS / Linux)
-* `dist/love_note.ps1` (Windows PowerShell)
-* `dist/love_note.html` (Mobile Web Terminal)
-
-### 4. Publish to Instagram Story / Private Drop
-
-```bash
-./cli.py publish letters/love_note.md
-```
-Prints ready-to-copy, shortened one-liners and an Instagram teaser caption!
-
-### 5. Burn / Self-Destruct a Sent Letter
-
-```bash
-./cli.py burn <gist_id_or_url>
-```
-Instantly vaporizes the gist from GitHub.
+Runs TypeScript compilation (`tsc`) and the Vitest suite covering OpenSSL PBKDF2 encryption interoperability, Markdown parsing, block/compact banner rendering, and `bash -n` syntax validation on compiled players.
 
 ---
 
-## ✍️ Example: Ex-Girlfriend Rage & Closure Letter
+## Security & Privacy
 
-```markdown
----
-recipient: "To Someone Who Once Mattered"
-theme: "rage"               # Blood red, flashing alerts
-animation_type: "flames"    # Animated burning flames ASCII
-typing_speed: 0.022         # Fast, sharp, cutting typing speed
-cadence_jitter: true        # Dramatic punctuation stops
-encrypted: true             # Instagram Story / Classified drop
-passcode: "GOODBYE"         # The final password
-hint: "The last word before it all ended"
-sound_bell: true            # Emergency alert siren
-self_destruct: true         # 10s countdown wipe after being read
----
-
-# BANNER
-BURNING BRIDGES
-
-# MESSAGE
-I stayed silent for a long time, but there are truths that demand to be stated plainly before the door closes forever.
-
-You treated my loyalty, my patience, and my genuine care as if they were disposable commodities. You took everything I offered and gave back deceit, excuses, and emotional cowardice.
-
-Here is the reality: You did not break me. You simply exposed your own limits...
-
-Consider this my final transmission. The link is severed, the memories are purged, and you no longer occupy a single breath in my future.
-
-Do not contact me. We are done.
-
-# FOOTER
-STATUS: ARCHIVE ZEROED. CONNECTION PERMANENTLY SEVERED.
-```
+- Compiled outputs (`build/`, `dist/`), logs (`*.log`), and `.env` files are excluded in `.gitignore`.
+- Optional passcodes use AES-256-CBC with PBKDF2 HMAC-SHA256 (10,000 iterations).
+- See [SECURITY.md](SECURITY.md) for instructions on inspecting raw Gist payloads before executing `curl | bash` or `irm | iex`.
 
 ---
 
-## 🧪 Automated Testing
+## License
 
-```bash
-python3 -m unittest discover tests
-```
-
----
-
-## 📄 License
-
-Distributed under the [MIT License](LICENSE). Built by **Dulith Divisekara**.
+This project is licensed under the [MIT License](LICENSE).

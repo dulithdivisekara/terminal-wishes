@@ -1,0 +1,101 @@
+import { describe, expect, it } from 'vitest';
+import { execFileSync } from 'node:child_process';
+import fs from 'node:fs';
+import os from 'node:os';
+import path from 'node:path';
+import { decryptOpenSSL, encryptOpenSSL } from '../src/core/crypto.js';
+import { parseWishContent, parseWishFile } from '../src/core/parser.js';
+import { renderBlockBanner, renderCompactBanner } from '../src/core/banners.js';
+import { WishCompiler } from '../src/core/compiler.js';
+
+describe('crypto', () => {
+  it('encrypts and decrypts with OpenSSL PBKDF2 format', () => {
+    const secret = 'WISH_OK\nHappy Birthday Pinky!';
+    const pass = 'DEC01-BESTIE';
+    const enc = encryptOpenSSL(secret, pass);
+    const ok = decryptOpenSSL(enc, pass);
+    expect(ok.ok).toBe(true);
+    if (ok.ok) {
+      expect(ok.plaintext).toBe(secret);
+    }
+
+    const bad = decryptOpenSSL(enc, 'wrong-pass');
+    expect(bad.ok).toBe(false);
+  });
+
+  it('is interoperable with system openssl CLI', () => {
+    const secret = 'WISH_OK\nHello from Node crypto!';
+    const pass = 'testpass123';
+    const enc = encryptOpenSSL(secret, pass);
+    const out = execFileSync(
+      'openssl',
+      ['enc', '-d', '-aes-256-cbc', '-pbkdf2', '-pass', `pass:${pass}`, '-base64', '-A'],
+      { input: enc, encoding: 'utf8' }
+    );
+    expect(out).toBe(secret);
+  });
+});
+
+describe('parser', () => {
+  it('parses frontmatter and sections from pinky_birthday.md', () => {
+    const wish = parseWishFile('wishes/pinky_birthday.md');
+    expect(wish.meta.recipient).toBe('Pinky');
+    expect(wish.meta.occasion).toBe('birthday');
+    expect(wish.meta.target_date).toBe('2026-12-01');
+    expect(wish.meta.theme).toBe('celebration');
+    expect(wish.meta.animation_type).toBe('cake');
+    expect(wish.banner).toContain('PINKY');
+    expect(wish.message).toContain('200 OK');
+    expect(wish.footer).toContain('Dulith');
+  });
+
+  it('falls back gracefully when no section headers are present', () => {
+    const wish = parseWishContent('Just a quick birthday note!');
+    expect(wish.message).toBe('Just a quick birthday note!');
+  });
+});
+
+describe('banners', () => {
+  it('renders 5-line block banners and compact banners', () => {
+    const block = renderBlockBanner('HI');
+    expect(block.split('\n').length).toBe(5);
+
+    const compact = renderCompactBanner('HI PINKY');
+    expect(compact).toContain('HI PINKY');
+    expect(compact.split('\n').length).toBe(3);
+  });
+});
+
+describe('compiler', () => {
+  it('compiles open and encrypted wishes into valid bash, ps1, and html', () => {
+    const tmpDir = fs.mkdtempSync(path.join(os.tmpdir(), 'tw-test-'));
+    const compiler = new WishCompiler('templates', tmpDir);
+    const pinky = parseWishFile('wishes/pinky_birthday.md');
+
+    const openRes = compiler.compile(pinky, 'pinky_open');
+    expect(fs.existsSync(openRes.shPath)).toBe(true);
+    expect(fs.existsSync(openRes.ps1Path)).toBe(true);
+    expect(fs.existsSync(openRes.htmlPath)).toBe(true);
+
+    // Bash syntax check
+    execFileSync('bash', ['-n', openRes.shPath]);
+
+    const shContent = fs.readFileSync(openRes.shPath, 'utf8');
+    const psContent = fs.readFileSync(openRes.ps1Path, 'utf8');
+    expect(shContent).not.toContain('{{BANNER_B64}}');
+    expect(psContent).not.toContain('{{BANNER_B64}}');
+    expect(shContent).toContain('/dev/tty');
+    expect(psContent).toContain('WISH_OK');
+
+    // Encrypted compile
+    const encWish = {
+      ...pinky,
+      meta: { ...pinky.meta, encrypted: true, passcode: 'DEC01', hint: 'Her birthday' },
+    };
+    const encRes = compiler.compile(encWish, 'pinky_enc');
+    execFileSync('bash', ['-n', encRes.shPath]);
+    const encSh = fs.readFileSync(encRes.shPath, 'utf8');
+    expect(encSh).toContain('IS_ENCRYPTED="true"');
+    expect(encSh).toContain('Her birthday');
+  });
+});
