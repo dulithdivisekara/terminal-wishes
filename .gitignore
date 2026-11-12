@@ -4,6 +4,7 @@ node_modules/
 # TypeScript build & compiled wish outputs
 dist/
 build/
+cloudflare/worker.js
 *.sh.tmp
 *.ps1.tmp
 .preview_temp*

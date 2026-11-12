@@ -3,19 +3,23 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Terminal Wishes — {{RECIPIENT}}</title>
+  <title>Happy Birthday {{RECIPIENT}} — From {{SENDER}}</title>
   <style>
     :root {
-      --bg: #0b0e14;
+      --bg: #13111c;
+      --card: #1b1726;
       --fg: #f8f8f2;
-      --primary: #ff79c6;
-      --secondary: #8be9fd;
-      --accent: #f1fa8c;
+      --pink: #ff8fab;
+      --lavender: #cdb4db;
+      --sky: #8ecae6;
+      --gold: #ffd166;
+      --muted: #9ea7b8;
     }
+    * { box-sizing: border-box; }
     body {
       margin: 0;
       min-height: 100vh;
-      background: var(--bg);
+      background: radial-gradient(circle at top, #231833, var(--bg));
       color: var(--fg);
       font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
       display: flex;
@@ -25,89 +29,94 @@
     }
     .terminal {
       width: 100%;
-      max-width: 760px;
-      border: 1px solid #2b3245;
-      border-radius: 10px;
-      background: #11151f;
-      box-shadow: 0 20px 50px rgba(0, 0, 0, 0.6);
+      max-width: 780px;
+      border: 1px solid #3c2f56;
+      border-radius: 14px;
+      background: var(--card);
+      box-shadow: 0 24px 60px rgba(0, 0, 0, 0.55);
       overflow: hidden;
     }
     .bar {
       display: flex;
-      gap: 8px;
+      justify-content: space-between;
       align-items: center;
-      padding: 10px 14px;
-      background: #171c29;
-      border-bottom: 1px solid #2b3245;
+      padding: 12px 16px;
+      background: #171321;
+      border-bottom: 1px solid #3c2f56;
       font-size: 12px;
-      color: #8c95ab;
+      color: var(--muted);
     }
+    .dots { display: flex; gap: 8px; }
     .dot { width: 10px; height: 10px; border-radius: 50%; }
     .r { background: #ff5f56; }
     .y { background: #ffbd2e; }
     .g { background: #27c93f; }
     .screen {
-      padding: 20px;
-      white-space: pre-wrap;
-      line-height: 1.5;
+      padding: 24px;
+      line-height: 1.6;
       font-size: 14px;
     }
-    .banner { color: var(--primary); font-weight: bold; }
-    .meta { color: var(--secondary); }
-    .footer { color: var(--accent); margin-top: 16px; }
-    .btn {
-      margin-top: 14px;
-      background: var(--primary);
-      color: #0b0e14;
-      border: none;
-      padding: 8px 14px;
-      border-radius: 6px;
-      font-family: inherit;
-      font-weight: 700;
-      cursor: pointer;
+    .title {
+      font-size: 22px;
+      font-weight: 800;
+      background: linear-gradient(90deg, var(--pink), var(--lavender), var(--sky));
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+      margin: 0 0 6px;
+    }
+    .sub { color: var(--sky); font-size: 13px; margin-bottom: 18px; }
+    .cmd-box {
+      background: #120f1a;
+      border: 1px solid #33294a;
+      border-radius: 8px;
+      padding: 12px 14px;
+      margin-bottom: 18px;
+      font-size: 13px;
+    }
+    .cmd-label { color: var(--gold); font-size: 11px; text-transform: uppercase; letter-spacing: 0.06em; }
+    .cmd { color: var(--pink); user-select: all; display: block; margin: 4px 0 8px; }
+    .msg { white-space: pre-wrap; color: var(--fg); }
+    .footer {
+      margin-top: 20px;
+      padding-top: 12px;
+      border-top: 1px solid #33294a;
+      color: var(--gold);
+      font-size: 13px;
     }
   </style>
 </head>
 <body>
   <div class="terminal">
     <div class="bar">
-      <span class="dot r"></span>
-      <span class="dot y"></span>
-      <span class="dot g"></span>
-      <span>terminal-wishes — {{RECIPIENT}}</span>
+      <div class="dots">
+        <span class="dot r"></span>
+        <span class="dot y"></span>
+        <span class="dot g"></span>
+      </div>
+      <span>{{RECIPIENT}} • From {{SENDER}}</span>
     </div>
-    <div class="screen" id="screen"></div>
+    <div class="screen">
+      <h1 class="title">HAPPY BIRTHDAY {{RECIPIENT}}</h1>
+      <div class="sub">Run this directly in your terminal for the interactive pixel-art &amp; fireworks experience:</div>
+      <div class="cmd-box">
+        <div class="cmd-label">macOS / Linux</div>
+        <code class="cmd">curl -sL https://pinky.dulith.me | bash</code>
+        <div class="cmd-label">Windows PowerShell</div>
+        <code class="cmd">irm https://pinky.dulith.me | iex</code>
+      </div>
+      <div class="msg" id="msg"></div>
+      <div class="footer" id="footer"></div>
+    </div>
   </div>
   <script>
-    const bannerB64 = "{{BANNER_B64}}";
     const plaintextB64 = "{{PLAINTEXT_B64}}";
     const footerB64 = "{{FOOTER_B64}}";
     const isEncrypted = "{{IS_ENCRYPTED}}" === "true";
     const decode = (s) => s ? new TextDecoder().decode(Uint8Array.from(atob(s), c => c.charCodeAt(0))) : "";
-    const screen = document.getElementById("screen");
-
-    function render() {
-      screen.innerHTML = "";
-      const b = document.createElement("pre");
-      b.className = "banner";
-      b.textContent = decode(bannerB64);
-      screen.appendChild(b);
-
-      const m = document.createElement("div");
-      if (isEncrypted) {
-        m.className = "meta";
-        m.textContent = "This wish is AES-256 encrypted. Run the curl or PowerShell command in your terminal to unlock.";
-      } else {
-        m.textContent = decode(plaintextB64);
-      }
-      screen.appendChild(m);
-
-      const f = document.createElement("div");
-      f.className = "footer";
-      f.textContent = decode(footerB64);
-      screen.appendChild(f);
-    }
-    render();
+    document.getElementById("msg").textContent = isEncrypted
+      ? "This wish is passcode-locked. Run the terminal command above to unlock."
+      : decode(plaintextB64);
+    document.getElementById("footer").textContent = decode(footerB64);
   </script>
 </body>
 </html>

@@ -7,6 +7,7 @@ import { App } from './ui/App.js';
 import { listWishFiles, parseWishFile } from './core/parser.js';
 import { WishCompiler } from './core/compiler.js';
 import { burnGist, isGhAuthenticated, publishGist } from './core/publisher.js';
+import { deployCloudflareWorker } from './core/cloudflare.js';
 
 async function main() {
   const args = process.argv.slice(2);
@@ -26,6 +27,7 @@ Usage:
   terminal-wishes build <file>     Compile .sh, .ps1, and .html into build/
   terminal-wishes preview <file>   Build and run live Bash preview
   terminal-wishes publish <file>   Build and publish to secret GitHub Gist
+  terminal-wishes deploy <file>    Build and deploy to Cloudflare custom domain
   terminal-wishes burn <gist>      Delete a published secret Gist
 `);
     return;
@@ -44,7 +46,7 @@ Usage:
     return;
   }
 
-  if (cmd === 'build' || cmd === 'preview' || cmd === 'publish') {
+  if (cmd === 'build' || cmd === 'preview' || cmd === 'publish' || cmd === 'deploy') {
     const file = args[1];
     if (!file) {
       console.error(`Usage: terminal-wishes ${cmd} <wish-file.md>`);
@@ -52,6 +54,8 @@ Usage:
     }
     const passIdx = args.indexOf('--passcode');
     const overridePass = passIdx !== -1 ? args[passIdx + 1] : undefined;
+    const domIdx = args.indexOf('--domain');
+    const domain = domIdx !== -1 ? args[domIdx + 1] : 'pinky.dulith.me';
 
     const parsed = parseWishFile(file);
     const name = path.basename(file, path.extname(file));
@@ -62,6 +66,12 @@ Usage:
 
     if (cmd === 'preview') {
       execFileSync('bash', [compiled.shPath], { stdio: 'inherit' });
+    } else if (cmd === 'deploy') {
+      const res = deployCloudflareWorker(name, domain);
+      console.log('\nDeployed to Cloudflare custom domain:');
+      console.log(`  Linux / macOS:  ${res.unixCommand}`);
+      console.log(`  Windows:        ${res.windowsCommand}`);
+      console.log(`  Browser:        ${res.webUrl}`);
     } else if (cmd === 'publish') {
       if (!isGhAuthenticated()) {
         console.error('Error: gh CLI is not authenticated. Run `gh auth login`.');

@@ -55,8 +55,8 @@ describe('parser', () => {
     expect(wish.meta.theme).toBe('celebration');
     expect(wish.meta.animation_type).toBe('cake');
     expect(wish.banner).toContain('PINKY');
-    expect(wish.message).toContain('200 OK');
-    expect(wish.footer).toContain('Dulith');
+    expect(wish.meta.sender).toBe('Unahapuluwa');
+    expect(wish.footer).toContain('Unahapuluwa');
   });
 
   it('falls back gracefully when no section headers are present', () => {

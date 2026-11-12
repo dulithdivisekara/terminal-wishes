@@ -4,12 +4,12 @@ occasion: "birthday"
 target_date: "2026-12-01"
 theme: "celebration"
 animation_type: "cake"
-typing_speed: 0.028
+typing_speed: 0.025
 cadence_jitter: true
 sound_bell: true
 interactive_blowout: true
 encrypted: false
-sender: "Dulith"
+sender: "Unahapuluwa"
 ---
 
 # BANNER
@@ -18,20 +18,18 @@ HAPPY BDAY PINKY
 # MESSAGE
 Hey Pinky!
 
-Happy December 1st — and Happy Birthday to one of my favorite people on the planet!
+Happy December 1st — and Happy Birthday!
 
-Since you're basically the only friend who appreciates a birthday card delivered over curl, I figured I'd skip the boring text message and deploy a proper terminal release for your new year.
+Since you're the one person I know who would genuinely smile at getting a birthday card straight inside a terminal via curl, I built this little corner of the internet just for you instead of sending a boring text.
 
-Release Notes (vNext — Dec 1):
-- Status: 200 OK (and zero bugs allowed today)
-- Uptime: Another year of being an awesome best friend, sharp problem-solver, and solid human
-- Memory: Plenty of good laughs, late-night debugging, and random chaos ahead
+Here's to another awesome year ahead:
+- Endless iced coffee, good food, and zero stressful deadlines
+- Projects that actually work on the first run (mostly!)
+- Lots of random laughs, chaos, and great memories ahead
 
-Thank you for always being so real, supportive, and fun to talk to. I hope this year brings you exciting projects, smooth deployments, zero production fires, and everything you've been working toward.
+Thank you for always being so real, kind, and fun to talk to. Go grab some real cake, enjoy every bit of your day, and keep shining!
 
-Go grab some real cake, celebrate big, and keep being brilliant.
-
-Happy Birthday, bestie!
+Happy Birthday again — from your very own Unahapuluwa.
 
 # FOOTER
-Commit: dec-01-birthday | Author: Dulith | Status: 200 OK
+Signed: Unahapuluwa  •  Dec 01 Edition

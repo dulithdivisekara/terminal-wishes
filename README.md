@@ -1,7 +1,13 @@
+<p align="center">
+  <a href="https://pinky.dulith.me" target="_blank" rel="noopener noreferrer">
+    <img src="assets/logo.png" width="110" alt="terminal-wishes Logo" />
+  </a>
+</p>
+
 <h1 align="center">terminal-wishes</h1>
 
 <p align="center">
-  Interactive Ink terminal studio for crafting, previewing, and sending multi-OS animated wishes via a single curl or PowerShell command.
+  Interactive Ink terminal studio for crafting, previewing, and delivering multi-OS animated wishes via a single curl or PowerShell command.
 </p>
 
 <p align="center">
@@ -26,20 +32,20 @@
 
 ## Overview
 
-`terminal-wishes` pairs a responsive **Ink** (React for CLIs) authoring studio with zero-dependency compiled wish players for **Linux**, **macOS**, and **Windows**. Authors compose wishes in Markdown with YAML frontmatter, preview animations live in the terminal, and publish unlisted GitHub Gists that recipients run with a single `curl` or `irm` command.
+`terminal-wishes` pairs a responsive **Ink** (React for CLIs) authoring studio with zero-dependency compiled wish players for **Linux**, **macOS**, and **Windows**. Authors write wishes in Markdown with YAML frontmatter, preview animations locally, and deploy them either to a custom **Cloudflare Workers** domain (such as `pinky.dulith.me`) or an unlisted **GitHub Gist**.
 
-Every compiled wish adapts dynamically to the recipient's terminal width, handles piped `stdin` safely via `/dev/tty` (Bash) or `[Console]::ReadKey` (PowerShell), and renders 24-bit truecolor half-block pixel art (`▀`/`▄`) alongside a 2x4 sub-pixel Unicode Braille (`⣿`) fireworks physics engine inside Ink.
+Every compiled wish adapts dynamically to the recipient's terminal dimensions, binds `/dev/tty` (Bash) or `[Console]::ReadKey` (PowerShell) for keyboard interaction even when piped from `curl`, and renders 24-bit truecolor half-block pixel art (`▀`/`▄`) alongside a 2x4 sub-pixel Unicode Braille (`⣿`) fireworks physics engine inside Ink.
 
 ---
 
 ## Architecture & Delivery Modes
 
-| Target | Command / Entry | Dependencies | Interactive Features |
+| Target | Command / Entry | Runtime Behavior | Interactive Features |
 | :--- | :--- | :--- | :--- |
-| **Author Studio** | `terminal-wishes` | Node.js 18+, Ink | Responsive TUI, Wish Wizard, Live Ink Preview, Gist Publish & Burn |
-| **Linux & macOS** | `curl -sL <url> \| bash` | None (Node >= 18 launches embedded Ink UI; else pure Bash 3.2+) | `/dev/tty` gift unwrap, candle blow-out, multi-tab Bento card, voucher redeem |
-| **Windows** | `irm <url> \| iex` | None (Node >= 18 launches embedded Ink UI; else PowerShell 5.1+) | Interactive candle blow-out, `.NET` AES-256 decryption, centered card |
-| **Web Fallback** | `build/<name>.html` | Any modern browser | Standalone retro terminal view |
+| **Author Studio** | `npm start` | Node.js 18+ with Ink | Responsive TUI, Wish Wizard, Live Ink Preview, Gist & Cloudflare Deploy |
+| **Linux & macOS** | `curl -sL https://pinky.dulith.me \| bash` | Launches embedded Ink UI on Node 18+; falls back to Bash 3.2+ | Gift unwrap, pixel-art candle blow-out, 5-tab Bento card, live theme switcher |
+| **Windows** | `irm https://pinky.dulith.me \| iex` | Launches embedded Ink UI on Node 18+; falls back to PowerShell 5.1+ | Interactive blow-out, `.NET` AES-256 decryption, centered card |
+| **Browser** | `https://pinky.dulith.me` | Any modern desktop or mobile browser | Pastel web card with copyable `curl` and `irm` commands |
 
 ```mermaid
 graph TD
@@ -48,9 +54,10 @@ graph TD
     C --> D[Bash Player .sh]
     C --> E[PowerShell Player .ps1]
     C --> F[Web Player .html]
-    D --> G[Secret GitHub Gist]
+    D --> G[Cloudflare Worker / Secret Gist]
     E --> G
-    G --> H[curl / irm Recipient Terminal]
+    F --> G
+    G --> H[Single curl / irm / Browser URL]
 ```
 
 ---
@@ -59,31 +66,44 @@ graph TD
 
 ```
 .
+├── assets/
+│   └── logo.png                # High-resolution repository icon
+├── cloudflare/
+│   └── wrangler.toml           # Custom domain Worker route configuration
+├── docs/
+│   └── MULTI_OS.md             # Cross-platform notes and troubleshooting
+├── scripts/
+│   ├── bundle-player.mjs       # esbuild single-file Ink player bundler
+│   └── build-worker.mjs        # Cloudflare Worker script generator
 ├── src/
-│   ├── cli.tsx                 # CLI router & Ink entrypoint
+│   ├── cli.tsx                 # CLI router and Ink entrypoint
 │   ├── core/
-│   │   ├── banners.ts          # 5-line Unicode block & compact banner renderers
+│   │   ├── banners.ts          # Block and compact banner renderers
+│   │   ├── cloudflare.ts       # Wrangler custom-domain deployment helper
 │   │   ├── compiler.ts         # Multi-OS .sh, .ps1, and .html compiler
 │   │   ├── crypto.ts           # OpenSSL-compatible AES-256-CBC + PBKDF2
-│   │   ├── parser.ts           # YAML frontmatter & section parser
-│   │   ├── publisher.ts        # GitHub Gist publisher, shortener & burn
+│   │   ├── parser.ts           # YAML frontmatter and section parser
+│   │   ├── publisher.ts        # GitHub Gist publisher, shortener, and burn
 │   │   └── types.ts            # Shared TypeScript interfaces
+│   ├── player/
+│   │   ├── WishPlayer.tsx      # 5-tab interactive Ink recipient experience
+│   │   ├── entry.tsx           # /dev/tty-aware Ink recipient entrypoint
+│   │   ├── graphics.ts         # 24-bit half-block pixel art and Braille physics
+│   │   └── palettes.ts         # Truecolor pastel and neon color palettes
 │   └── ui/
-│       ├── App.tsx             # Responsive Ink studio router
-│       ├── Header.tsx          # Terminal size & target date status bar
-│       ├── WishWizard.tsx      # Interactive step-by-step wish creator
+│       ├── App.tsx             # Responsive Ink author studio
+│       ├── Header.tsx          # Terminal dimension and countdown header
+│       ├── WishWizard.tsx      # Step-by-step interactive wish creator
 │       └── useTerminalSize.ts  # Live stdout resize hook
 ├── templates/
-│   ├── bash_player.sh          # Zero-dependency Linux/macOS player
-│   ├── ps_player.ps1           # Zero-dependency Windows PowerShell player
-│   └── web_player.html         # Standalone HTML fallback
+│   ├── bash_player.sh          # Hybrid Ink + Bash 3.2+ player
+│   ├── ps_player.ps1           # Hybrid Ink + PowerShell 5.1+ player
+│   └── web_player.html         # Browser card fallback
 ├── wishes/
-│   ├── pinky_birthday.md       # Flagship Dec 1 best-friend birthday wish
+│   ├── pinky_birthday.md       # Dec 1 birthday wish
 │   └── templates/              # Starter wish templates
-├── docs/
-│   └── MULTI_OS.md             # Cross-platform notes & troubleshooting
 └── tests/
-    └── terminal_wishes.test.ts # Vitest unit & compiler test suite
+    └── terminal_wishes.test.ts # Vitest unit and compiler test suite
 ```
 
 ---
@@ -91,8 +111,9 @@ graph TD
 ## Installation
 
 ### Prerequisites
-- Node.js `>= 18.0.0` (tested on Node `v22.22.1`)
-- GitHub CLI (`gh`) authenticated via `gh auth login` (only required on the sender's machine for publishing)
+- Node.js `>= 18.0.0` (verified on Node `v22.22.1`)
+- GitHub CLI (`gh`) authenticated via `gh auth login` (for Gist publishing)
+- Cloudflare `wrangler` authenticated (for custom-domain Worker deployment)
 
 ### Setup Steps
 1. Clone the repository:
@@ -114,7 +135,6 @@ graph TD
 ```bash
 npm start
 ```
-Use arrow keys and `Enter` to browse wishes, run the **New Wish Wizard**, preview animations live, build multi-OS artifacts, or publish a secret Gist.
 
 ### CLI Subcommands
 ```bash
@@ -127,7 +147,10 @@ node dist/cli.js build wishes/pinky_birthday.md
 # Live terminal preview
 node dist/cli.js preview wishes/pinky_birthday.md
 
-# Publish to secret GitHub Gist and print curl / irm one-liners
+# Deploy to Cloudflare custom domain (routes curl, PowerShell, and browsers)
+node dist/cli.js deploy wishes/pinky_birthday.md --domain pinky.dulith.me
+
+# Publish to secret GitHub Gist
 node dist/cli.js publish wishes/pinky_birthday.md
 
 # Permanently delete a published Gist
@@ -141,15 +164,15 @@ node dist/cli.js burn <gist_id_or_url>
 ```bash
 npm run build && npm test
 ```
-Runs TypeScript compilation (`tsc`) and the Vitest suite covering OpenSSL PBKDF2 encryption interoperability, Markdown parsing, block/compact banner rendering, and `bash -n` syntax validation on compiled players.
+Runs TypeScript compilation (`tsc`), bundles the single-file Ink player (`esbuild`), and executes the Vitest suite covering OpenSSL PBKDF2 encryption interoperability, Markdown parsing, pixel-art/Braille graphics, banner rendering, and `bash -n` syntax validation on compiled players.
 
 ---
 
 ## Security & Privacy
 
-- Compiled outputs (`build/`, `dist/`), logs (`*.log`), and `.env` files are excluded in `.gitignore`.
+- Compiled outputs (`build/`, `dist/`, `cloudflare/worker.js`), logs (`*.log`), and `.env` files are excluded in `.gitignore`.
 - Optional passcodes use AES-256-CBC with PBKDF2 HMAC-SHA256 (10,000 iterations).
-- See [SECURITY.md](SECURITY.md) for instructions on inspecting raw Gist payloads before executing `curl | bash` or `irm | iex`.
+- See [SECURITY.md](SECURITY.md) for instructions on inspecting remote scripts before running `curl | bash` or `irm | iex`.
 
 ---
 

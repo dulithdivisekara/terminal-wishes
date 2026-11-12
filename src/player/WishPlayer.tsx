@@ -33,9 +33,49 @@ export interface WishPayload {
 }
 
 type Stage = 'passcode' | 'boot' | 'gift' | 'gift_open' | 'cake' | 'blowout' | 'card';
-type Tab = 0 | 1 | 2 | 3;
+type Tab = 0 | 1 | 2 | 3 | 4;
 
+const THEME_ORDER = ['celebration', 'aurora', 'cyberpunk', 'amber', 'matrix'] as const;
 const CONFETTI_CHARS = ['✦', '✧', '★', '·', '˚', '*'];
+
+const WISH_JAR_CARDS = [
+  'May your code compile on the first try and your coffee stay cold-brewed all year!',
+  'Zero merge conflicts, zero Monday blues, and 100% good vibes for Dec 1 and beyond.',
+  'Official reminder from Unahapuluwa: you are way cooler than you give yourself credit for.',
+  'May every side-quest this year turn into an awesome story worth laughing about.',
+  'Warning: excessive cake consumption is mandatory today. Do not skip dessert.',
+  'Hope this new year brings big wins, peaceful nights, and zero surprise bugs.',
+];
+
+const TREAT_OPTIONS = [
+  { name: 'Iced Coffee / Boba Run', note: 'Any flavor, any size, zero questions asked' },
+  { name: 'Birthday Cake Slice', note: 'Extra frosting mandatory' },
+  { name: 'Surprise Snack & Dessert Box', note: 'Hand-picked by Unahapuluwa' },
+];
+
+const QUIZ_QUESTIONS = [
+  {
+    q: '1/3: Who actually ships a birthday card as a curl command?',
+    opts: ['A) A normal person', 'B) Unahapuluwa', 'C) A rogue cron job'],
+    answer: 1,
+    okMsg: 'Correct! Only Unahapuluwa does this.',
+    failMsg: 'Nope — definitely Unahapuluwa!',
+  },
+  {
+    q: '2/3: What is the #1 mandatory rule for Dec 1?',
+    opts: ['A) Eat real cake & celebrate', 'B) Fix production bugs', 'C) Read documentation'],
+    answer: 0,
+    okMsg: '100% right! Cake first, everything else later.',
+    failMsg: 'Wrong! Cake always comes first on Dec 1.',
+  },
+  {
+    q: '3/3: What is Pinky’s vibe rating for the year ahead?',
+    opts: ['A) Pretty good', 'B) Solid 8/10', 'C) Unstoppable 11/10'],
+    answer: 2,
+    okMsg: 'Certified unstoppable 11/10!',
+    failMsg: 'Too low! Definitely Unstoppable 11/10.',
+  },
+];
 
 function makeSparkleStrip(width: number, tick: number, colors: string[]): string {
   const out: string[] = [];
@@ -69,7 +109,13 @@ export const WishPlayer: React.FC<{ payload: WishPayload; onExit?: () => void }>
     else exit();
   };
   const size = useTerminalSize();
-  const palette = useMemo(() => getPalette(payload.theme), [payload.theme]);
+
+  const initialThemeIdx = Math.max(
+    0,
+    THEME_ORDER.indexOf((payload.theme || 'celebration').toLowerCase() as (typeof THEME_ORDER)[number])
+  );
+  const [themeIdx, setThemeIdx] = useState<number>(initialThemeIdx);
+  const palette = useMemo(() => getPalette(THEME_ORDER[themeIdx]), [themeIdx]);
 
   const [stage, setStage] = useState<Stage>(payload.isEncrypted ? 'passcode' : 'boot');
   const [passInput, setPassInput] = useState('');
@@ -80,7 +126,17 @@ export const WishPlayer: React.FC<{ payload: WishPayload; onExit?: () => void }>
   const [tick, setTick] = useState(0);
   const [typedLen, setTypedLen] = useState(0);
   const [tab, setTab] = useState<Tab>(0);
+
+  // Interactive tab states
+  const [jarIdx, setJarIdx] = useState(0);
+  const [treatIdx, setTreatIdx] = useState(0);
   const [voucherClaimed, setVoucherClaimed] = useState(false);
+  const [claimCode] = useState(() => `PINKY-DEC01-${Math.floor(1000 + Math.random() * 9000)}`);
+  const [quizIdx, setQuizIdx] = useState(0);
+  const [quizScore, setQuizScore] = useState(0);
+  const [quizFeedback, setQuizFeedback] = useState('');
+  const [quizDone, setQuizDone] = useState(false);
+  const [autoFireworks, setAutoFireworks] = useState(true);
 
   const fwWidth = Math.max(32, Math.min(size.columns - 12, 58));
   const fwHeight = 8;
@@ -94,15 +150,15 @@ export const WishPlayer: React.FC<{ payload: WishPayload; onExit?: () => void }>
   useEffect(() => {
     const id = setInterval(() => {
       setTick((t) => (t + 1) % 10000);
-      if (stage === 'blowout' || (stage === 'card' && tab === 3)) {
-        if (Math.random() < 0.22) {
+      if (stage === 'blowout' || (stage === 'card' && tab === 4)) {
+        if ((stage === 'blowout' || autoFireworks) && Math.random() < 0.24) {
           fireworksRef.current.launchBurst();
         }
         setFireworkLines(fireworksRef.current.step());
       }
     }, 90);
     return () => clearInterval(id);
-  }, [stage, tab]);
+  }, [stage, tab, autoFireworks]);
 
   useEffect(() => {
     if (stage !== 'boot') return;
@@ -116,7 +172,7 @@ export const WishPlayer: React.FC<{ payload: WishPayload; onExit?: () => void }>
         }
         return Math.min(100, p + 10);
       });
-    }, 95);
+    }, 90);
     return () => clearInterval(id);
   }, [stage]);
 
@@ -139,7 +195,7 @@ export const WishPlayer: React.FC<{ payload: WishPayload; onExit?: () => void }>
     const timer = setTimeout(() => {
       setTypedLen(0);
       setStage('card');
-    }, 1600);
+    }, 1500);
     return () => clearTimeout(timer);
   }, [stage, payload.soundBell]);
 
@@ -152,6 +208,23 @@ export const WishPlayer: React.FC<{ payload: WishPayload; onExit?: () => void }>
     }, ms);
     return () => clearTimeout(timer);
   }, [stage, tab, typedLen, messageText.length, payload.typingSpeed]);
+
+  const answerQuiz = (choiceIdx: number) => {
+    if (quizDone) return;
+    const current = QUIZ_QUESTIONS[quizIdx];
+    const correct = choiceIdx === current.answer;
+    if (correct) setQuizScore((s) => s + 1);
+    setQuizFeedback(correct ? current.okMsg : current.failMsg);
+
+    if (quizIdx + 1 >= QUIZ_QUESTIONS.length) {
+      setQuizDone(true);
+    } else {
+      setTimeout(() => {
+        setQuizIdx((i) => i + 1);
+        setQuizFeedback('');
+      }, 950);
+    }
+  };
 
   useInput((input, key) => {
     if (stage === 'passcode') return;
@@ -172,30 +245,72 @@ export const WishPlayer: React.FC<{ payload: WishPayload; onExit?: () => void }>
     }
 
     if (stage === 'card') {
-      if (input === 's' || input === 'S') {
-        setTypedLen(messageText.length);
-      } else if (input === '1') {
-        setTab(0);
-      } else if (input === '2') {
-        setTab(1);
-      } else if (input === '3') {
-        setTab(2);
-      } else if (input === '4') {
-        fireworksRef.current.launchBurst();
-        setTab(3);
-      } else if (key.leftArrow) {
-        setTab((t) => ((t + 3) % 4) as Tab);
-      } else if (key.rightArrow || key.tab) {
-        setTab((t) => ((t + 1) % 4) as Tab);
-      } else if ((input === 'c' || input === 'C') && tab === 2) {
-        setVoucherClaimed(true);
-      } else if ((input === ' ' || input === 'f' || input === 'F') && tab === 3) {
-        fireworksRef.current.launchBurst();
-        fireworksRef.current.launchBurst();
-      } else if (input === ' ' && tab === 0) {
-        setTypedLen(messageText.length);
-      } else if (input === 'r' || input === 'R') {
+      const lower = input.toLowerCase();
+
+      if (lower === 't') {
+        setThemeIdx((i) => (i + 1) % THEME_ORDER.length);
+        return;
+      }
+      if (lower === 'r') {
         setStage('cake');
+        return;
+      }
+      if (lower === 's') {
+        setTypedLen(messageText.length);
+        return;
+      }
+
+      if (input === '1') { setTab(0); return; }
+      if (input === '2') { setTab(1); return; }
+      if (input === '3') { setTab(2); return; }
+      if (input === '4') { setTab(3); return; }
+      if (input === '5') {
+        fireworksRef.current.launchBurst();
+        setTab(4);
+        return;
+      }
+      if (key.leftArrow) {
+        setTab((t) => ((t + 4) % 5) as Tab);
+        return;
+      }
+      if (key.rightArrow || key.tab) {
+        setTab((t) => ((t + 1) % 5) as Tab);
+        return;
+      }
+
+      // Per-tab interactivity
+      if (tab === 0 && input === ' ') {
+        setTypedLen(messageText.length);
+      } else if (tab === 1 && (input === ' ' || lower === 'n')) {
+        setJarIdx((i) => (i + 1) % WISH_JAR_CARDS.length);
+      } else if (tab === 2) {
+        if (key.upArrow && !voucherClaimed) {
+          setTreatIdx((i) => (i + TREAT_OPTIONS.length - 1) % TREAT_OPTIONS.length);
+        } else if (key.downArrow && !voucherClaimed) {
+          setTreatIdx((i) => (i + 1) % TREAT_OPTIONS.length);
+        } else if (lower === 'c' || key.return) {
+          setVoucherClaimed(true);
+        }
+      } else if (tab === 3) {
+        if (quizDone && lower === 'n') {
+          setQuizIdx(0);
+          setQuizScore(0);
+          setQuizFeedback('');
+          setQuizDone(false);
+        } else if (lower === 'a') {
+          answerQuiz(0);
+        } else if (lower === 'b') {
+          answerQuiz(1);
+        } else if (lower === 'c') {
+          answerQuiz(2);
+        }
+      } else if (tab === 4) {
+        if (input === ' ' || lower === 'f') {
+          fireworksRef.current.launchBurst();
+          fireworksRef.current.launchBurst();
+        } else if (lower === 'a') {
+          setAutoFireworks((v) => !v);
+        }
       }
     }
   });
@@ -212,10 +327,9 @@ export const WishPlayer: React.FC<{ payload: WishPayload; onExit?: () => void }>
     }
   };
 
-  // Unified Bento geometry: Header width matches (leftW + 1 + rightW) on wide screens
   const isWide = size.columns >= 106;
   const leftW = 29;
-  const rightW = isWide ? 72 : Math.max(36, Math.min(size.columns - 4, 76));
+  const rightW = isWide ? 74 : Math.max(36, Math.min(size.columns - 4, 76));
   const totalW = isWide ? leftW + 1 + rightW : rightW;
   const isCompact = size.columns < 62;
 
@@ -233,6 +347,7 @@ export const WishPlayer: React.FC<{ payload: WishPayload; onExit?: () => void }>
 
   const navDivider = '─'.repeat(Math.max(20, rightW - 6));
   const leftDivider = '─'.repeat(leftW - 4);
+  const senderName = payload.sender || 'Unahapuluwa';
 
   return (
     <Box
@@ -284,16 +399,16 @@ export const WishPlayer: React.FC<{ payload: WishPayload; onExit?: () => void }>
           paddingX={2}
           paddingY={1}
         >
-          <Text>{renderGradientLine('terminal-wishes // establishing link', palette.gradient)}</Text>
+          <Text>{renderGradientLine(`from ${senderName.toLowerCase()} // special delivery`, palette.gradient)}</Text>
           <Box marginTop={1} flexDirection="column">
             <Text color={palette.secondaryHex}>
-              {bootProgress >= 20 ? '✓' : '·'} ssh {payload.recipient.toLowerCase()}@dec01.wish
+              {bootProgress >= 20 ? '✓' : '·'} connecting for {payload.recipient}...
             </Text>
             <Text color={palette.primaryHex}>
-              {bootProgress >= 50 ? '✓' : '·'} initializing 24-bit pixel & braille physics engine
+              {bootProgress >= 50 ? '✓' : '·'} lighting pixel candles & confetti engine
             </Text>
             <Text color={palette.accentHex}>
-              {bootProgress >= 80 ? '✓' : '·'} status: 200 OK ({payload.targetDate || payload.occasion})
+              {bootProgress >= 80 ? '✓' : '·'} wrapping surprise for {payload.targetDate || 'Dec 01'}
             </Text>
           </Box>
           <Box marginTop={1}>
@@ -326,8 +441,8 @@ export const WishPlayer: React.FC<{ payload: WishPayload; onExit?: () => void }>
           </Box>
           <Text bold color={palette.accentHex}>
             {stage === 'gift_open'
-              ? 'Unwrapping your Dec 1 surprise...'
-              : `A ${payload.targetDate || 'Dec 1'} delivery arrived for ${payload.recipient}!`}
+              ? `Unwrapping your surprise from ${senderName}...`
+              : `A ${payload.targetDate || 'Dec 1'} parcel arrived from ${senderName}!`}
           </Text>
           {stage === 'gift' ? (
             <Box marginTop={1}>
@@ -366,7 +481,7 @@ export const WishPlayer: React.FC<{ payload: WishPayload; onExit?: () => void }>
               Make a wish & press [SPACE] or [ENTER] to blow out the candles!
             </Text>
           ) : (
-            <Text>{renderGradientLine('✦ Wish queued! Launching birthday card... ✦', palette.gradient)}</Text>
+            <Text>{renderGradientLine('✦ Wish made! Opening your card... ✦', palette.gradient)}</Text>
           )}
           <Text>{makeSparkleStrip(44, Math.floor(tick / 2) + 3, sparkleColors)}</Text>
         </Box>
@@ -374,7 +489,7 @@ export const WishPlayer: React.FC<{ payload: WishPayload; onExit?: () => void }>
 
       {stage === 'card' && (
         <Box flexDirection="column" alignItems="center" width={totalW}>
-          {/* Unified Sleek Header Card matching Bento width edge-to-edge */}
+          {/* Unified Header Card */}
           <Box
             flexDirection="column"
             alignItems="center"
@@ -399,7 +514,7 @@ export const WishPlayer: React.FC<{ payload: WishPayload; onExit?: () => void }>
               <Text color={palette.mutedHex}>
                 {makeSparkleStrip(isWide ? 14 : 6, Math.floor(tick / 2), sparkleColors)}{' '}
                 <Text color={palette.secondaryHex}>
-                  {payload.targetDate || 'Dec 01'}  •  Best-Friend Edition  •  200 OK
+                  {payload.targetDate || 'Dec 01'}  •  From {senderName}  •  For {payload.recipient}
                 </Text>{' '}
                 {makeSparkleStrip(isWide ? 14 : 6, Math.floor(tick / 2) + 4, sparkleColors)}
               </Text>
@@ -424,7 +539,7 @@ export const WishPlayer: React.FC<{ payload: WishPayload; onExit?: () => void }>
                 paddingX={1}
                 paddingY={1}
               >
-                <Text>{renderGradientLine('★ DEC 01 RELEASE ★', palette.gradient)}</Text>
+                <Text>{renderGradientLine('★ DEC 01 SPECIAL ★', palette.gradient)}</Text>
                 <Box flexDirection="column" alignItems="center" marginY={1}>
                   {cakeLines.map((line, i) => (
                     <Text key={i}>{line}</Text>
@@ -437,16 +552,16 @@ export const WishPlayer: React.FC<{ payload: WishPayload; onExit?: () => void }>
                     <Text color="white" bold>{payload.recipient}</Text>
                   </Box>
                   <Box justifyContent="space-between">
-                    <Text color={palette.secondaryHex}>Status</Text>
-                    <Text color="#38EF7D" bold>200 OK</Text>
+                    <Text color={palette.secondaryHex}>Date</Text>
+                    <Text color={palette.accentHex}>Dec 01</Text>
                   </Box>
                   <Box justifyContent="space-between">
-                    <Text color={palette.secondaryHex}>Bugs</Text>
-                    <Text color={palette.accentHex}>0 allowed</Text>
+                    <Text color={palette.secondaryHex}>Theme</Text>
+                    <Text color={palette.primaryHex}>{THEME_ORDER[themeIdx]}</Text>
                   </Box>
                   <Box justifyContent="space-between">
                     <Text color={palette.secondaryHex}>From</Text>
-                    <Text color={palette.primaryHex}>{payload.sender}</Text>
+                    <Text color="#38EF7D" bold>{senderName}</Text>
                   </Box>
                 </Box>
               </Box>
@@ -461,13 +576,14 @@ export const WishPlayer: React.FC<{ payload: WishPayload; onExit?: () => void }>
               paddingX={2}
               paddingY={1}
             >
-              {/* Styled Pill Navbar + Crisp Divider */}
+              {/* Styled Pill Navbar */}
               <Box flexDirection="column">
                 <Box gap={1}>
                   <Text>{renderTabPill('1 Note', tab === 0, palette.primaryHex, palette.mutedHex)}</Text>
-                  <Text>{renderTabPill('2 Changelog', tab === 1, palette.secondaryHex, palette.mutedHex)}</Text>
+                  <Text>{renderTabPill('2 Wish Jar', tab === 1, palette.secondaryHex, palette.mutedHex)}</Text>
                   <Text>{renderTabPill('3 Voucher', tab === 2, palette.accentHex, palette.mutedHex)}</Text>
-                  <Text>{renderTabPill('4 Fireworks', tab === 3, '#72EFDD', palette.mutedHex)}</Text>
+                  <Text>{renderTabPill('4 Quiz', tab === 3, '#CDB4DB', palette.mutedHex)}</Text>
+                  <Text>{renderTabPill('5 Fireworks', tab === 4, '#72EFDD', palette.mutedHex)}</Text>
                 </Box>
                 <Text color={palette.mutedHex}>{navDivider}</Text>
               </Box>
@@ -484,54 +600,94 @@ export const WishPlayer: React.FC<{ payload: WishPayload; onExit?: () => void }>
                 )}
 
                 {tab === 1 && (
-                  <Box flexDirection="column" gap={1}>
+                  <Box flexDirection="column" alignItems="center" justifyContent="center" gap={1} paddingY={1}>
                     <Text bold color={palette.secondaryHex}>
-                      Changelog — {payload.recipient} vNext ({payload.targetDate || 'Dec 01'})
+                      ✦ {senderName}&apos;s Birthday Wish Jar ({jarIdx + 1}/{WISH_JAR_CARDS.length}) ✦
                     </Text>
-                    <Text color="white">
-                      <Text color="#38EF7D">+ feat:</Text> Another year of awesome adventures, big wins & clean builds
-                    </Text>
-                    <Text color="white">
-                      <Text color={palette.primaryHex}>+ perf:</Text> Unlimited coffee, cake & zero-downtime laughs
-                    </Text>
-                    <Text color="white">
-                      <Text color={palette.accentHex}>+ fix:</Text> Patched out stress & bad days for the entire year
-                    </Text>
-                    <Text color={palette.mutedHex}>
-                      Friendship SLA: 99.999% uptime guaranteed.
+                    <Box
+                      borderStyle="round"
+                      borderColor={palette.cardBorderInk}
+                      paddingX={2}
+                      paddingY={1}
+                      width={Math.min(62, rightW - 6)}
+                    >
+                      <Text color="white">{WISH_JAR_CARDS[jarIdx]}</Text>
+                    </Box>
+                    <Text color={palette.accentHex}>
+                      Press [SPACE] or [N] to draw another card
                     </Text>
                   </Box>
                 )}
 
                 {tab === 2 && (
-                  <Box
-                    flexDirection="column"
-                    alignItems="center"
-                    borderStyle="double"
-                    borderColor={voucherClaimed ? '#38EF7D' : palette.accentHex}
-                    paddingX={2}
-                    paddingY={1}
-                  >
+                  <Box flexDirection="column" gap={1}>
                     <Text bold color={palette.accentHex}>
-                      ★ OFFICIAL BIRTHDAY TREAT VOUCHER ★
+                      ★ Pick Your Birthday Treat From {senderName} ★
                     </Text>
-                    <Box marginY={1} flexDirection="column" alignItems="center">
-                      <Text color="white">Good for: 1x Coffee / Boba / Birthday Cake Slice</Text>
-                      <Text color={palette.secondaryHex}>Issued to: {payload.recipient}  •  Valid: Anytime!</Text>
+                    {TREAT_OPTIONS.map((opt, idx) => {
+                      const active = idx === treatIdx;
+                      return (
+                        <Box key={opt.name} flexDirection="column">
+                          <Text bold={active} color={active ? palette.primaryHex : 'white'}>
+                            {active ? '❯ ' : '  '}{opt.name}
+                          </Text>
+                          <Text color={palette.mutedHex}>    {opt.note}</Text>
+                        </Box>
+                      );
+                    })}
+                    <Box
+                      marginTop={1}
+                      borderStyle="double"
+                      borderColor={voucherClaimed ? '#38EF7D' : palette.accentHex}
+                      paddingX={2}
+                      paddingY={0}
+                      flexDirection="column"
+                      alignItems="center"
+                    >
+                      {voucherClaimed ? (
+                        <Text bold color="#38EF7D">
+                          ✓ CLAIMED: {TREAT_OPTIONS[treatIdx].name} ({claimCode}) — Send to {senderName}!
+                        </Text>
+                      ) : (
+                        <Text color={palette.secondaryHex}>
+                          Use [↑/↓] to choose & press [C] or [ENTER] to claim!
+                        </Text>
+                      )}
                     </Box>
-                    {voucherClaimed ? (
-                      <Text bold color="#38EF7D">
-                        [ ✓ CLAIMED! Screenshot & send to {payload.sender} to redeem ]
-                      </Text>
-                    ) : (
-                      <Text color={palette.primaryHex}>
-                        Press [C] to claim this birthday voucher!
-                      </Text>
-                    )}
                   </Box>
                 )}
 
                 {tab === 3 && (
+                  <Box flexDirection="column" gap={1}>
+                    <Text bold color="#CDB4DB">
+                      ★ Dec 01 Mini-Quiz ★
+                    </Text>
+                    {!quizDone ? (
+                      <Box flexDirection="column" gap={1}>
+                        <Text color="white" bold>{QUIZ_QUESTIONS[quizIdx].q}</Text>
+                        {QUIZ_QUESTIONS[quizIdx].opts.map((opt) => (
+                          <Text key={opt} color={palette.secondaryHex}>  {opt}</Text>
+                        ))}
+                        {quizFeedback ? (
+                          <Text bold color={palette.accentHex}>{quizFeedback}</Text>
+                        ) : (
+                          <Text color={palette.mutedHex}>Press [A], [B], or [C] to answer!</Text>
+                        )}
+                      </Box>
+                    ) : (
+                      <Box flexDirection="column" gap={1}>
+                        <Text bold color="#38EF7D">
+                          Final Score: {quizScore}/{QUIZ_QUESTIONS.length} — Happy Birthday, {payload.recipient}!
+                        </Text>
+                        <Text color={palette.accentHex}>
+                          Press [N] to play again or [5] for the fireworks show!
+                        </Text>
+                      </Box>
+                    )}
+                  </Box>
+                )}
+
+                {tab === 4 && (
                   <Box flexDirection="column" alignItems="center">
                     <Box flexDirection="column" alignItems="center">
                       {fireworkLines.map((line, i) => (
@@ -540,7 +696,7 @@ export const WishPlayer: React.FC<{ payload: WishPayload; onExit?: () => void }>
                     </Box>
                     <Box marginTop={1}>
                       <Text color={palette.accentHex}>
-                        Press [SPACE] or [F] to launch a Braille particle burst!
+                        [SPACE]/[F] Launch Burst  •  [A] Auto-Show: {autoFireworks ? 'ON' : 'OFF'}
                       </Text>
                     </Box>
                   </Box>
@@ -558,7 +714,7 @@ export const WishPlayer: React.FC<{ payload: WishPayload; onExit?: () => void }>
 
           <Box marginTop={1}>
             <Text color={palette.mutedHex}>
-              [1-4 or ←/→] Switch Tabs  •  [S] Skip Typing  •  [R] Replay Cake  •  [Q] Exit
+              [1-5 / ←→] Tabs  •  [T] Theme ({THEME_ORDER[themeIdx]})  •  [R] Replay Cake  •  [S] Skip  •  [Q] Exit
             </Text>
           </Box>
         </Box>
