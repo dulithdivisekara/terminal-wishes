@@ -10,14 +10,50 @@ import { WishWizard } from './WishWizard.js';
 import { useTerminalSize } from './useTerminalSize.js';
 import { listWishFiles, parseWishFile } from '../core/parser.js';
 import { WishCompiler } from '../core/compiler.js';
+import { renderBlockBanner, renderCompactBanner } from '../core/banners.js';
+import { encryptOpenSSL } from '../core/crypto.js';
 import { burnGist, isGhAuthenticated, publishGist } from '../core/publisher.js';
+import { WishPlayer, type WishPayload } from '../player/WishPlayer.js';
+import { PALETTES } from '../player/palettes.js';
 import type { CompileResult, ParsedWish, PublishResult } from '../core/types.js';
 
-type View = 'home' | 'detail' | 'inspect' | 'wizard' | 'burn' | 'status';
+type View = 'home' | 'detail' | 'inspect' | 'preview_ink' | 'wizard' | 'burn' | 'status';
+
+function toPayload(wish: ParsedWish): WishPayload {
+  const meta = wish.meta;
+  const bannerRaw = wish.banner || 'HAPPY BIRTHDAY';
+  const fullBanner =
+    !bannerRaw.includes('\n') && bannerRaw.length <= 32
+      ? renderBlockBanner(bannerRaw)
+      : bannerRaw;
+  const compactBanner = renderCompactBanner(bannerRaw.replace(/\s+/g, ' '));
+  const isEncrypted = Boolean(meta.encrypted);
+
+  return {
+    isEncrypted,
+    ciphertext: isEncrypted && meta.passcode ? encryptOpenSSL(`WISH_OK\n${wish.message}`, meta.passcode) : '',
+    plaintext: isEncrypted ? '' : wish.message,
+    hint: meta.hint || '',
+    theme: meta.theme || 'celebration',
+    animationType: meta.animation_type || 'cake',
+    typingSpeed: meta.typing_speed ?? 0.028,
+    soundBell: meta.sound_bell !== false,
+    interactiveBlowout: meta.interactive_blowout !== false,
+    recipient: meta.recipient || 'Friend',
+    occasion: meta.occasion || 'birthday',
+    targetDate: meta.target_date || '',
+    sender: meta.sender || 'Dulith',
+    banner: fullBanner,
+    compactBanner,
+    footer: wish.footer || '',
+  };
+}
 
 export const App: React.FC = () => {
   const { exit } = useApp();
   const size = useTerminalSize();
+  const palette = PALETTES.celebration;
+
   const [view, setView] = useState<View>('home');
   const [wishes, setWishes] = useState<ParsedWish[]>(() => listWishFiles('wishes'));
   const [selectedWish, setSelectedWish] = useState<ParsedWish | null>(null);
@@ -30,7 +66,7 @@ export const App: React.FC = () => {
   const refreshWishes = () => setWishes(listWishFiles('wishes'));
 
   useInput((input, key) => {
-    if (view === 'wizard' || view === 'burn') return;
+    if (view === 'wizard' || view === 'burn' || view === 'preview_ink') return;
     if (input === 'q' && view === 'home') {
       exit();
     }
@@ -40,21 +76,21 @@ export const App: React.FC = () => {
   });
 
   const handleBuild = (wish: ParsedWish): CompileResult => {
-    const compiler = new WishCompiler('templates', 'build');
+    const compiler = new WishCompiler('templates', 'build', 'dist');
     const name = path.basename(wish.filePath || 'wish', path.extname(wish.filePath || 'wish.md'));
     const res = compiler.compile(wish, name);
     setCompileResult(res);
     return res;
   };
 
-  const handlePreview = (wish: ParsedWish) => {
+  const handlePreviewBash = (wish: ParsedWish) => {
     const res = handleBuild(wish);
     try {
       execFileSync('bash', [res.shPath], { stdio: 'inherit' });
     } catch {
-      // Ignore user Ctrl+C during preview
+      // Ignore Ctrl+C during preview
     }
-    setStatusMessage(`Previewed ${res.name} (${res.shPath})`);
+    setStatusMessage(`Previewed compiled ${res.shPath}`);
   };
 
   const handlePublish = async (wish: ParsedWish) => {
@@ -65,7 +101,7 @@ export const App: React.FC = () => {
     }
     setBusy(true);
     setView('status');
-    setStatusMessage('Compiling multi-OS players and publishing secret Gist...');
+    setStatusMessage('Compiling multi-OS Ink + fallback players and publishing secret Gist...');
     try {
       const compiled = handleBuild(wish);
       const pub = await publishGist(
@@ -74,13 +110,22 @@ export const App: React.FC = () => {
         `terminal-wishes: ${wish.meta.recipient}`
       );
       setPublishResult(pub);
-      setStatusMessage('Published successfully! Copy a command below to send:');
+      setStatusMessage('Published successfully! Send one of the commands below:');
     } catch (err) {
       setStatusMessage(`Publish failed: ${err instanceof Error ? err.message : String(err)}`);
     } finally {
       setBusy(false);
     }
   };
+
+  if (view === 'preview_ink' && selectedWish) {
+    return (
+      <WishPlayer
+        payload={toPayload(selectedWish)}
+        onExit={() => setView('detail')}
+      />
+    );
+  }
 
   const homeItems = [
     ...wishes.map((w) => {
@@ -97,9 +142,16 @@ export const App: React.FC = () => {
   ];
 
   return (
-    <Box flexDirection="column" padding={1}>
+    <Box
+      flexDirection="column"
+      alignItems="center"
+      justifyContent="center"
+      width={size.columns}
+      minHeight={Math.max(size.rows - 1, 22)}
+      padding={1}
+    >
       <Header
-        title="Interactive Multi-OS Wish Studio (curl / PowerShell / Web)"
+        title="Multi-OS Animated Wish Studio (Ink + curl / PowerShell / Web)"
         size={size}
       />
 
@@ -107,11 +159,12 @@ export const App: React.FC = () => {
         <Box
           flexDirection="column"
           width={size.contentWidth}
-          borderStyle="single"
-          borderColor="cyan"
-          padding={1}
+          borderStyle="round"
+          borderColor={palette.cardBorderInk}
+          paddingX={2}
+          paddingY={1}
         >
-          <Text bold color="cyan">
+          <Text bold color={palette.secondaryHex}>
             Wish Library ({wishes.length} found)
           </Text>
           <Box marginTop={1}>
@@ -138,7 +191,7 @@ export const App: React.FC = () => {
             />
           </Box>
           <Box marginTop={1}>
-            <Text dimColor>Use Up/Down + Enter to select, q to quit.</Text>
+            <Text color={palette.mutedHex}>Use ↑/↓ + Enter to select, q to quit.</Text>
           </Box>
         </Box>
       )}
@@ -147,41 +200,49 @@ export const App: React.FC = () => {
         <Box
           flexDirection="column"
           width={size.contentWidth}
-          borderStyle="single"
-          borderColor="green"
-          padding={1}
+          borderStyle="round"
+          borderColor={palette.secondaryHex}
+          paddingX={2}
+          paddingY={1}
         >
-          <Text bold color="green">
+          <Text bold color={palette.primaryHex}>
             Wish: {selectedWish.meta.recipient} ({selectedWish.meta.occasion})
           </Text>
-          <Text dimColor>
-            Theme: {selectedWish.meta.theme} | Animation: {selectedWish.meta.animation_type} |{' '}
+          <Text color={palette.mutedHex}>
+            Theme: {selectedWish.meta.theme}  •  Animation: {selectedWish.meta.animation_type}  •  {' '}
             {selectedWish.meta.encrypted ? 'AES-256 Encrypted' : 'Open'}
           </Text>
           {statusMessage ? (
             <Box marginTop={1}>
-              <Text color="yellow">{statusMessage}</Text>
+              <Text color={palette.accentHex}>{statusMessage}</Text>
+            </Box>
+          ) : null}
+          {compileResult ? (
+            <Box marginTop={1} flexDirection="column">
+              <Text color="#38EF7D">Artifacts ready in build/:</Text>
+              <Text color={palette.mutedHex}>  {compileResult.shPath} | {compileResult.ps1Path} | {compileResult.htmlPath}</Text>
             </Box>
           ) : null}
           <Box marginTop={1}>
             <SelectInput
               items={[
-                { label: 'Preview Live Animation in Terminal', value: 'preview' },
-                { label: 'Inspect Wish Card & Message', value: 'inspect' },
+                { label: 'Preview Interactive Ink Experience (Recipient View)', value: 'preview_ink' },
+                { label: 'Test Compiled curl Script (bash)', value: 'preview_bash' },
+                { label: 'Inspect Raw Wish Content', value: 'inspect' },
                 { label: 'Build Multi-OS Players (.sh, .ps1, .html)', value: 'build' },
                 { label: 'Publish Secret Gist & Get curl / irm Commands', value: 'publish' },
                 { label: 'Back to Wish Library', value: 'back' },
               ]}
               onSelect={(item) => {
-                if (item.value === 'preview') {
-                  handlePreview(selectedWish);
+                if (item.value === 'preview_ink') {
+                  setView('preview_ink');
+                } else if (item.value === 'preview_bash') {
+                  handlePreviewBash(selectedWish);
                 } else if (item.value === 'inspect') {
                   setView('inspect');
                 } else if (item.value === 'build') {
                   const res = handleBuild(selectedWish);
-                  setStatusMessage(
-                    `Built: ${res.shPath}, ${res.ps1Path}, ${res.htmlPath}`
-                  );
+                  setStatusMessage(`Built: ${res.shPath}, ${res.ps1Path}, ${res.htmlPath}`);
                 } else if (item.value === 'publish') {
                   void handlePublish(selectedWish);
                 } else if (item.value === 'back') {
@@ -191,7 +252,7 @@ export const App: React.FC = () => {
             />
           </Box>
           <Box marginTop={1}>
-            <Text dimColor>Esc to return to library.</Text>
+            <Text color={palette.mutedHex}>Esc to return to library.</Text>
           </Box>
         </Box>
       )}
@@ -201,18 +262,19 @@ export const App: React.FC = () => {
           flexDirection="column"
           width={size.contentWidth}
           borderStyle="round"
-          borderColor="yellow"
-          padding={1}
+          borderColor={palette.accentHex}
+          paddingX={2}
+          paddingY={1}
         >
-          <Text bold color="yellow">
+          <Text bold color={palette.accentHex}>
             Banner: {selectedWish.banner}
           </Text>
           <Box marginY={1} flexDirection="column">
             <Text>{selectedWish.message}</Text>
           </Box>
-          <Text dimColor>{selectedWish.footer}</Text>
+          <Text color={palette.mutedHex}>{selectedWish.footer}</Text>
           <Box marginTop={1}>
-            <Text dimColor>Press Esc to go back.</Text>
+            <Text color={palette.mutedHex}>Press Esc to go back.</Text>
           </Box>
         </Box>
       )}
@@ -234,9 +296,10 @@ export const App: React.FC = () => {
         <Box
           flexDirection="column"
           width={size.contentWidth}
-          borderStyle="single"
+          borderStyle="round"
           borderColor="red"
-          padding={1}
+          paddingX={2}
+          paddingY={1}
         >
           <Text bold color="red">
             Burn Secret Gist (Esc to cancel)
@@ -262,38 +325,39 @@ export const App: React.FC = () => {
         <Box
           flexDirection="column"
           width={size.contentWidth}
-          borderStyle="single"
-          borderColor="cyan"
-          padding={1}
+          borderStyle="round"
+          borderColor={palette.secondaryHex}
+          paddingX={2}
+          paddingY={1}
         >
           {busy ? (
             <Box>
-              <Text color="cyan">
+              <Text color={palette.secondaryHex}>
                 <Spinner type="dots" /> {statusMessage}
               </Text>
             </Box>
           ) : (
             <Box flexDirection="column">
-              <Text bold color="green">
+              <Text bold color="#38EF7D">
                 {statusMessage}
               </Text>
               {publishResult && (
                 <Box flexDirection="column" marginTop={1}>
-                  <Text color="cyan">Linux / macOS (short):</Text>
+                  <Text color={palette.secondaryHex}>Linux / macOS (short):</Text>
                   <Text bold>  {publishResult.unixCommand}</Text>
-                  <Text color="cyan">Linux / macOS (direct raw):</Text>
+                  <Text color={palette.secondaryHex}>Linux / macOS (direct raw):</Text>
                   <Text>  {publishResult.unixDirectCommand}</Text>
-                  <Text color="magenta">Windows PowerShell (short):</Text>
+                  <Text color={palette.primaryHex}>Windows PowerShell (short):</Text>
                   <Text bold>  {publishResult.windowsCommand}</Text>
-                  <Text color="magenta">Windows PowerShell (direct raw):</Text>
+                  <Text color={palette.primaryHex}>Windows PowerShell (direct raw):</Text>
                   <Text>  {publishResult.windowsDirectCommand}</Text>
                   <Box marginTop={1}>
-                    <Text dimColor>Gist URL: {publishResult.gistUrl}</Text>
+                    <Text color={palette.mutedHex}>Gist URL: {publishResult.gistUrl}</Text>
                   </Box>
                 </Box>
               )}
               <Box marginTop={1}>
-                <Text dimColor>Press Esc to return.</Text>
+                <Text color={palette.mutedHex}>Press Esc to return.</Text>
               </Box>
             </Box>
           )}

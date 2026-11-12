@@ -7,6 +7,7 @@ import { decryptOpenSSL, encryptOpenSSL } from '../src/core/crypto.js';
 import { parseWishContent, parseWishFile } from '../src/core/parser.js';
 import { renderBlockBanner, renderCompactBanner } from '../src/core/banners.js';
 import { WishCompiler } from '../src/core/compiler.js';
+import { getPalette, renderGradientLine } from '../src/player/palettes.js';
 
 describe('crypto', () => {
   it('encrypts and decrypts with OpenSSL PBKDF2 format', () => {
@@ -83,9 +84,14 @@ describe('compiler', () => {
     const shContent = fs.readFileSync(openRes.shPath, 'utf8');
     const psContent = fs.readFileSync(openRes.ps1Path, 'utf8');
     expect(shContent).not.toContain('{{BANNER_B64}}');
+    expect(shContent).not.toContain('{{PAYLOAD_JSON_B64}}');
+    expect(shContent).not.toContain('{{INK_PLAYER_GZ_B64}}');
     expect(psContent).not.toContain('{{BANNER_B64}}');
+    expect(psContent).not.toContain('{{PAYLOAD_JSON_B64}}');
     expect(shContent).toContain('/dev/tty');
     expect(psContent).toContain('WISH_OK');
+    expect(fs.existsSync('dist/ink_player.mjs.gz')).toBe(true);
+    expect(shContent).toContain('INK_PLAYER_GZ_B64="H4sI');
 
     // Encrypted compile
     const encWish = {
@@ -97,5 +103,12 @@ describe('compiler', () => {
     const encSh = fs.readFileSync(encRes.shPath, 'utf8');
     expect(encSh).toContain('IS_ENCRYPTED="true"');
     expect(encSh).toContain('Her birthday');
+  });
+
+  it('renders pastel gradient text for celebration theme', () => {
+    const pal = getPalette('celebration');
+    const grad = renderGradientLine('HAPPY BDAY PINKY', pal.gradient);
+    expect(grad).toContain('H');
+    expect(grad).toContain('Y');
   });
 });

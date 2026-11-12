@@ -11,7 +11,8 @@ function b64(str: string): string {
 export class WishCompiler {
   constructor(
     private templatesDir = 'templates',
-    private buildDir = 'build'
+    private buildDir = 'build',
+    private distDir = 'dist'
   ) {
     fs.mkdirSync(this.buildDir, { recursive: true });
   }
@@ -26,7 +27,7 @@ export class WishCompiler {
       throw new Error('Encryption is enabled but no passcode was provided in frontmatter or CLI.');
     }
 
-    const bannerRaw = parsed.banner || `HAPPY BIRTHDAY`;
+    const bannerRaw = parsed.banner || 'HAPPY BIRTHDAY';
     const fullBanner =
       !bannerRaw.includes('\n') && bannerRaw.length <= 32
         ? renderBlockBanner(bannerRaw)
@@ -43,6 +44,30 @@ export class WishCompiler {
       plaintextB64 = b64(parsed.message);
     }
 
+    const payloadObj = {
+      isEncrypted,
+      ciphertext,
+      plaintext: isEncrypted ? '' : parsed.message,
+      hint,
+      theme: (meta.theme || 'celebration').toLowerCase(),
+      animationType: (meta.animation_type || 'cake').toLowerCase(),
+      typingSpeed: meta.typing_speed ?? 0.028,
+      soundBell: meta.sound_bell !== false,
+      interactiveBlowout: meta.interactive_blowout !== false,
+      recipient: meta.recipient || 'Friend',
+      occasion: meta.occasion || 'birthday',
+      targetDate: meta.target_date || '',
+      sender: meta.sender || 'Dulith',
+      banner: fullBanner,
+      compactBanner,
+      footer: parsed.footer || '',
+    };
+
+    const inkBundleGzPath = path.join(this.distDir, 'ink_player.mjs.gz');
+    const inkBundleGzB64 = fs.existsSync(inkBundleGzPath)
+      ? fs.readFileSync(inkBundleGzPath).toString('base64')
+      : '';
+
     const replacements: Record<string, string> = {
       '{{IS_ENCRYPTED}}': isEncrypted ? 'true' : 'false',
       '{{CIPHERTEXT}}': ciphertext,
@@ -50,7 +75,7 @@ export class WishCompiler {
       '{{HINT}}': hint.replace(/"/g, '\\"'),
       '{{THEME}}': (meta.theme || 'celebration').toLowerCase(),
       '{{ANIMATION_TYPE}}': (meta.animation_type || 'cake').toLowerCase(),
-      '{{TYPING_SPEED}}': String(meta.typing_speed ?? 0.03),
+      '{{TYPING_SPEED}}': String(meta.typing_speed ?? 0.028),
       '{{CADENCE_JITTER}}': meta.cadence_jitter !== false ? 'true' : 'false',
       '{{SOUND_BELL}}': meta.sound_bell !== false ? 'true' : 'false',
       '{{INTERACTIVE_BLOWOUT}}': meta.interactive_blowout !== false ? 'true' : 'false',
@@ -61,6 +86,8 @@ export class WishCompiler {
       '{{BANNER_B64}}': b64(fullBanner),
       '{{COMPACT_BANNER_B64}}': b64(compactBanner),
       '{{FOOTER_B64}}': parsed.footer ? b64(parsed.footer) : '',
+      '{{PAYLOAD_JSON_B64}}': b64(JSON.stringify(payloadObj)),
+      '{{INK_PLAYER_GZ_B64}}': inkBundleGzB64,
     };
 
     const applyReplacements = (tpl: string): string => {

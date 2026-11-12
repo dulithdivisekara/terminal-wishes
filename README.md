@@ -36,9 +36,9 @@ Every compiled wish adapts dynamically to the recipient's terminal width, handle
 
 | Target | Command / Entry | Dependencies | Interactive Features |
 | :--- | :--- | :--- | :--- |
-| **Author Studio** | `terminal-wishes` | Node.js 18+, Ink | Responsive TUI, Wish Wizard, Live Preview, Gist Publish & Burn |
-| **Linux & macOS** | `curl -sL <url> \| bash` | None (Bash 3.2+) | `/dev/tty` candle blow-out, passcode unlock, ANSI cursor-home |
-| **Windows** | `irm <url> \| iex` | None (PowerShell 5.1+) | `[Console]::ReadKey` blow-out, `.NET` AES-256 decryption |
+| **Author Studio** | `terminal-wishes` | Node.js 18+, Ink | Responsive TUI, Wish Wizard, Live Ink Preview, Gist Publish & Burn |
+| **Linux & macOS** | `curl -sL <url> \| bash` | None (Node >= 18 launches embedded Ink UI; else pure Bash 3.2+) | `/dev/tty` gift unwrap, candle blow-out, multi-tab Bento card, voucher redeem |
+| **Windows** | `irm <url> \| iex` | None (Node >= 18 launches embedded Ink UI; else PowerShell 5.1+) | Interactive candle blow-out, `.NET` AES-256 decryption, centered card |
 | **Web Fallback** | `build/<name>.html` | Any modern browser | Standalone retro terminal view |
 
 ```mermaid

@@ -8,7 +8,7 @@
     "terminal-wishes": "./dist/cli.js"
   },
   "scripts": {
-    "build": "tsc",
+    "build": "tsc && node scripts/bundle-player.mjs",
     "dev": "tsx src/cli.tsx",
     "start": "node dist/cli.js",
     "test": "vitest run",
@@ -47,6 +47,7 @@
   "devDependencies": {
     "@types/node": "^22.0.0",
     "@types/react": "^18.3.12",
+    "esbuild": "^0.28.2",
     "tsx": "^4.19.2",
     "typescript": "^5.7.2",
     "vitest": "^2.1.8"

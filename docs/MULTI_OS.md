@@ -1,6 +1,11 @@
 # Multi-OS Compatibility Guide
 
-`terminal-wishes` compiles every Markdown wish into three targets: `.sh`, `.ps1`, and `.html`.
+`terminal-wishes` compiles every Markdown wish into three targets: `.sh`, `.ps1`, and `.html`. Both `.sh` and `.ps1` embed a compressed single-file `ink` (React for CLIs) player bundle (`127 KB` gzipped) alongside zero-dependency pure-shell fallbacks.
+
+## Hybrid Ink Delivery
+
+- **When Node.js >= 18 is installed** on the recipient's laptop: the `.sh` or `.ps1` launcher extracts the embedded Ink bundle to a temporary directory (cleaned up automatically on exit) and launches the full centered pastel Ink React UI, binding `/dev/tty` on Linux/macOS so keyboard shortcuts work even under `curl | bash`.
+- **When Node.js is absent**: it falls back seamlessly to the centered rounded-box pure Bash 3.2+ or PowerShell 5.1+ player.
 
 ## Linux & macOS (`curl -sL <url> | bash`)
 
