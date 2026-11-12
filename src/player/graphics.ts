@@ -318,3 +318,109 @@ export function shimmerGradientBlock(block: string, tick: number, stops: RGB[]):
     })
     .join('\n');
 }
+
+// 6-pixel-tall sleek geometric half-block font (renders as 3 terminal rows)
+const SLEEK_FONT: Record<string, string[]> = {
+  A: ['.██.', '█..█', '████', '█..█', '█..█', '....'],
+  B: ['███.', '█..█', '███.', '█..█', '███.', '....'],
+  C: ['.███', '█...', '█...', '█...', '.███', '....'],
+  D: ['███.', '█..█', '█..█', '█..█', '███.', '....'],
+  E: ['████', '█...', '███.', '█...', '████', '....'],
+  F: ['████', '█...', '███.', '█...', '█...', '....'],
+  G: ['.███', '█...', '█.██', '█..█', '.███', '....'],
+  H: ['█..█', '█..█', '████', '█..█', '█..█', '....'],
+  I: ['███', '.█.', '.█.', '.█.', '███', '...'],
+  J: ['..██', '...█', '...█', '█..█', '.██.', '....'],
+  K: ['█..█', '█.█.', '██..', '█.█.', '█..█', '....'],
+  L: ['█...', '█...', '█...', '█...', '████', '....'],
+  M: ['█...█', '██.██', '█.█.█', '█...█', '█...█', '.....'],
+  N: ['█..█', '██.█', '█.██', '█..█', '█..█', '....'],
+  O: ['.██.', '█..█', '█..█', '█..█', '.██.', '....'],
+  P: ['███.', '█..█', '███.', '█...', '█...', '....'],
+  Q: ['.██.', '█..█', '█..█', '█.██', '.███', '....'],
+  R: ['███.', '█..█', '███.', '█.█.', '█..█', '....'],
+  S: ['.███', '█...', '.██.', '...█', '███.', '....'],
+  T: ['█████', '..█..', '..█..', '..█..', '..█..', '.....'],
+  U: ['█..█', '█..█', '█..█', '█..█', '.██.', '....'],
+  V: ['█...█', '█...█', '.█.█.', '.█.█.', '..█..', '.....'],
+  W: ['█...█', '█...█', '█.█.█', '██.██', '█...█', '.....'],
+  X: ['█..█', '.██.', '.██.', '█..█', '█..█', '....'],
+  Y: ['█...█', '.█.█.', '..█..', '..█..', '..█..', '.....'],
+  Z: ['████', '..█.', '.█..', '█...', '████', '....'],
+  '0': ['.██.', '█..█', '█..█', '█..█', '.██.', '....'],
+  '1': ['.█.', '██.', '.█.', '.█.', '███', '...'],
+  '2': ['███.', '...█', '.██.', '█...', '████', '....'],
+  '3': ['███.', '...█', '.██.', '...█', '███.', '....'],
+  '4': ['█..█', '█..█', '████', '...█', '...█', '....'],
+  '5': ['████', '█...', '███.', '...█', '███.', '....'],
+  '6': ['.███', '█...', '███.', '█..█', '.██.', '....'],
+  '7': ['████', '...█', '..█.', '.█..', '.█..', '....'],
+  '8': ['.██.', '█..█', '.██.', '█..█', '.██.', '....'],
+  '9': ['.██.', '█..█', '.███', '...█', '.██.', '....'],
+  '!': ['█', '█', '█', '.', '█', '.'],
+  '-': ['...', '...', '███', '...', '...', '...'],
+  ' ': ['..', '..', '..', '..', '..', '..'],
+};
+
+/**
+ * Renders text as a compact, 3-row truecolor half-block pixel banner with animated gradient shimmer.
+ * Wraps cleanly into multiple centered rows if wider than maxCols.
+ */
+export function renderSleekPixelBanner(
+  text: string,
+  tick: number,
+  stops: RGB[],
+  maxCols = 92
+): string[] {
+  const words = text.trim().toUpperCase().split(/\s+/);
+  const measureWord = (w: string) =>
+    [...w].reduce((acc, ch) => acc + ((SLEEK_FONT[ch]?.[0].length ?? 2) + 1), 0);
+
+  const linesOfWords: string[] = [];
+  let cur = '';
+  let curW = 0;
+  for (const word of words) {
+    const ww = measureWord(word);
+    const spaceW = cur ? 3 : 0;
+    if (cur && curW + spaceW + ww > maxCols) {
+      linesOfWords.push(cur);
+      cur = word;
+      curW = ww;
+    } else {
+      cur = cur ? `${cur} ${word}` : word;
+      curW += spaceW + ww;
+    }
+  }
+  if (cur) linesOfWords.push(cur);
+
+  const outputLines: string[] = [];
+
+  for (const rowText of linesOfWords) {
+    const pixelRows: string[] = ['', '', '', '', '', ''];
+    for (let idx = 0; idx < rowText.length; idx++) {
+      const ch = rowText[idx];
+      const glyph = SLEEK_FONT[ch] ?? SLEEK_FONT[' '];
+      const gap = idx < rowText.length - 1 ? '.' : '';
+      for (let r = 0; r < 6; r++) {
+        pixelRows[r] += glyph[r] + gap;
+      }
+    }
+
+    const totalCols = pixelRows[0].length;
+    const grid: PixelGrid = pixelRows.map((pRow, py) =>
+      [...pRow].map((cell, px) => {
+        if (cell !== '█') return null;
+        const phase = ((px / Math.max(1, totalCols - 1)) + py * 0.04 + tick * 0.035) % 1;
+        const scaled = phase * stops.length;
+        const i = Math.floor(scaled) % stops.length;
+        const j = (i + 1) % stops.length;
+        const frac = scaled - Math.floor(scaled);
+        return lerpRgb(stops[i], stops[j], frac);
+      })
+    );
+
+    outputLines.push(...renderPixelGrid(grid));
+  }
+
+  return outputLines;
+}

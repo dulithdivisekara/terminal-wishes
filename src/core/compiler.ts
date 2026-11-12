@@ -58,6 +58,7 @@ export class WishCompiler {
       occasion: meta.occasion || 'birthday',
       targetDate: meta.target_date || '',
       sender: meta.sender || 'Dulith',
+      bannerTitle: bannerRaw.replace(/\s+/g, ' ').trim(),
       banner: fullBanner,
       compactBanner,
       footer: parsed.footer || '',

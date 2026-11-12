@@ -9,7 +9,7 @@ import {
   FireworksEngine,
   getGiftBoxFrame,
   getPixelCakeFrame,
-  shimmerGradientBlock,
+  renderSleekPixelBanner,
 } from './graphics.js';
 
 export interface WishPayload {
@@ -26,6 +26,7 @@ export interface WishPayload {
   occasion: string;
   targetDate: string;
   sender: string;
+  bannerTitle?: string;
   banner: string;
   compactBanner: string;
   footer: string;
@@ -51,6 +52,13 @@ function makeSparkleStrip(width: number, tick: number, colors: string[]): string
   return out.join('');
 }
 
+function renderTabPill(label: string, active: boolean, activeHex: string, mutedHex: string): string {
+  if (active) {
+    return chalk.bgHex(activeHex).hex('#1A1025').bold(` ${label} `);
+  }
+  return chalk.hex(mutedHex)(` ${label} `);
+}
+
 export const WishPlayer: React.FC<{ payload: WishPayload; onExit?: () => void }> = ({
   payload,
   onExit,
@@ -74,7 +82,7 @@ export const WishPlayer: React.FC<{ payload: WishPayload; onExit?: () => void }>
   const [tab, setTab] = useState<Tab>(0);
   const [voucherClaimed, setVoucherClaimed] = useState(false);
 
-  const fwWidth = Math.max(32, Math.min(size.columns - 10, 56));
+  const fwWidth = Math.max(32, Math.min(size.columns - 12, 58));
   const fwHeight = 8;
   const fireworksRef = useRef<FireworksEngine>(new FireworksEngine(fwWidth, fwHeight));
   const [fireworkLines, setFireworkLines] = useState<string[]>([]);
@@ -83,7 +91,6 @@ export const WishPlayer: React.FC<{ payload: WishPayload; onExit?: () => void }>
     fireworksRef.current = new FireworksEngine(fwWidth, fwHeight);
   }, [fwWidth]);
 
-  // Smooth ~11fps heartbeat for pixel-art flames, gradient shimmer, and Braille physics
   useEffect(() => {
     const id = setInterval(() => {
       setTick((t) => (t + 1) % 10000);
@@ -97,7 +104,6 @@ export const WishPlayer: React.FC<{ payload: WishPayload; onExit?: () => void }>
     return () => clearInterval(id);
   }, [stage, tab]);
 
-  // Stage 1: Boot progress bar
   useEffect(() => {
     if (stage !== 'boot') return;
     setBootProgress(0);
@@ -114,7 +120,6 @@ export const WishPlayer: React.FC<{ payload: WishPayload; onExit?: () => void }>
     return () => clearInterval(id);
   }, [stage]);
 
-  // Gift lid-pop transition -> Cake
   useEffect(() => {
     if (stage !== 'gift_open') return;
     const timer = setTimeout(() => {
@@ -123,7 +128,6 @@ export const WishPlayer: React.FC<{ payload: WishPayload; onExit?: () => void }>
     return () => clearTimeout(timer);
   }, [stage, payload.animationType]);
 
-  // Blowout + Braille Fireworks Finale -> Card
   useEffect(() => {
     if (stage !== 'blowout') return;
     if (payload.soundBell) {
@@ -139,7 +143,6 @@ export const WishPlayer: React.FC<{ payload: WishPayload; onExit?: () => void }>
     return () => clearTimeout(timer);
   }, [stage, payload.soundBell]);
 
-  // Typewriter inside Card Tab 0
   useEffect(() => {
     if (stage !== 'card' || tab !== 0) return;
     if (typedLen >= messageText.length) return;
@@ -209,14 +212,27 @@ export const WishPlayer: React.FC<{ payload: WishPayload; onExit?: () => void }>
     }
   };
 
-  const isWide = size.columns >= 104;
-  const isCompact = size.columns < 64;
-  const cardWidth = Math.min(size.columns - 4, isWide ? 70 : 76);
+  // Unified Bento geometry: Header width matches (leftW + 1 + rightW) on wide screens
+  const isWide = size.columns >= 106;
+  const leftW = 29;
+  const rightW = isWide ? 72 : Math.max(36, Math.min(size.columns - 4, 76));
+  const totalW = isWide ? leftW + 1 + rightW : rightW;
+  const isCompact = size.columns < 62;
+
   const sparkleColors = [palette.primaryHex, palette.secondaryHex, palette.accentHex];
-  const sparkleWidth = Math.max(24, Math.min(size.columns - 8, isWide ? 100 : cardWidth));
+  const bannerTitle = payload.bannerTitle || `HAPPY ${payload.occasion.toUpperCase()} ${payload.recipient.toUpperCase()}`;
+  const bannerLines = renderSleekPixelBanner(
+    bannerTitle,
+    Math.floor(tick / 2),
+    palette.gradient,
+    Math.max(28, totalW - 8)
+  );
 
   const giftLines = getGiftBoxFrame(Math.floor(tick / 2), stage === 'gift_open');
   const cakeLines = getPixelCakeFrame(Math.floor(tick / 2), stage === 'blowout');
+
+  const navDivider = '─'.repeat(Math.max(20, rightW - 6));
+  const leftDivider = '─'.repeat(leftW - 4);
 
   return (
     <Box
@@ -224,8 +240,7 @@ export const WishPlayer: React.FC<{ payload: WishPayload; onExit?: () => void }>
       alignItems="center"
       justifyContent="center"
       width={size.columns}
-      minHeight={Math.max(size.rows - 1, 22)}
-      paddingY={1}
+      minHeight={Math.max(size.rows - 2, 22)}
     >
       {stage === 'passcode' && (
         <Box
@@ -358,25 +373,52 @@ export const WishPlayer: React.FC<{ payload: WishPayload; onExit?: () => void }>
       )}
 
       {stage === 'card' && (
-        <Box flexDirection="column" alignItems="center">
-          <Text>{makeSparkleStrip(sparkleWidth, Math.floor(tick / 2), sparkleColors)}</Text>
-          <Box marginY={1} flexDirection="column" alignItems="center">
-            <Text>
-              {shimmerGradientBlock(
-                isCompact ? payload.compactBanner : payload.banner,
-                Math.floor(tick / 2),
-                palette.gradient
-              )}
-            </Text>
+        <Box flexDirection="column" alignItems="center" width={totalW}>
+          {/* Unified Sleek Header Card matching Bento width edge-to-edge */}
+          <Box
+            flexDirection="column"
+            alignItems="center"
+            width={totalW}
+            borderStyle="round"
+            borderColor={palette.borderInk}
+            paddingX={2}
+            paddingY={1}
+          >
+            {isCompact ? (
+              <Text bold color={palette.primaryHex}>
+                ✦ {bannerTitle} ✦
+              </Text>
+            ) : (
+              <Box flexDirection="column" alignItems="center">
+                {bannerLines.map((line, i) => (
+                  <Text key={i}>{line}</Text>
+                ))}
+              </Box>
+            )}
+            <Box marginTop={1}>
+              <Text color={palette.mutedHex}>
+                {makeSparkleStrip(isWide ? 14 : 6, Math.floor(tick / 2), sparkleColors)}{' '}
+                <Text color={palette.secondaryHex}>
+                  {payload.targetDate || 'Dec 01'}  •  Best-Friend Edition  •  200 OK
+                </Text>{' '}
+                {makeSparkleStrip(isWide ? 14 : 6, Math.floor(tick / 2) + 4, sparkleColors)}
+              </Text>
+            </Box>
           </Box>
 
-          <Box flexDirection={isWide ? 'row' : 'column'} alignItems={isWide ? 'stretch' : 'center'} gap={1}>
+          {/* Bento Row */}
+          <Box
+            flexDirection={isWide ? 'row' : 'column'}
+            alignItems={isWide ? 'stretch' : 'center'}
+            width={totalW}
+            gap={1}
+          >
             {isWide ? (
               <Box
                 flexDirection="column"
                 alignItems="center"
                 justifyContent="space-between"
-                width={30}
+                width={leftW}
                 borderStyle="round"
                 borderColor={palette.cardBorderInk}
                 paddingX={1}
@@ -388,123 +430,126 @@ export const WishPlayer: React.FC<{ payload: WishPayload; onExit?: () => void }>
                     <Text key={i}>{line}</Text>
                   ))}
                 </Box>
-                <Box flexDirection="column" width={26}>
-                  <Text color={palette.secondaryHex}>To:     <Text color="white" bold>{payload.recipient}</Text></Text>
-                  <Text color={palette.secondaryHex}>Status: <Text color="#38EF7D" bold>200 OK</Text></Text>
-                  <Text color={palette.secondaryHex}>Bugs:   <Text color={palette.accentHex}>0 allowed</Text></Text>
-                  <Text color={palette.secondaryHex}>From:   <Text color={palette.primaryHex}>{payload.sender}</Text></Text>
+                <Box flexDirection="column" width={leftW - 4}>
+                  <Text color={palette.mutedHex}>{leftDivider}</Text>
+                  <Box justifyContent="space-between">
+                    <Text color={palette.secondaryHex}>To</Text>
+                    <Text color="white" bold>{payload.recipient}</Text>
+                  </Box>
+                  <Box justifyContent="space-between">
+                    <Text color={palette.secondaryHex}>Status</Text>
+                    <Text color="#38EF7D" bold>200 OK</Text>
+                  </Box>
+                  <Box justifyContent="space-between">
+                    <Text color={palette.secondaryHex}>Bugs</Text>
+                    <Text color={palette.accentHex}>0 allowed</Text>
+                  </Box>
+                  <Box justifyContent="space-between">
+                    <Text color={palette.secondaryHex}>From</Text>
+                    <Text color={palette.primaryHex}>{payload.sender}</Text>
+                  </Box>
                 </Box>
               </Box>
             ) : null}
 
             <Box
               flexDirection="column"
-              width={cardWidth}
+              justifyContent="space-between"
+              width={rightW}
               borderStyle="round"
               borderColor={palette.borderInk}
               paddingX={2}
               paddingY={1}
             >
-              <Box justifyContent="space-between" marginBottom={1}>
-                <Box gap={2}>
-                  <Text bold={tab === 0} color={tab === 0 ? palette.primaryHex : palette.mutedHex}>
-                    {tab === 0 ? '[1] Note' : ' 1  Note'}
-                  </Text>
-                  <Text bold={tab === 1} color={tab === 1 ? palette.secondaryHex : palette.mutedHex}>
-                    {tab === 1 ? '[2] Changelog' : ' 2  Changelog'}
-                  </Text>
-                  <Text bold={tab === 2} color={tab === 2 ? palette.accentHex : palette.mutedHex}>
-                    {tab === 2 ? '[3] Voucher' : ' 3  Voucher'}
-                  </Text>
-                  <Text bold={tab === 3} color={tab === 3 ? '#72EFDD' : palette.mutedHex}>
-                    {tab === 3 ? '[4] Fireworks' : ' 4  Fireworks'}
-                  </Text>
+              {/* Styled Pill Navbar + Crisp Divider */}
+              <Box flexDirection="column">
+                <Box gap={1}>
+                  <Text>{renderTabPill('1 Note', tab === 0, palette.primaryHex, palette.mutedHex)}</Text>
+                  <Text>{renderTabPill('2 Changelog', tab === 1, palette.secondaryHex, palette.mutedHex)}</Text>
+                  <Text>{renderTabPill('3 Voucher', tab === 2, palette.accentHex, palette.mutedHex)}</Text>
+                  <Text>{renderTabPill('4 Fireworks', tab === 3, '#72EFDD', palette.mutedHex)}</Text>
                 </Box>
+                <Text color={palette.mutedHex}>{navDivider}</Text>
               </Box>
 
-              {tab === 0 && (
-                <Box flexDirection="column">
-                  <Text color="white">{messageText.slice(0, typedLen)}</Text>
-                  {typedLen < messageText.length ? (
-                    <Text color={palette.accentHex}>▌</Text>
-                  ) : null}
-                </Box>
-              )}
-
-              {tab === 1 && (
-                <Box flexDirection="column" gap={1}>
-                  <Text bold color={palette.secondaryHex}>
-                    Changelog — {payload.recipient} vNext ({payload.targetDate || 'Dec 01'})
-                  </Text>
-                  <Text color="white">
-                    <Text color="#38EF7D">+ feat:</Text> Another year of awesome adventures, big wins & clean builds
-                  </Text>
-                  <Text color="white">
-                    <Text color={palette.primaryHex}>+ perf:</Text> Unlimited coffee, cake & zero-downtime laughs
-                  </Text>
-                  <Text color="white">
-                    <Text color={palette.accentHex}>+ fix:</Text> Patched out stress & bad days for the entire year
-                  </Text>
-                  <Text color={palette.mutedHex}>
-                    Friendship SLA: 99.999% uptime guaranteed.
-                  </Text>
-                </Box>
-              )}
-
-              {tab === 2 && (
-                <Box
-                  flexDirection="column"
-                  alignItems="center"
-                  borderStyle="double"
-                  borderColor={voucherClaimed ? '#38EF7D' : palette.accentHex}
-                  paddingX={2}
-                  paddingY={1}
-                >
-                  <Text bold color={palette.accentHex}>
-                    ★ OFFICIAL BIRTHDAY TREAT VOUCHER ★
-                  </Text>
-                  <Box marginY={1} flexDirection="column" alignItems="center">
-                    <Text color="white">Good for: 1x Coffee / Boba / Birthday Cake Slice</Text>
-                    <Text color={palette.secondaryHex}>Issued to: {payload.recipient}  •  Valid: Anytime!</Text>
+              {/* Tab Content */}
+              <Box flexDirection="column" flexGrow={1} marginY={1}>
+                {tab === 0 && (
+                  <Box flexDirection="column">
+                    <Text color="white">{messageText.slice(0, typedLen)}</Text>
+                    {typedLen < messageText.length ? (
+                      <Text color={palette.accentHex}>▌</Text>
+                    ) : null}
                   </Box>
-                  {voucherClaimed ? (
-                    <Text bold color="#38EF7D">
-                      [ ✓ CLAIMED! Screenshot & send to {payload.sender} to redeem ]
-                    </Text>
-                  ) : (
-                    <Text color={palette.primaryHex}>
-                      Press [C] to claim this birthday voucher!
-                    </Text>
-                  )}
-                </Box>
-              )}
+                )}
 
-              {tab === 3 && (
-                <Box flexDirection="column" alignItems="center">
+                {tab === 1 && (
+                  <Box flexDirection="column" gap={1}>
+                    <Text bold color={palette.secondaryHex}>
+                      Changelog — {payload.recipient} vNext ({payload.targetDate || 'Dec 01'})
+                    </Text>
+                    <Text color="white">
+                      <Text color="#38EF7D">+ feat:</Text> Another year of awesome adventures, big wins & clean builds
+                    </Text>
+                    <Text color="white">
+                      <Text color={palette.primaryHex}>+ perf:</Text> Unlimited coffee, cake & zero-downtime laughs
+                    </Text>
+                    <Text color="white">
+                      <Text color={palette.accentHex}>+ fix:</Text> Patched out stress & bad days for the entire year
+                    </Text>
+                    <Text color={palette.mutedHex}>
+                      Friendship SLA: 99.999% uptime guaranteed.
+                    </Text>
+                  </Box>
+                )}
+
+                {tab === 2 && (
+                  <Box
+                    flexDirection="column"
+                    alignItems="center"
+                    borderStyle="double"
+                    borderColor={voucherClaimed ? '#38EF7D' : palette.accentHex}
+                    paddingX={2}
+                    paddingY={1}
+                  >
+                    <Text bold color={palette.accentHex}>
+                      ★ OFFICIAL BIRTHDAY TREAT VOUCHER ★
+                    </Text>
+                    <Box marginY={1} flexDirection="column" alignItems="center">
+                      <Text color="white">Good for: 1x Coffee / Boba / Birthday Cake Slice</Text>
+                      <Text color={palette.secondaryHex}>Issued to: {payload.recipient}  •  Valid: Anytime!</Text>
+                    </Box>
+                    {voucherClaimed ? (
+                      <Text bold color="#38EF7D">
+                        [ ✓ CLAIMED! Screenshot & send to {payload.sender} to redeem ]
+                      </Text>
+                    ) : (
+                      <Text color={palette.primaryHex}>
+                        Press [C] to claim this birthday voucher!
+                      </Text>
+                    )}
+                  </Box>
+                )}
+
+                {tab === 3 && (
                   <Box flexDirection="column" alignItems="center">
-                    {fireworkLines.map((line, i) => (
-                      <Text key={i}>{line}</Text>
-                    ))}
+                    <Box flexDirection="column" alignItems="center">
+                      {fireworkLines.map((line, i) => (
+                        <Text key={i}>{line}</Text>
+                      ))}
+                    </Box>
+                    <Box marginTop={1}>
+                      <Text color={palette.accentHex}>
+                        Press [SPACE] or [F] to launch a Braille particle burst!
+                      </Text>
+                    </Box>
                   </Box>
-                  <Box marginTop={1}>
-                    <Text color={palette.accentHex}>
-                      Press [SPACE] or [F] to launch a Braille particle burst!
-                    </Text>
-                  </Box>
-                </Box>
-              )}
+                )}
+              </Box>
 
               {payload.footer ? (
-                <Box
-                  marginTop={1}
-                  borderStyle="single"
-                  borderTop
-                  borderBottom={false}
-                  borderLeft={false}
-                  borderRight={false}
-                  borderColor={palette.mutedHex}
-                  paddingTop={1}
-                >
+                <Box flexDirection="column">
+                  <Text color={palette.mutedHex}>{navDivider}</Text>
                   <Text color={palette.accentHex}>{payload.footer}</Text>
                 </Box>
               ) : null}

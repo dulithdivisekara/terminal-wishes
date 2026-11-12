@@ -14,6 +14,7 @@ import {
   getGiftBoxFrame,
   getPixelCakeFrame,
   renderPixelGrid,
+  renderSleekPixelBanner,
   shimmerGradientBlock,
 } from '../src/player/graphics.js';
 
@@ -146,5 +147,8 @@ describe('compiler', () => {
 
     const shimmer = shimmerGradientBlock('HI', 2, [[255, 143, 171], [142, 202, 230]]);
     expect(shimmer).toContain('H');
+
+    const sleek = renderSleekPixelBanner('HAPPY BDAY PINKY', 0, [[255, 143, 171], [142, 202, 230]], 94);
+    expect(sleek.length).toBe(3);
   });
 });
