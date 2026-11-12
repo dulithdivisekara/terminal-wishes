@@ -1,6 +1,6 @@
 {
   "name": "terminal-wishes",
-  "version": "1.4.0",
+  "version": "1.5.0",
   "description": "Interactive Ink terminal studio for crafting and sending multi-OS animated wishes via a single curl or PowerShell command.",
   "type": "module",
   "main": "dist/cli.js",

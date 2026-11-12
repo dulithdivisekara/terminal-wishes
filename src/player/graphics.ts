@@ -200,9 +200,14 @@ export function getGiftBoxFrame(tick: number, opening = false, theme = 'celebrat
 }
 
 /**
- * Shaded 3-tier pixel-art Birthday Cake with theme-reactive frosting, candles & smoke.
+ * Shaded 3-tier pixel-art Birthday Cake with theme-reactive frosting, per-candle flicker & smoke.
  */
-export function getPixelCakeFrame(tick: number, blownOut: boolean, theme = 'celebration'): string[] {
+export function getPixelCakeFrame(
+  tick: number,
+  blownOut: boolean,
+  theme = 'celebration',
+  candlesLit: [boolean, boolean, boolean] = [true, true, true]
+): string[] {
   const st = getSpriteTheme(theme);
   const flameCore: RGB = tick % 2 === 0 ? [255, 248, 190] : [255, 224, 130];
   const flameOuter: RGB = tick % 3 === 0 ? [255, 159, 28] : st.primary;
@@ -212,7 +217,7 @@ export function getPixelCakeFrame(tick: number, blownOut: boolean, theme = 'cele
     '.': null,
     f: blownOut ? null : flameOuter,
     F: blownOut ? null : flameCore,
-    m: blownOut ? smokeColor : null,
+    m: smokeColor,
     c: st.candleA,
     C: st.candleB,
     i: st.frostingLight,
@@ -226,15 +231,19 @@ export function getPixelCakeFrame(tick: number, blownOut: boolean, theme = 'cele
     G: st.accentDark,
   };
 
-  const flickerA = tick % 3 === 0 ? 'f' : '.';
-  const flickerB = tick % 3 === 1 ? 'f' : '.';
-  const smokeRow1 = blownOut && tick % 2 === 0 ? '.....m....m....m......' : '......m....m....m.....';
-  const smokeRow2 = blownOut && tick % 2 === 0 ? '......m....m....m.....' : '.....m....m....m......';
+  const fA = tick % 3 === 0 ? 'f' : '.';
+  const fB = tick % 3 === 1 ? 'f' : '.';
+  const smokeShift = tick % 2 === 0;
+  const topSym = (lit: boolean, fl: string) =>
+    blownOut || !lit ? (smokeShift ? 'm' : '.') : fl;
+  const midSym = (lit: boolean) =>
+    blownOut || !lit ? (smokeShift ? '.' : 'm') : 'F';
+  const botSym = (lit: boolean) => (blownOut || !lit ? '.' : 'f');
 
   const lines = [
-    blownOut ? smokeRow1 : `.....${flickerA}....${flickerB}....${flickerA}......`,
-    blownOut ? smokeRow2 : '.....F....F....F......',
-    blownOut ? '......................' : '.....f....f....f......',
+    `.....${topSym(candlesLit[0], fA)}....${topSym(candlesLit[1], fB)}....${topSym(candlesLit[2], fA)}......`,
+    `.....${midSym(candlesLit[0])}....${midSym(candlesLit[1])}....${midSym(candlesLit[2])}......`,
+    `.....${botSym(candlesLit[0])}....${botSym(candlesLit[1])}....${botSym(candlesLit[2])}......`,
     '.....c....C....c......',
     '.....c....C....c......',
     '...iiiiiiiiiiiiiiii...',
@@ -533,18 +542,28 @@ export function renderSleekPixelBanner(
 const EQ_BARS = ['▁', '▂', '▃', '▄', '▅', '▆', '▇', '█'];
 
 /**
- * Renders an animated pastel equalizer bar for Melody Mode.
+ * Renders an animated pastel spectrum equalizer bar driven by real pitch & beat pulse.
  */
-export function renderEqualizerBar(tick: number, width: number, active: boolean, stops: RGB[]): string {
+export function renderEqualizerBar(
+  tick: number,
+  width: number,
+  active: boolean,
+  stops: RGB[],
+  pitchNorm = 0.6,
+  beatPulse = 0.8
+): string {
   const out: string[] = [];
   for (let i = 0; i < width; i++) {
     if (!active) {
       out.push(chalk.rgb(stops[0][0], stops[0][1], stops[0][2]).dim('▁'));
       continue;
     }
-    const wave = Math.sin(tick * 0.65 + i * 0.7) * 0.5 + 0.5;
-    const barIdx = Math.min(EQ_BARS.length - 1, Math.floor(wave * EQ_BARS.length));
-    const col = lerpRgb(stops[0], stops[stops.length - 1], i / Math.max(1, width - 1));
+    const pos = i / Math.max(1, width - 1);
+    const bellShape = 1 - Math.abs(pos - pitchNorm) * 0.85;
+    const wave = Math.sin(tick * 0.55 + i * 0.65) * 0.25 + 0.75;
+    const energy = Math.max(0.05, Math.min(1, bellShape * beatPulse * wave));
+    const barIdx = Math.min(EQ_BARS.length - 1, Math.floor(energy * EQ_BARS.length));
+    const col = lerpRgb(stops[0], stops[stops.length - 1], pos);
     out.push(chalk.rgb(col[0], col[1], col[2])(EQ_BARS[barIdx]));
   }
   return out.join('');

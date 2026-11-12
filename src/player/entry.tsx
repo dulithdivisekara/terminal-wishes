@@ -26,10 +26,17 @@ function main() {
   const payload = JSON.parse(raw) as WishPayload;
   const stdin = getInteractiveStdin();
 
-  render(<WishPlayer payload={payload} />, {
+  const instance = render(<WishPlayer payload={payload} />, {
     stdin,
     stdout: process.stdout,
     exitOnCtrlC: true,
+  });
+
+  void instance.waitUntilExit().then(() => {
+    if (stdin !== process.stdin && 'destroy' in stdin && typeof stdin.destroy === 'function') {
+      stdin.destroy();
+    }
+    process.exit(0);
   });
 }
 

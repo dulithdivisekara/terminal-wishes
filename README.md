@@ -43,7 +43,7 @@ Every compiled wish adapts dynamically to the recipient's terminal dimensions, b
 | Target | Command / Entry | Runtime Behavior | Interactive Features |
 | :--- | :--- | :--- | :--- |
 | **Author Studio** | `npm start` | Node.js 18+ with Ink | Responsive TUI, Wish Wizard, Live Ink Preview, Gist & Cloudflare Deploy |
-| **Linux & macOS** | `curl -sL https://pinky.dulith.me \| bash` | Launches embedded Ink UI on Node 18+; falls back to Bash 3.2+ | Gift unwrap, theme-reactive pixel-art cake & fireworks, 5-tab Bento card, OSC 8 profile/GitHub links, live Dec 1 countdown, `[T]` theme switcher, `[M]` beat visualizer, `[E]` keepsake `.txt` export |
+| **Linux & macOS** | `curl -sL https://pinky.dulith.me \| bash` | Launches embedded Ink UI on Node 18+; falls back to Bash 3.2+ | Gift unwrap, per-candle blow-out, theme-reactive pixel art & fireworks, 6-tab Bento card (Changelog + Hex decoder), synthesized PCM WAV music box (`[M]`/`[J]`), OSC 8 links, `[P]` pinned wishes, `[E]` ASCII certificate export |
 | **Windows** | `irm https://pinky.dulith.me \| iex` | Launches embedded Ink UI on Node 18+; falls back to PowerShell 5.1+ | Interactive blow-out, `.NET` AES-256 decryption, centered card |
 | **Browser** | `https://pinky.dulith.me` | Any modern desktop or mobile browser | Pastel web card with copyable `curl` and `irm` commands |
 
@@ -86,9 +86,12 @@ graph TD
 │   │   ├── publisher.ts        # GitHub Gist publisher, shortener, and burn
 │   │   └── types.ts            # Shared TypeScript interfaces
 │   ├── player/
-│   │   ├── WishPlayer.tsx      # 5-tab interactive Ink recipient experience
+│   │   ├── WishPlayer.tsx      # 6-tab interactive Ink recipient experience
+│   │   ├── audio.ts            # Pure-TS PCM WAV music-box synthesizer & player
 │   │   ├── entry.tsx           # /dev/tty-aware Ink recipient entrypoint
+│   │   ├── extras.ts           # Modular feature flags, changelog, decoder & cert
 │   │   ├── graphics.ts         # 24-bit half-block pixel art and Braille physics
+│   │   ├── icons.ts            # 1-cell universal Unicode UI icon registry
 │   │   └── palettes.ts         # Truecolor pastel and neon color palettes
 │   └── ui/
 │       ├── App.tsx             # Responsive Ink author studio

@@ -7,7 +7,16 @@ import { decryptOpenSSL, encryptOpenSSL } from '../src/core/crypto.js';
 import { parseWishContent, parseWishFile } from '../src/core/parser.js';
 import { renderBlockBanner, renderCompactBanner } from '../src/core/banners.js';
 import { WishCompiler } from '../src/core/compiler.js';
+import stringWidth from 'string-width';
 import { getPalette, renderGradientLine } from '../src/player/palettes.js';
+import { ICONS } from '../src/player/icons.js';
+import { JUKEBOX_TRACKS, getTrackCueAt, synthesizeWav } from '../src/player/audio.js';
+import {
+  FEATURE_FLAGS,
+  buildAsciiCertificate,
+  renderHexDecodeLine,
+  SECRET_DECODER_TEXT,
+} from '../src/player/extras.js';
 import {
   BrailleCanvas,
   FireworksEngine,
@@ -61,7 +70,7 @@ describe('parser', () => {
     expect(wish.meta.recipient_handle).toBe('@dissanayakepinky');
     expect(wish.meta.sender_handle).toBe('@dulithdivisekara');
     expect(wish.meta.github_url).toBe('https://github.com/dulithdivisekara');
-    expect(wish.meta.version).toBe('v1.4.0');
+    expect(wish.meta.version).toBe('v1.5.0');
     expect(wish.footer).toContain('Unahapuluwa');
   });
 
@@ -161,11 +170,68 @@ describe('compiler', () => {
     const cakeCyber = getPixelCakeFrame(0, false, 'cyberpunk');
     expect(cakePink.join('\n')).not.toBe(cakeCyber.join('\n'));
 
-    const link = osc8Link('v1.4.0', 'https://github.com/dulithdivisekara');
-    expect(link).toContain('https://github.com/dulithdivisekara');
-    expect(link).toContain('v1.4.0');
+    const partialCandleCake = getPixelCakeFrame(0, false, 'celebration', [true, false, true]);
+    expect(partialCandleCake.join('\n')).not.toBe(cakePink.join('\n'));
 
-    const eq = renderEqualizerBar(3, 12, true, [[255, 143, 171], [142, 202, 230]]);
+    const link = osc8Link('v1.5.0', 'https://github.com/dulithdivisekara');
+    expect(link).toContain('https://github.com/dulithdivisekara');
+    expect(link).toContain('v1.5.0');
+
+    const eq = renderEqualizerBar(3, 12, true, [[255, 143, 171], [142, 202, 230]], 0.7, 0.9);
     expect(eq.length).toBeGreaterThan(12);
+  });
+});
+
+describe('icons, audio & extras', () => {
+  it('uses zero-emoji 1-cell universal Unicode icons', () => {
+    const emojiRe = /[\u{1F300}-\u{1FAFF}]/u;
+    for (const [name, glyph] of Object.entries(ICONS)) {
+      expect(emojiRe.test(glyph), `Icon ${name} must not be emoji`).toBe(false);
+      expect(stringWidth(glyph), `Icon ${name} must have width 1`).toBe(1);
+    }
+  });
+
+  it('synthesizes valid 16-bit PCM WAV tracks with active cues', () => {
+    expect(JUKEBOX_TRACKS.length).toBe(3);
+    const wav = synthesizeWav(JUKEBOX_TRACKS[0].steps, JUKEBOX_TRACKS[0].bpm, 1);
+    expect(wav.toString('ascii', 0, 4)).toBe('RIFF');
+    expect(wav.toString('ascii', 8, 12)).toBe('WAVE');
+    expect(wav.length).toBeGreaterThan(10000);
+
+    // Ensure non-zero audio energy in PCM samples
+    let maxAbs = 0;
+    for (let off = 44; off < Math.min(wav.length - 2, 10000); off += 2) {
+      maxAbs = Math.max(maxAbs, Math.abs(wav.readInt16LE(off)));
+    }
+    expect(maxAbs).toBeGreaterThan(1000);
+
+    const cue = getTrackCueAt(JUKEBOX_TRACKS[0], 1500);
+    expect(cue.lyric.length).toBeGreaterThan(4);
+    expect(cue.pitchNorm).toBeGreaterThan(0);
+  });
+
+  it('provides modular flags, hex decoder & ASCII certificate export', () => {
+    expect(FEATURE_FLAGS.audioJukebox).toBe(true);
+    expect(FEATURE_FLAGS.releaseNotes).toBe(true);
+
+    const partial = renderHexDecodeLine(SECRET_DECODER_TEXT, 0.4, 2);
+    const full = renderHexDecodeLine(SECRET_DECODER_TEXT, 1.0, 2);
+    expect(partial.length).toBe(SECRET_DECODER_TEXT.length);
+    expect(full).toBe(SECRET_DECODER_TEXT);
+
+    const cert = buildAsciiCertificate({
+      recipient: 'Pinky',
+      recipientHandle: '@dissanayakepinky',
+      targetDate: '2026-12-01',
+      sender: 'Unahapuluwa',
+      senderHandle: '@dulithdivisekara',
+      messageText: 'Happy Birthday Pinky!',
+      pinnedWishes: ['Zero merge conflicts all year!'],
+      claimedTreat: 'Iced Coffee / Boba Run',
+      claimCode: 'PINKY-DEC01-1234',
+      footer: 'Signed: Unahapuluwa',
+    });
+    expect(cert).toContain('PINNED WISH JAR HIGHLIGHTS');
+    expect(cert).toContain('PINKY-DEC01-1234');
   });
 });

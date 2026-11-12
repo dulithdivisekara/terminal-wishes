@@ -82,7 +82,26 @@
       border-top: 1px solid #33294a;
       color: var(--gold);
       font-size: 13px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 10px;
     }
+    .links { display: flex; gap: 12px; flex-wrap: wrap; }
+    .links a { color: var(--sky); text-decoration: none; }
+    .links a:hover { color: var(--pink); text-decoration: underline; }
+    .music-btn {
+      background: #241b38;
+      color: var(--pink);
+      border: 1px solid var(--lavender);
+      border-radius: 6px;
+      padding: 6px 12px;
+      font-family: inherit;
+      font-size: 12px;
+      cursor: pointer;
+    }
+    .music-btn:hover { background: #30244a; }
   </style>
 </head>
 <body>
@@ -97,7 +116,7 @@
     </div>
     <div class="screen">
       <h1 class="title">HAPPY BIRTHDAY {{RECIPIENT}}</h1>
-      <div class="sub">Run this directly in your terminal for the interactive pixel-art &amp; fireworks experience:</div>
+      <div class="sub">Run this in your terminal for the full 24-bit pixel cake, synthesized music box &amp; 6-tab card:</div>
       <div class="cmd-box">
         <div class="cmd-label">macOS / Linux</div>
         <code class="cmd">curl -sL https://pinky.dulith.me | bash</code>
@@ -105,7 +124,15 @@
         <code class="cmd">irm https://pinky.dulith.me | iex</code>
       </div>
       <div class="msg" id="msg"></div>
-      <div class="footer" id="footer"></div>
+      <div class="footer">
+        <span id="footer"></span>
+        <div class="links">
+          <a href="https://www.instagram.com/dissanayakepinky?utm_source=ig_web_button_share_sheet&amp;cplk=ZDNlZDc0MzIxNw==" target="_blank" rel="noreferrer">◎ @dissanayakepinky</a>
+          <a href="https://www.instagram.com/dulithdivisekara/" target="_blank" rel="noreferrer">◎ @dulithdivisekara</a>
+          <a href="https://github.com/dulithdivisekara" target="_blank" rel="noreferrer">⌘ v1.5.0</a>
+        </div>
+        <button class="music-btn" id="musicBtn" type="button">♫ Play Music Box</button>
+      </div>
     </div>
   </div>
   <script>
@@ -117,6 +144,33 @@
       ? "This wish is passcode-locked. Run the terminal command above to unlock."
       : decode(plaintextB64);
     document.getElementById("footer").textContent = decode(footerB64);
+
+    document.getElementById("musicBtn").addEventListener("click", () => {
+      const Ctx = window.AudioContext || window.webkitAudioContext;
+      if (!Ctx) return;
+      const ctx = new Ctx();
+      const notes = [
+        [60,0.35],[60,0.15],[62,0.45],[60,0.45],[65,0.45],[64,0.85],
+        [60,0.35],[60,0.15],[62,0.45],[60,0.45],[67,0.45],[65,0.85],
+        [60,0.35],[60,0.15],[72,0.45],[69,0.45],[65,0.45],[64,0.45],[62,0.85],
+        [70,0.35],[70,0.15],[69,0.45],[65,0.45],[67,0.45],[65,1.0]
+      ];
+      let t = ctx.currentTime + 0.05;
+      for (const [m, dur] of notes) {
+        const osc = ctx.createOscillator();
+        const gain = ctx.createGain();
+        osc.type = "triangle";
+        osc.frequency.value = 440 * Math.pow(2, (m - 69) / 12);
+        gain.gain.setValueAtTime(0.001, t);
+        gain.gain.exponentialRampToValueAtTime(0.18, t + 0.02);
+        gain.gain.exponentialRampToValueAtTime(0.001, t + dur);
+        osc.connect(gain);
+        gain.connect(ctx.destination);
+        osc.start(t);
+        osc.stop(t + dur + 0.02);
+        t += dur;
+      }
+    });
   </script>
 </body>
 </html>
