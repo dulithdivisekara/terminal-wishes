@@ -4,6 +4,8 @@ export type AnimationType = 'cake' | 'fireworks' | 'confetti' | 'matrix' | 'star
 
 export interface WishMeta {
   recipient: string;
+  recipient_handle?: string;
+  recipient_url?: string;
   occasion: string;
   target_date?: string;
   theme: ThemeName;
@@ -16,6 +18,10 @@ export interface WishMeta {
   passcode?: string;
   hint?: string;
   sender?: string;
+  sender_handle?: string;
+  sender_url?: string;
+  github_url?: string;
+  version?: string;
 }
 
 export interface ParsedWish {

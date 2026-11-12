@@ -2,6 +2,9 @@ import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { Box, Text, useApp, useInput } from 'ink';
 import TextInput from 'ink-text-input';
 import chalk from 'chalk';
+import fs from 'node:fs';
+import os from 'node:os';
+import path from 'node:path';
 import { useTerminalSize } from '../ui/useTerminalSize.js';
 import { decryptOpenSSL } from '../core/crypto.js';
 import { getPalette, renderGradientLine } from './palettes.js';
@@ -9,6 +12,8 @@ import {
   FireworksEngine,
   getGiftBoxFrame,
   getPixelCakeFrame,
+  osc8Link,
+  renderEqualizerBar,
   renderSleekPixelBanner,
 } from './graphics.js';
 
@@ -23,9 +28,15 @@ export interface WishPayload {
   soundBell: boolean;
   interactiveBlowout: boolean;
   recipient: string;
+  recipientHandle?: string;
+  recipientUrl?: string;
   occasion: string;
   targetDate: string;
   sender: string;
+  senderHandle?: string;
+  senderUrl?: string;
+  githubUrl?: string;
+  version?: string;
   bannerTitle?: string;
   banner: string;
   compactBanner: string;
@@ -77,6 +88,27 @@ const QUIZ_QUESTIONS = [
   },
 ];
 
+function formatCountdown(targetDate?: string): string {
+  const now = new Date();
+  let target = targetDate ? new Date(`${targetDate}T00:00:00`) : new Date(now.getFullYear(), 11, 1);
+  if (Number.isNaN(target.getTime())) {
+    target = new Date(now.getFullYear(), 11, 1);
+  }
+  if (now.getMonth() === target.getMonth() && now.getDate() === target.getDate()) {
+    return '🎂 Happy Dec 01!';
+  }
+  const diff = target.getTime() - now.getTime();
+  if (diff <= 0) {
+    return targetDate || 'Dec 01';
+  }
+  const totalSec = Math.floor(diff / 1000);
+  const d = Math.floor(totalSec / 86400);
+  const h = Math.floor((totalSec % 86400) / 3600);
+  const m = Math.floor((totalSec % 3600) / 60);
+  const s = totalSec % 60;
+  return `${d}d ${String(h).padStart(2, '0')}h ${String(m).padStart(2, '0')}m ${String(s).padStart(2, '0')}s to Dec 01`;
+}
+
 function makeSparkleStrip(width: number, tick: number, colors: string[]): string {
   const out: string[] = [];
   for (let i = 0; i < width; i++) {
@@ -115,7 +147,8 @@ export const WishPlayer: React.FC<{ payload: WishPayload; onExit?: () => void }>
     THEME_ORDER.indexOf((payload.theme || 'celebration').toLowerCase() as (typeof THEME_ORDER)[number])
   );
   const [themeIdx, setThemeIdx] = useState<number>(initialThemeIdx);
-  const palette = useMemo(() => getPalette(THEME_ORDER[themeIdx]), [themeIdx]);
+  const activeTheme = THEME_ORDER[themeIdx];
+  const palette = useMemo(() => getPalette(activeTheme), [activeTheme]);
 
   const [stage, setStage] = useState<Stage>(payload.isEncrypted ? 'passcode' : 'boot');
   const [passInput, setPassInput] = useState('');
@@ -124,10 +157,11 @@ export const WishPlayer: React.FC<{ payload: WishPayload; onExit?: () => void }>
 
   const [bootProgress, setBootProgress] = useState(0);
   const [tick, setTick] = useState(0);
+  const [countdownText, setCountdownText] = useState(() => formatCountdown(payload.targetDate));
   const [typedLen, setTypedLen] = useState(0);
   const [tab, setTab] = useState<Tab>(0);
 
-  // Interactive tab states
+  // Interactive tab & extra states
   const [jarIdx, setJarIdx] = useState(0);
   const [treatIdx, setTreatIdx] = useState(0);
   const [voucherClaimed, setVoucherClaimed] = useState(false);
@@ -137,6 +171,8 @@ export const WishPlayer: React.FC<{ payload: WishPayload; onExit?: () => void }>
   const [quizFeedback, setQuizFeedback] = useState('');
   const [quizDone, setQuizDone] = useState(false);
   const [autoFireworks, setAutoFireworks] = useState(true);
+  const [melodyOn, setMelodyOn] = useState(false);
+  const [toastMsg, setToastMsg] = useState('');
 
   const fwWidth = Math.max(32, Math.min(size.columns - 12, 58));
   const fwHeight = 8;
@@ -147,18 +183,33 @@ export const WishPlayer: React.FC<{ payload: WishPayload; onExit?: () => void }>
     fireworksRef.current = new FireworksEngine(fwWidth, fwHeight);
   }, [fwWidth]);
 
+  // Live 1s countdown clock
   useEffect(() => {
     const id = setInterval(() => {
-      setTick((t) => (t + 1) % 10000);
+      setCountdownText(formatCountdown(payload.targetDate));
+    }, 1000);
+    return () => clearInterval(id);
+  }, [payload.targetDate]);
+
+  // Animation heartbeat (~90ms)
+  useEffect(() => {
+    const id = setInterval(() => {
+      setTick((t) => {
+        const next = (t + 1) % 10000;
+        if (melodyOn && next % 6 === 0 && payload.soundBell) {
+          process.stdout.write('\x07');
+        }
+        return next;
+      });
       if (stage === 'blowout' || (stage === 'card' && tab === 4)) {
         if ((stage === 'blowout' || autoFireworks) && Math.random() < 0.24) {
-          fireworksRef.current.launchBurst();
+          fireworksRef.current.launchBurst(undefined, undefined, 34, palette.gradient);
         }
         setFireworkLines(fireworksRef.current.step());
       }
     }, 90);
     return () => clearInterval(id);
-  }, [stage, tab, autoFireworks]);
+  }, [stage, tab, autoFireworks, melodyOn, payload.soundBell, palette.gradient]);
 
   useEffect(() => {
     if (stage !== 'boot') return;
@@ -189,15 +240,15 @@ export const WishPlayer: React.FC<{ payload: WishPayload; onExit?: () => void }>
     if (payload.soundBell) {
       process.stdout.write('\x07');
     }
-    fireworksRef.current.launchBurst();
-    fireworksRef.current.launchBurst();
+    fireworksRef.current.launchBurst(undefined, undefined, 36, palette.gradient);
+    fireworksRef.current.launchBurst(undefined, undefined, 36, palette.gradient);
     setFireworkLines(fireworksRef.current.step());
     const timer = setTimeout(() => {
       setTypedLen(0);
       setStage('card');
     }, 1500);
     return () => clearTimeout(timer);
-  }, [stage, payload.soundBell]);
+  }, [stage, payload.soundBell, palette.gradient]);
 
   useEffect(() => {
     if (stage !== 'card' || tab !== 0) return;
@@ -208,6 +259,35 @@ export const WishPlayer: React.FC<{ payload: WishPayload; onExit?: () => void }>
     }, ms);
     return () => clearTimeout(timer);
   }, [stage, tab, typedLen, messageText.length, payload.typingSpeed]);
+
+  const showToast = (msg: string) => {
+    setToastMsg(msg);
+    setTimeout(() => setToastMsg((cur) => (cur === msg ? '' : cur)), 3200);
+  };
+
+  const saveKeepsake = () => {
+    try {
+      const target = path.join(os.homedir(), 'pinky-dec01-wish.txt');
+      const voucherLine = voucherClaimed
+        ? `\nClaimed Treat: ${TREAT_OPTIONS[treatIdx].name} (${claimCode})\n`
+        : '';
+      const content = [
+        `HAPPY BIRTHDAY ${payload.recipient.toUpperCase()}!`,
+        `Date: ${payload.targetDate || '2026-12-01'}`,
+        `From: ${payload.sender || 'Unahapuluwa'} (${payload.senderHandle || '@dulithdivisekara'})`,
+        '='.repeat(54),
+        '',
+        messageText,
+        voucherLine,
+        '='.repeat(54),
+        payload.footer || 'Signed: Unahapuluwa',
+      ].join('\n');
+      fs.writeFileSync(target, content, 'utf8');
+      showToast('💾 Saved keepsake to ~/pinky-dec01-wish.txt');
+    } catch {
+      showToast('Could not write keepsake file in home directory.');
+    }
+  };
 
   const answerQuiz = (choiceIdx: number) => {
     if (quizDone) return;
@@ -248,7 +328,25 @@ export const WishPlayer: React.FC<{ payload: WishPayload; onExit?: () => void }>
       const lower = input.toLowerCase();
 
       if (lower === 't') {
-        setThemeIdx((i) => (i + 1) % THEME_ORDER.length);
+        const nextIdx = (themeIdx + 1) % THEME_ORDER.length;
+        setThemeIdx(nextIdx);
+        showToast(`🎨 Theme switched to ${THEME_ORDER[nextIdx]}`);
+        return;
+      }
+      if (lower === 'm') {
+        setMelodyOn((v) => {
+          const next = !v;
+          showToast(next ? '🎵 Melody beat visualizer: ON' : '🎵 Melody beat visualizer: OFF');
+          return next;
+        });
+        return;
+      }
+      if (lower === 'e') {
+        saveKeepsake();
+        return;
+      }
+      if (lower === 'u') {
+        showToast('🐾 Unahapuluwa secret unlocked: extra Dec 01 luck & iced coffee!');
         return;
       }
       if (lower === 'r') {
@@ -265,7 +363,7 @@ export const WishPlayer: React.FC<{ payload: WishPayload; onExit?: () => void }>
       if (input === '3') { setTab(2); return; }
       if (input === '4') { setTab(3); return; }
       if (input === '5') {
-        fireworksRef.current.launchBurst();
+        fireworksRef.current.launchBurst(undefined, undefined, 34, palette.gradient);
         setTab(4);
         return;
       }
@@ -278,7 +376,6 @@ export const WishPlayer: React.FC<{ payload: WishPayload; onExit?: () => void }>
         return;
       }
 
-      // Per-tab interactivity
       if (tab === 0 && input === ' ') {
         setTypedLen(messageText.length);
       } else if (tab === 1 && (input === ' ' || lower === 'n')) {
@@ -306,8 +403,8 @@ export const WishPlayer: React.FC<{ payload: WishPayload; onExit?: () => void }>
         }
       } else if (tab === 4) {
         if (input === ' ' || lower === 'f') {
-          fireworksRef.current.launchBurst();
-          fireworksRef.current.launchBurst();
+          fireworksRef.current.launchBurst(undefined, undefined, 36, palette.gradient);
+          fireworksRef.current.launchBurst(undefined, undefined, 36, palette.gradient);
         } else if (lower === 'a') {
           setAutoFireworks((v) => !v);
         }
@@ -327,8 +424,8 @@ export const WishPlayer: React.FC<{ payload: WishPayload; onExit?: () => void }>
     }
   };
 
-  const isWide = size.columns >= 106;
-  const leftW = 29;
+  const isWide = size.columns >= 108;
+  const leftW = 31;
   const rightW = isWide ? 74 : Math.max(36, Math.min(size.columns - 4, 76));
   const totalW = isWide ? leftW + 1 + rightW : rightW;
   const isCompact = size.columns < 62;
@@ -342,12 +439,19 @@ export const WishPlayer: React.FC<{ payload: WishPayload; onExit?: () => void }>
     Math.max(28, totalW - 8)
   );
 
-  const giftLines = getGiftBoxFrame(Math.floor(tick / 2), stage === 'gift_open');
-  const cakeLines = getPixelCakeFrame(Math.floor(tick / 2), stage === 'blowout');
+  const giftLines = getGiftBoxFrame(Math.floor(tick / 2), stage === 'gift_open', activeTheme);
+  const cakeLines = getPixelCakeFrame(Math.floor(tick / 2), stage === 'blowout', activeTheme);
 
   const navDivider = '─'.repeat(Math.max(20, rightW - 6));
   const leftDivider = '─'.repeat(leftW - 4);
   const senderName = payload.sender || 'Unahapuluwa';
+  const senderHandle = payload.senderHandle || '@dulithdivisekara';
+  const recipientHandle = payload.recipientHandle || '@dissanayakepinky';
+  const versionStr = payload.version || 'v1.4.0';
+
+  const recipientInstaLink = osc8Link(`📸 ${recipientHandle}`, payload.recipientUrl);
+  const senderInstaLink = osc8Link(senderHandle, payload.senderUrl);
+  const githubVersionLink = osc8Link(`⌘ ${versionStr}`, payload.githubUrl || 'https://github.com/dulithdivisekara');
 
   return (
     <Box
@@ -512,11 +616,13 @@ export const WishPlayer: React.FC<{ payload: WishPayload; onExit?: () => void }>
             )}
             <Box marginTop={1}>
               <Text color={palette.mutedHex}>
-                {makeSparkleStrip(isWide ? 14 : 6, Math.floor(tick / 2), sparkleColors)}{' '}
-                <Text color={palette.secondaryHex}>
-                  {payload.targetDate || 'Dec 01'}  •  From {senderName}  •  For {payload.recipient}
-                </Text>{' '}
-                {makeSparkleStrip(isWide ? 14 : 6, Math.floor(tick / 2) + 4, sparkleColors)}
+                {makeSparkleStrip(isWide ? 8 : 3, Math.floor(tick / 2), sparkleColors)}{' '}
+                <Text color={palette.accentHex}>{countdownText}</Text>
+                <Text color={palette.mutedHex}>  •  </Text>
+                <Text color={palette.secondaryHex}>From {senderName}</Text>
+                <Text color={palette.mutedHex}>  •  </Text>
+                <Text color={palette.primaryHex}>{recipientInstaLink}</Text>{' '}
+                {makeSparkleStrip(isWide ? 8 : 3, Math.floor(tick / 2) + 4, sparkleColors)}
               </Text>
             </Box>
           </Box>
@@ -546,22 +652,27 @@ export const WishPlayer: React.FC<{ payload: WishPayload; onExit?: () => void }>
                   ))}
                 </Box>
                 <Box flexDirection="column" width={leftW - 4}>
+                  {melodyOn ? (
+                    <Box marginBottom={1} justifyContent="center">
+                      <Text>🎵 {renderEqualizerBar(tick, leftW - 7, true, palette.gradient)}</Text>
+                    </Box>
+                  ) : null}
                   <Text color={palette.mutedHex}>{leftDivider}</Text>
                   <Box justifyContent="space-between">
-                    <Text color={palette.secondaryHex}>To</Text>
+                    <Text color={palette.secondaryHex}>🎂 To</Text>
                     <Text color="white" bold>{payload.recipient}</Text>
                   </Box>
                   <Box justifyContent="space-between">
-                    <Text color={palette.secondaryHex}>Date</Text>
+                    <Text color={palette.secondaryHex}>📅 Date</Text>
                     <Text color={palette.accentHex}>Dec 01</Text>
                   </Box>
                   <Box justifyContent="space-between">
-                    <Text color={palette.secondaryHex}>Theme</Text>
-                    <Text color={palette.primaryHex}>{THEME_ORDER[themeIdx]}</Text>
+                    <Text color={palette.secondaryHex}>🎨 Theme</Text>
+                    <Text color={palette.primaryHex}>{activeTheme}</Text>
                   </Box>
                   <Box justifyContent="space-between">
-                    <Text color={palette.secondaryHex}>From</Text>
-                    <Text color="#38EF7D" bold>{senderName}</Text>
+                    <Text color={palette.secondaryHex}>📸 From</Text>
+                    <Text color={palette.primaryHex} bold>{senderInstaLink}</Text>
                   </Box>
                 </Box>
               </Box>
@@ -646,7 +757,7 @@ export const WishPlayer: React.FC<{ payload: WishPayload; onExit?: () => void }>
                     >
                       {voucherClaimed ? (
                         <Text bold color="#38EF7D">
-                          ✓ CLAIMED: {TREAT_OPTIONS[treatIdx].name} ({claimCode}) — Send to {senderName}!
+                          ✓ CLAIMED: {TREAT_OPTIONS[treatIdx].name} ({claimCode}) — Send to {senderHandle}!
                         </Text>
                       ) : (
                         <Text color={palette.secondaryHex}>
@@ -703,18 +814,22 @@ export const WishPlayer: React.FC<{ payload: WishPayload; onExit?: () => void }>
                 )}
               </Box>
 
-              {payload.footer ? (
-                <Box flexDirection="column">
-                  <Text color={palette.mutedHex}>{navDivider}</Text>
-                  <Text color={palette.accentHex}>{payload.footer}</Text>
+              {/* Card Footer + Clickable GitHub Version Link */}
+              <Box flexDirection="column">
+                <Text color={palette.mutedHex}>{navDivider}</Text>
+                <Box justifyContent="space-between">
+                  <Text color={palette.accentHex}>
+                    {toastMsg || payload.footer || `Signed: ${senderName}`}
+                  </Text>
+                  <Text color={palette.secondaryHex}>{githubVersionLink}</Text>
                 </Box>
-              ) : null}
+              </Box>
             </Box>
           </Box>
 
           <Box marginTop={1}>
             <Text color={palette.mutedHex}>
-              [1-5 / ←→] Tabs  •  [T] Theme ({THEME_ORDER[themeIdx]})  •  [R] Replay Cake  •  [S] Skip  •  [Q] Exit
+              [1-5 / ←→] Tabs  •  [T] Theme  •  [M] Beat  •  [E] Save  •  [R] Cake  •  [Q] Exit
             </Text>
           </Box>
         </Box>

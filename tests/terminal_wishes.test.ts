@@ -13,6 +13,8 @@ import {
   FireworksEngine,
   getGiftBoxFrame,
   getPixelCakeFrame,
+  osc8Link,
+  renderEqualizerBar,
   renderPixelGrid,
   renderSleekPixelBanner,
   shimmerGradientBlock,
@@ -56,6 +58,10 @@ describe('parser', () => {
     expect(wish.meta.animation_type).toBe('cake');
     expect(wish.banner).toContain('PINKY');
     expect(wish.meta.sender).toBe('Unahapuluwa');
+    expect(wish.meta.recipient_handle).toBe('@dissanayakepinky');
+    expect(wish.meta.sender_handle).toBe('@dulithdivisekara');
+    expect(wish.meta.github_url).toBe('https://github.com/dulithdivisekara');
+    expect(wish.meta.version).toBe('v1.4.0');
     expect(wish.footer).toContain('Unahapuluwa');
   });
 
@@ -150,5 +156,16 @@ describe('compiler', () => {
 
     const sleek = renderSleekPixelBanner('HAPPY BDAY PINKY', 0, [[255, 143, 171], [142, 202, 230]], 94);
     expect(sleek.length).toBe(3);
+
+    const cakePink = getPixelCakeFrame(0, false, 'celebration');
+    const cakeCyber = getPixelCakeFrame(0, false, 'cyberpunk');
+    expect(cakePink.join('\n')).not.toBe(cakeCyber.join('\n'));
+
+    const link = osc8Link('v1.4.0', 'https://github.com/dulithdivisekara');
+    expect(link).toContain('https://github.com/dulithdivisekara');
+    expect(link).toContain('v1.4.0');
+
+    const eq = renderEqualizerBar(3, 12, true, [[255, 143, 171], [142, 202, 230]]);
+    expect(eq.length).toBeGreaterThan(12);
   });
 });

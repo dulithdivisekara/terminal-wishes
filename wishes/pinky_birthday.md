@@ -1,5 +1,7 @@
 ---
 recipient: "Pinky"
+recipient_handle: "@dissanayakepinky"
+recipient_url: "https://www.instagram.com/dissanayakepinky?utm_source=ig_web_button_share_sheet&cplk=ZDNlZDc0MzIxNw=="
 occasion: "birthday"
 target_date: "2026-12-01"
 theme: "celebration"
@@ -10,6 +12,10 @@ sound_bell: true
 interactive_blowout: true
 encrypted: false
 sender: "Unahapuluwa"
+sender_handle: "@dulithdivisekara"
+sender_url: "https://www.instagram.com/dulithdivisekara/"
+github_url: "https://github.com/dulithdivisekara"
+version: "v1.4.0"
 ---
 
 # BANNER

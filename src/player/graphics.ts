@@ -1,4 +1,6 @@
-import chalk from 'chalk';
+import { Chalk } from 'chalk';
+
+const chalk = new Chalk({ level: 3 });
 
 export type RGB = [number, number, number];
 export type PixelGrid = (RGB | null)[][];
@@ -52,18 +54,119 @@ function parseSprite(lines: string[], palette: Record<string, RGB | null>): Pixe
 }
 
 /**
- * Shaded 24-bit pixel-art Gift Box sprite (with optional lid-lift animation).
+ * Wraps text in a terminal OSC 8 clickable hyperlink sequence.
  */
-export function getGiftBoxFrame(tick: number, opening = false): string[] {
+export function osc8Link(label: string, url?: string): string {
+  if (!url) return label;
+  return `\x1b]8;;${url}\x07${label}\x1b]8;;\x07`;
+}
+
+interface SpriteThemeColors {
+  primary: RGB;
+  primaryDark: RGB;
+  highlight: RGB;
+  frosting: RGB;
+  frostingLight: RGB;
+  spongeAlt: RGB;
+  candleA: RGB;
+  candleB: RGB;
+  accent: RGB;
+  accentDark: RGB;
+  sprinkleA: RGB;
+  sprinkleB: RGB;
+}
+
+const SPRITE_THEMES: Record<string, SpriteThemeColors> = {
+  celebration: {
+    primary: [255, 143, 171],
+    primaryDark: [230, 105, 140],
+    highlight: [255, 194, 209],
+    frosting: [255, 175, 204],
+    frostingLight: [255, 240, 245],
+    spongeAlt: [255, 229, 180],
+    candleA: [142, 202, 230],
+    candleB: [205, 180, 219],
+    accent: [255, 209, 102],
+    accentDark: [224, 159, 62],
+    sprinkleA: [142, 202, 230],
+    sprinkleB: [205, 180, 219],
+  },
+  aurora: {
+    primary: [114, 239, 221],
+    primaryDark: [72, 191, 227],
+    highlight: [190, 250, 240],
+    frosting: [184, 192, 255],
+    frostingLight: [238, 240, 255],
+    spongeAlt: [222, 247, 244],
+    candleA: [255, 214, 255],
+    candleB: [184, 192, 255],
+    accent: [255, 214, 255],
+    accentDark: [189, 147, 249],
+    sprinkleA: [255, 214, 255],
+    sprinkleB: [128, 255, 219],
+  },
+  cyberpunk: {
+    primary: [0, 245, 212],
+    primaryDark: [0, 187, 249],
+    highlight: [158, 255, 242],
+    frosting: [241, 91, 181],
+    frostingLight: [255, 190, 230],
+    spongeAlt: [155, 93, 229],
+    candleA: [254, 228, 64],
+    candleB: [0, 245, 212],
+    accent: [254, 228, 64],
+    accentDark: [245, 183, 0],
+    sprinkleA: [254, 228, 64],
+    sprinkleB: [155, 93, 229],
+  },
+  amber: {
+    primary: [251, 133, 0],
+    primaryDark: [204, 96, 0],
+    highlight: [255, 198, 120],
+    frosting: [255, 209, 102],
+    frostingLight: [255, 244, 214],
+    spongeAlt: [255, 225, 168],
+    candleA: [255, 244, 214],
+    candleB: [255, 183, 3],
+    accent: [255, 183, 3],
+    accentDark: [200, 130, 0],
+    sprinkleA: [255, 255, 255],
+    sprinkleB: [255, 143, 70],
+  },
+  matrix: {
+    primary: [56, 239, 125],
+    primaryDark: [17, 153, 142],
+    highlight: [168, 255, 120],
+    frosting: [168, 255, 120],
+    frostingLight: [224, 255, 220],
+    spongeAlt: [110, 231, 183],
+    candleA: [255, 209, 102],
+    candleB: [168, 255, 120],
+    accent: [255, 209, 102],
+    accentDark: [16, 185, 129],
+    sprinkleA: [255, 209, 102],
+    sprinkleB: [224, 255, 220],
+  },
+};
+
+function getSpriteTheme(theme?: string): SpriteThemeColors {
+  return SPRITE_THEMES[(theme || 'celebration').toLowerCase()] ?? SPRITE_THEMES.celebration;
+}
+
+/**
+ * Shaded 24-bit pixel-art Gift Box sprite (adapts dynamically to active theme).
+ */
+export function getGiftBoxFrame(tick: number, opening = false, theme = 'celebration'): string[] {
+  const st = getSpriteTheme(theme);
   const palette: Record<string, RGB | null> = {
     '.': null,
-    p: [255, 143, 171], // Sakura pink box
-    P: [235, 105, 142], // Shaded pink
-    h: [255, 194, 209], // Highlight pink
-    g: [255, 209, 102], // Gold ribbon
-    G: [244, 162, 97],  // Shaded gold ribbon
-    w: [255, 245, 214], // Ribbon shine
-    s: tick % 2 === 0 ? [142, 202, 230] : [255, 209, 102], // Twinkle star
+    p: st.primary,
+    P: st.primaryDark,
+    h: st.highlight,
+    g: st.accent,
+    G: st.accentDark,
+    w: st.frostingLight,
+    s: tick % 2 === 0 ? st.candleA : st.accent,
   };
 
   const lid = opening
@@ -97,11 +200,12 @@ export function getGiftBoxFrame(tick: number, opening = false): string[] {
 }
 
 /**
- * Shaded 3-tier pixel-art Birthday Cake with flickering truecolor flames & smoke wisps.
+ * Shaded 3-tier pixel-art Birthday Cake with theme-reactive frosting, candles & smoke.
  */
-export function getPixelCakeFrame(tick: number, blownOut: boolean): string[] {
+export function getPixelCakeFrame(tick: number, blownOut: boolean, theme = 'celebration'): string[] {
+  const st = getSpriteTheme(theme);
   const flameCore: RGB = tick % 2 === 0 ? [255, 248, 190] : [255, 224, 130];
-  const flameOuter: RGB = tick % 3 === 0 ? [255, 159, 28] : [255, 112, 166];
+  const flameOuter: RGB = tick % 3 === 0 ? [255, 159, 28] : st.primary;
   const smokeColor: RGB = tick % 2 === 0 ? [180, 190, 210] : [135, 145, 165];
 
   const palette: Record<string, RGB | null> = {
@@ -109,17 +213,17 @@ export function getPixelCakeFrame(tick: number, blownOut: boolean): string[] {
     f: blownOut ? null : flameOuter,
     F: blownOut ? null : flameCore,
     m: blownOut ? smokeColor : null,
-    c: [142, 202, 230], // Candle blue
-    C: [205, 180, 219], // Candle lavender
-    i: [255, 240, 245], // Cream frosting highlight
-    I: [255, 175, 204], // Strawberry frosting
-    p: [255, 143, 171], // Pink cake sponge
-    P: [230, 108, 143], // Shaded sponge
-    y: [255, 229, 180], // Vanilla sponge
-    s: [142, 202, 230], // Cyan sprinkle
-    v: [205, 180, 219], // Lavender sprinkle
-    g: [255, 209, 102], // Gold plate & sprinkle
-    G: [224, 159, 62],  // Shaded gold plate
+    c: st.candleA,
+    C: st.candleB,
+    i: st.frostingLight,
+    I: st.frosting,
+    p: st.primary,
+    P: st.primaryDark,
+    y: st.spongeAlt,
+    s: st.sprinkleA,
+    v: st.sprinkleB,
+    g: st.accent,
+    G: st.accentDark,
   };
 
   const flickerA = tick % 3 === 0 ? 'f' : '.';
@@ -248,11 +352,12 @@ export class FireworksEngine {
     this.canvas = new BrailleCanvas(charWidth, charHeight);
   }
 
-  launchBurst(cx?: number, cy?: number, count = 34): void {
+  launchBurst(cx?: number, cy?: number, count = 34, themeColors?: RGB[]): void {
     const x0 = cx ?? (0.2 + Math.random() * 0.6) * this.canvas.pixelWidth;
     const y0 = cy ?? (0.2 + Math.random() * 0.45) * this.canvas.pixelHeight;
-    const baseColor = FIREWORK_PALETTE[Math.floor(Math.random() * FIREWORK_PALETTE.length)];
-    const altColor = FIREWORK_PALETTE[Math.floor(Math.random() * FIREWORK_PALETTE.length)];
+    const sourcePalette = themeColors && themeColors.length > 0 ? themeColors : FIREWORK_PALETTE;
+    const baseColor = sourcePalette[Math.floor(Math.random() * sourcePalette.length)];
+    const altColor = sourcePalette[Math.floor(Math.random() * sourcePalette.length)];
 
     for (let i = 0; i < count; i++) {
       const angle = (Math.PI * 2 * i) / count + (Math.random() - 0.5) * 0.25;
@@ -423,4 +528,24 @@ export function renderSleekPixelBanner(
   }
 
   return outputLines;
+}
+
+const EQ_BARS = ['▁', '▂', '▃', '▄', '▅', '▆', '▇', '█'];
+
+/**
+ * Renders an animated pastel equalizer bar for Melody Mode.
+ */
+export function renderEqualizerBar(tick: number, width: number, active: boolean, stops: RGB[]): string {
+  const out: string[] = [];
+  for (let i = 0; i < width; i++) {
+    if (!active) {
+      out.push(chalk.rgb(stops[0][0], stops[0][1], stops[0][2]).dim('▁'));
+      continue;
+    }
+    const wave = Math.sin(tick * 0.65 + i * 0.7) * 0.5 + 0.5;
+    const barIdx = Math.min(EQ_BARS.length - 1, Math.floor(wave * EQ_BARS.length));
+    const col = lerpRgb(stops[0], stops[stops.length - 1], i / Math.max(1, width - 1));
+    out.push(chalk.rgb(col[0], col[1], col[2])(EQ_BARS[barIdx]));
+  }
+  return out.join('');
 }
