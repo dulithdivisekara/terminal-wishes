@@ -1,6 +1,6 @@
-import { Chalk } from 'chalk';
+import { getChalkInstance } from './palettes.js';
 
-const chalk = new Chalk({ level: 3 });
+const chalk = getChalkInstance();
 
 export type RGB = [number, number, number];
 export type PixelGrid = (RGB | null)[][];

@@ -8,7 +8,7 @@ import { parseWishContent, parseWishFile } from '../src/core/parser.js';
 import { renderBlockBanner, renderCompactBanner } from '../src/core/banners.js';
 import { WishCompiler } from '../src/core/compiler.js';
 import stringWidth from 'string-width';
-import { getPalette, renderGradientLine } from '../src/player/palettes.js';
+import { getChalkInstance, getPalette, renderGradientLine } from '../src/player/palettes.js';
 import { ICONS } from '../src/player/icons.js';
 import { AudioJukebox, JUKEBOX_TRACKS, getTrackCueAt, synthesizeWav } from '../src/player/audio.js';
 import {
@@ -71,7 +71,7 @@ describe('parser', () => {
     expect(wish.meta.recipient_handle).toBe('dissanayakepinky');
     expect(wish.meta.sender_handle).toBe('dulithdivisekara');
     expect(wish.meta.github_url).toBe('https://github.com/dulithdivisekara');
-    expect(wish.meta.version).toBe('v1.5.1');
+    expect(wish.meta.version).toBe('v1.6.0');
     expect(wish.footer).toContain('Dulith Divisekara');
   });
 
@@ -253,5 +253,42 @@ describe('icons, audio & extras', () => {
     jb.cleanup();
     expect(jb.getActiveChildCount()).toBe(0);
     expect(jb.isPlaying()).toBe(false);
+  });
+});
+
+describe('cross-pc portability & fallback templates', () => {
+  it('downgrades chalk level cleanly on Apple_Terminal and NO_COLOR', () => {
+    const apple = getChalkInstance({ TERM_PROGRAM: 'Apple_Terminal', TERM: 'xterm-256color' } as NodeJS.ProcessEnv);
+    expect(apple.level).toBe(2);
+
+    const noColor = getChalkInstance({ NO_COLOR: '1' } as NodeJS.ProcessEnv);
+    expect(noColor.level).toBe(0);
+
+    const modern = getChalkInstance({ TERM_PROGRAM: 'iTerm.app', COLORTERM: 'truecolor' } as NodeJS.ProcessEnv);
+    expect(modern.level).toBe(3);
+  });
+
+  it('compiles portable bash/powershell scripts with extended node discovery and zero terminal error bells', () => {
+    const wish = parseWishFile('wishes/pinky_birthday.md');
+    const tmpDir = fs.mkdtempSync(path.join(os.tmpdir(), 'tw-port-'));
+    try {
+      const compiler = new WishCompiler('templates', tmpDir, 'dist');
+      const res = compiler.compile(wish, 'pinky_test');
+      const sh = fs.readFileSync(res.shPath, 'utf8');
+      const ps1 = fs.readFileSync(res.ps1Path, 'utf8');
+      const html = fs.readFileSync(res.htmlPath, 'utf8');
+
+      for (const content of [sh, ps1, html]) {
+        expect(content).not.toMatch(/\{\{[A-Z0-9_]+\}\}/);
+        expect(content).toContain('https://github.com/dulithdivisekara');
+        expect(content).toContain('v1.6.0');
+      }
+      expect(sh).toContain('find_node18');
+      expect(sh).not.toContain('printf "\\a"');
+      expect(ps1).toContain('Find-Node18');
+      expect(ps1).not.toContain('[Console]::Write("`a")');
+    } finally {
+      fs.rmSync(tmpDir, { recursive: true, force: true });
+    }
   });
 });

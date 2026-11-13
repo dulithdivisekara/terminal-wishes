@@ -7,7 +7,7 @@ import os from 'node:os';
 import path from 'node:path';
 import { useTerminalSize } from '../ui/useTerminalSize.js';
 import { decryptOpenSSL } from '../core/crypto.js';
-import { getPalette, renderGradientLine } from './palettes.js';
+import { getChalkInstance, getPalette, renderGradientLine } from './palettes.js';
 import {
   FireworksEngine,
   getGiftBoxFrame,
@@ -30,7 +30,7 @@ import {
   wrapNoteText,
 } from './extras.js';
 
-const chalk = new Chalk({ level: 3 });
+const chalk = getChalkInstance();
 
 export interface WishPayload {
   isEncrypted: boolean;

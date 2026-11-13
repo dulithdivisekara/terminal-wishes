@@ -26,9 +26,15 @@ CADENCE_JITTER="{{CADENCE_JITTER}}"
 SOUND_BELL="{{SOUND_BELL}}"
 INTERACTIVE_BLOWOUT="{{INTERACTIVE_BLOWOUT}}"
 RECIPIENT="{{RECIPIENT}}"
+RECIPIENT_HANDLE="{{RECIPIENT_HANDLE}}"
+RECIPIENT_URL="{{RECIPIENT_URL}}"
 OCCASION="{{OCCASION}}"
 TARGET_DATE="{{TARGET_DATE}}"
 SENDER="{{SENDER}}"
+SENDER_HANDLE="{{SENDER_HANDLE}}"
+SENDER_URL="{{SENDER_URL}}"
+GITHUB_URL="{{GITHUB_URL}}"
+VERSION="{{VERSION}}"
 BANNER_B64="{{BANNER_B64}}"
 COMPACT_BANNER_B64="{{COMPACT_BANNER_B64}}"
 FOOTER_B64="{{FOOTER_B64}}"
@@ -38,27 +44,63 @@ INK_PLAYER_GZ_B64="{{INK_PLAYER_GZ_B64}}"
 decode_b64() {
     if printf '%s' "$1" | base64 --decode >/dev/null 2>&1; then
         printf '%s' "$1" | base64 --decode
-    else
+    elif printf '%s' "$1" | base64 -D >/dev/null 2>&1; then
         printf '%s' "$1" | base64 -D
+    else
+        printf '%s\n' "$1" | openssl base64 -d -A
     fi
 }
 
+find_node18() {
+    local cand ver
+    if command -v node >/dev/null 2>&1; then
+        cand=$(command -v node)
+        ver=$("$cand" -p "parseInt(process.versions.node.split('.')[0], 10)" 2>/dev/null || echo 0)
+        if [ "$ver" -ge 18 ] 2>/dev/null; then
+            printf '%s' "$cand"
+            return 0
+        fi
+    fi
+    for cand in \
+        "/opt/homebrew/bin/node" \
+        "/usr/local/bin/node" \
+        "/home/linuxbrew/.linuxbrew/bin/node" \
+        "$HOME/.volta/bin/node" \
+        "$HOME/.nvm/versions/node/"*"/bin/node" \
+        "$HOME/.fnm/node-versions/"*"/installation/bin/node"
+    do
+        if [ -x "$cand" ]; then
+            ver=$("$cand" -p "parseInt(process.versions.node.split('.')[0], 10)" 2>/dev/null || echo 0)
+            if [ "$ver" -ge 18 ] 2>/dev/null; then
+                printf '%s' "$cand"
+                return 0
+            fi
+        fi
+    done
+    return 1
+}
+
 # --- PRIMARY PATH: LAUNCH EMBEDDED INK (REACT) UI IF NODE >= 18 IS AVAILABLE ---
-if [ -n "$INK_PLAYER_GZ_B64" ] && [ -n "$PAYLOAD_JSON_B64" ] && command -v node >/dev/null 2>&1; then
-    NODE_MAJOR=$(node -p "parseInt(process.versions.node.split('.')[0], 10)" 2>/dev/null || echo 0)
-    if [ "$NODE_MAJOR" -ge 18 ] 2>/dev/null; then
-        TMP_DIR=$(mktemp -d 2>/dev/null || mktemp -d -t 'tw')
-        decode_b64 "$PAYLOAD_JSON_B64" > "$TMP_DIR/payload.json"
-        if command -v gzip >/dev/null 2>&1; then
-            decode_b64 "$INK_PLAYER_GZ_B64" | gzip -dc > "$TMP_DIR/player.mjs" 2>/dev/null || true
+NODE_BIN=""
+if [ -n "$INK_PLAYER_GZ_B64" ] && [ -n "$PAYLOAD_JSON_B64" ]; then
+    NODE_BIN=$(find_node18 || true)
+fi
+if [ -n "$NODE_BIN" ]; then
+    TMP_DIR=$(mktemp -d 2>/dev/null || mktemp -d -t 'tw')
+    decode_b64 "$PAYLOAD_JSON_B64" > "$TMP_DIR/payload.json"
+    if command -v gzip >/dev/null 2>&1; then
+        decode_b64 "$INK_PLAYER_GZ_B64" | gzip -dc > "$TMP_DIR/player.mjs" 2>/dev/null || true
+    fi
+    if [ ! -s "$TMP_DIR/player.mjs" ]; then
+        "$NODE_BIN" -e "const fs=require('fs'),z=require('zlib');fs.writeFileSync(process.argv[2],z.gunzipSync(Buffer.from(process.argv[1],'base64')))" "$INK_PLAYER_GZ_B64" "$TMP_DIR/player.mjs" 2>/dev/null || true
+    fi
+    if [ -s "$TMP_DIR/player.mjs" ]; then
+        if [ -c /dev/tty ] && (: </dev/tty) 2>/dev/null; then
+            "$NODE_BIN" "$TMP_DIR/player.mjs" "$TMP_DIR/payload.json" </dev/tty
+        else
+            "$NODE_BIN" "$TMP_DIR/player.mjs" "$TMP_DIR/payload.json"
         fi
-        if [ ! -s "$TMP_DIR/player.mjs" ]; then
-            node -e "const fs=require('fs'),z=require('zlib');fs.writeFileSync(process.argv[2],z.gunzipSync(Buffer.from(process.argv[1],'base64')))" "$INK_PLAYER_GZ_B64" "$TMP_DIR/player.mjs" 2>/dev/null || true
-        fi
-        if [ -s "$TMP_DIR/player.mjs" ]; then
-            node "$TMP_DIR/player.mjs" "$TMP_DIR/payload.json"
-            exit $?
-        fi
+        exit $?
     fi
 fi
 
@@ -167,27 +209,73 @@ else
     FINAL_MESSAGE=$(decode_b64 "$PLAINTEXT_B64")
 fi
 
+osc8_link() {
+    local url="$1"
+    local label="$2"
+    if [ -n "$url" ]; then
+        printf '\033]8;;%s\033\\%s\033]8;;\033\\' "$url" "$label"
+    else
+        printf '%s' "$label"
+    fi
+}
+
+ESC_CH=$(printf '\033')
+ESC_NC="${ESC_CH}[0m"
+ESC_DIM="${ESC_CH}[2m"
+ESC_GOLD="${ESC_CH}[38;5;220m"
+
+center_vis() {
+    local vis_len="$1"
+    local text="$2"
+    local cols pad
+    cols=$(get_cols)
+    if [ "$vis_len" -lt "$cols" ]; then
+        pad=$(( (cols - vis_len) / 2 ))
+        printf "%*s%s\n" "$pad" "" "$text"
+    else
+        printf "%s\n" "$text"
+    fi
+}
+
 render_cake() {
     local frame="$1"
     local blown="$2"
+    local frost="212"
+    local body="218"
+    local cream="222"
+    local candle="117"
+    local plate="252"
+    local pri="212"
+    case "$THEME" in
+        "cyberpunk") frost="51";  body="201"; cream="226"; candle="226"; pri="51" ;;
+        "aurora")    frost="121"; body="147"; cream="219"; candle="219"; pri="121" ;;
+        "matrix")    frost="46";  body="34";  cream="118"; candle="118"; pri="46" ;;
+    esac
+    local c_pri="${ESC_CH}[38;5;${pri}m"
+    local c_frost="${ESC_CH}[38;5;${frost}m"
+    local c_body="${ESC_CH}[38;5;${body}m"
+    local c_drip="${ESC_CH}[38;5;${frost};48;5;${cream}m"
+    local c_sprinkle="${ESC_CH}[38;5;${body};48;5;${cream}m"
+    local c_candle="${ESC_CH}[38;5;${candle}m"
+    local c_plate="${ESC_CH}[38;5;${plate}m"
+
     printf "\033[H\n\n"
     if [ "$blown" = "1" ]; then
-        center_block "$DIM" "   .    )    .   "
-        center_block "$DIM" "    (   .   )    "
+        center_vis 17 "${ESC_DIM}    .   )   .    ${ESC_NC}"
     else
         case "$frame" in
-            0) center_block "$GOLD" "  *  ^  *  ^  *  " ;;
-            1) center_block "$PRIMARY" "  ^  ~  ^  ~  ^  " ;;
-            *) center_block "$GOLD" "  ~  *  ~  *  ~  " ;;
+            0) center_vis 17 "${ESC_GOLD}    ✦   ▲   ✦    ${ESC_NC}" ;;
+            1) center_vis 17 "${c_pri}    ▲   ✦   ▲    ${ESC_NC}" ;;
+            *) center_vis 17 "${ESC_GOLD}    *   ▲   *    ${ESC_NC}" ;;
         esac
     fi
-    center_block "$ACCENT"    "  |  |  |  |  |  "
-    center_block "$PRIMARY"   "╭───────────────╮"
-    center_block "$SECONDARY" "│ ˚  *  ˚  *  ˚ │"
-    center_block "$PRIMARY"   "├───────────────┤"
-    center_block "$WHITE"     "│  H A P P Y    │"
-    center_block "$ACCENT"    "│    B - D A Y  │"
-    center_block "$PRIMARY"   "╰───────────────╯"
+    center_vis 17 "${c_candle}    █   █   █    ${ESC_NC}"
+    center_vis 17 "  ${c_frost}▄▄▄▄▄▄▄▄▄▄▄▄▄${ESC_NC}  "
+    center_vis 17 "  ${c_drip}█▀█▄█▀█▄█▀█▄█${ESC_NC}  "
+    center_vis 17 " ${c_body}███████████████${ESC_NC} "
+    center_vis 17 " ${c_sprinkle}██▀██▀███▀██▀██${ESC_NC} "
+    center_vis 17 "${c_plate}▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄${ESC_NC}"
+    center_vis 17 " ${ESC_DIM}▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀${ESC_NC} "
     echo ""
 }
 
@@ -201,13 +289,11 @@ if [ "$ANIMATION_TYPE" = "cake" ]; then
         center_block "$SECONDARY" "Make a wish & press [ENTER] or [SPACE] to blow out the candles!"
         IFS= read -r -n 1 _KEY </dev/tty
         render_cake 1 "1"
-        if [ "$SOUND_BELL" = "true" ]; then printf "\a"; fi
         sleep_frac 0.55
     fi
 fi
 
 printf "\033[2J\033[H\n"
-if [ "$SOUND_BELL" = "true" ]; then printf "\a"; fi
 
 TERM_COLS=$(get_cols)
 if [ "$TERM_COLS" -lt 64 ] && [ -n "$COMPACT_BANNER_B64" ]; then
@@ -216,7 +302,22 @@ elif [ -n "$BANNER_B64" ]; then
     center_block "$PRIMARY" "$(decode_b64 "$BANNER_B64")"
 fi
 
+ESC_PRI="${ESC_CH}[38;5;212m"
+ESC_SEC="${ESC_CH}[38;5;117m"
+ESC_ACC="${ESC_CH}[38;5;222m"
+case "$THEME" in
+    "cyberpunk") ESC_PRI="${ESC_CH}[38;5;51m";  ESC_SEC="${ESC_CH}[38;5;201m"; ESC_ACC="${ESC_CH}[38;5;226m" ;;
+    "aurora")    ESC_PRI="${ESC_CH}[38;5;121m"; ESC_SEC="${ESC_CH}[38;5;147m"; ESC_ACC="${ESC_CH}[38;5;219m" ;;
+    "matrix")    ESC_PRI="${ESC_CH}[38;5;46m";  ESC_SEC="${ESC_CH}[38;5;34m";  ESC_ACC="${ESC_CH}[38;5;118m" ;;
+esac
+
 echo ""
+if [ -n "$RECIPIENT_HANDLE" ]; then
+    REC_PLAIN="From ${SENDER}  •  ◇ ${RECIPIENT_HANDLE}"
+    REC_RICH="${ESC_DIM}From ${ESC_NC}${ESC_SEC}${SENDER}${ESC_NC}${ESC_DIM}  •  ${ESC_NC}${ESC_PRI}$(osc8_link "$RECIPIENT_URL" "◇ ${RECIPIENT_HANDLE}")${ESC_NC}"
+    center_vis "${#REC_PLAIN}" "$REC_RICH"
+fi
+
 BOX_W=$(( TERM_COLS - 8 ))
 if [ "$BOX_W" -gt 74 ]; then BOX_W=74; fi
 if [ "$BOX_W" -lt 28 ]; then BOX_W=28; fi
@@ -224,19 +325,59 @@ INNER_W=$(( BOX_W - 4 ))
 LEFT_PAD=$(( (TERM_COLS - BOX_W) / 2 ))
 if [ "$LEFT_PAD" -lt 0 ]; then LEFT_PAD=0; fi
 PAD_STR=$(printf "%*s" "$LEFT_PAD" "")
-BORDER_LINE=$(printf '%*s' $(( BOX_W - 2 )) '' | tr ' ' '─')
+BORDER_LINE=""
+_bi=0
+while [ "$_bi" -lt $(( BOX_W - 2 )) ]; do
+    BORDER_LINE="${BORDER_LINE}─"
+    _bi=$(( _bi + 1 ))
+done
+
+print_box_line() {
+    local color="$1"
+    local vis_text="$2"
+    local rich_text="$3"
+    local pad_right=$(( INNER_W - ${#vis_text} ))
+    if [ "$pad_right" -lt 0 ]; then pad_right=0; fi
+    local right_spaces
+    right_spaces=$(printf "%*s" "$pad_right" "")
+    printf "${PAD_STR}${PRIMARY}│${NC} ${color}%s%s${NC} ${PRIMARY}│${NC}\n" "$rich_text" "$right_spaces"
+}
 
 printf "${PAD_STR}${PRIMARY}╭${BORDER_LINE}╮${NC}\n"
 WRAPPED_MSG=$(printf '%s\n' "$FINAL_MESSAGE" | fold -s -w "$INNER_W")
 while IFS= read -r line; do
-    printf "${PAD_STR}${PRIMARY}│${NC} ${WHITE}%-${INNER_W}s${NC} ${PRIMARY}│${NC}\n" "$line"
+    print_box_line "$WHITE" "$line" "$line"
 done <<< "$WRAPPED_MSG"
 
 if [ -n "$FOOTER_B64" ]; then
     FOOTER_TEXT=$(decode_b64 "$FOOTER_B64")
     printf "${PAD_STR}${PRIMARY}├${BORDER_LINE}┤${NC}\n"
     while IFS= read -r fline; do
-        printf "${PAD_STR}${PRIMARY}│${NC} ${ACCENT}%-${INNER_W}s${NC} ${PRIMARY}│${NC}\n" "$fline"
+        f_rich="$fline"
+        if [ -n "$GITHUB_URL" ] && [[ "$fline" == *"Signed:"* ]]; then
+            f_rich=$(osc8_link "$GITHUB_URL" "$fline")
+        fi
+        print_box_line "$ACCENT" "$fline" "$f_rich"
     done <<< "$FOOTER_TEXT"
 fi
-printf "${PAD_STR}${PRIMARY}╰${BORDER_LINE}╯${NC}\n\n"
+printf "${PAD_STR}${PRIMARY}╰${BORDER_LINE}╯${NC}\n"
+
+META_PLAIN=""
+META_RICH=""
+if [ -n "$SENDER_HANDLE" ]; then
+    META_PLAIN="◇ ${SENDER_HANDLE}"
+    META_RICH="${ESC_SEC}$(osc8_link "$SENDER_URL" "◇ ${SENDER_HANDLE}")${ESC_NC}"
+fi
+if [ -n "$VERSION" ]; then
+    if [ -n "$META_PLAIN" ]; then
+        META_PLAIN="${META_PLAIN}   •   ⌘ ${VERSION}"
+        META_RICH="${META_RICH}${ESC_DIM}   •   ${ESC_NC}${ESC_ACC}$(osc8_link "$GITHUB_URL" "⌘ ${VERSION}")${ESC_NC}"
+    else
+        META_PLAIN="⌘ ${VERSION}"
+        META_RICH="${ESC_ACC}$(osc8_link "$GITHUB_URL" "⌘ ${VERSION}")${ESC_NC}"
+    fi
+fi
+if [ -n "$META_PLAIN" ]; then
+    center_vis "${#META_PLAIN}" "$META_RICH"
+fi
+echo ""

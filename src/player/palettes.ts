@@ -1,6 +1,18 @@
-import { Chalk } from 'chalk';
+import { Chalk, type ChalkInstance } from 'chalk';
 
-const chalk = new Chalk({ level: 3 });
+export function getChalkInstance(env: NodeJS.ProcessEnv = process.env): ChalkInstance {
+  const termProg = env.TERM_PROGRAM || '';
+  const colorTerm = (env.COLORTERM || '').toLowerCase();
+  if (env.NO_COLOR && env.NO_COLOR !== '0' && !env.FORCE_COLOR) {
+    return new Chalk({ level: 0 });
+  }
+  if (termProg === 'Apple_Terminal' && !colorTerm.includes('truecolor') && !colorTerm.includes('24bit')) {
+    return new Chalk({ level: 2 });
+  }
+  return new Chalk({ level: 3 });
+}
+
+const chalk = getChalkInstance();
 
 export interface Palette {
   name: string;

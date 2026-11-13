@@ -4,6 +4,7 @@
 # with automatic centered rounded-box pure PowerShell fallback.
 # ==============================================================================
 
+[Console]::InputEncoding = [System.Text.Encoding]::UTF8
 [Console]::OutputEncoding = [System.Text.Encoding]::UTF8
 $ESC = [char]27
 
@@ -18,43 +19,73 @@ $CadenceJitter = ("{{CADENCE_JITTER}}" -eq "true")
 $SoundBell = ("{{SOUND_BELL}}" -eq "true")
 $InteractiveBlowout = ("{{INTERACTIVE_BLOWOUT}}" -eq "true")
 $Recipient = "{{RECIPIENT}}"
+$RecipientHandle = "{{RECIPIENT_HANDLE}}"
+$RecipientUrl = "{{RECIPIENT_URL}}"
 $Occasion = "{{OCCASION}}"
 $TargetDate = "{{TARGET_DATE}}"
 $Sender = "{{SENDER}}"
+$SenderHandle = "{{SENDER_HANDLE}}"
+$SenderUrl = "{{SENDER_URL}}"
+$GithubUrl = "{{GITHUB_URL}}"
+$Version = "{{VERSION}}"
 $BannerB64 = "{{BANNER_B64}}"
 $CompactBannerB64 = "{{COMPACT_BANNER_B64}}"
 $FooterB64 = "{{FOOTER_B64}}"
 $PayloadJsonB64 = "{{PAYLOAD_JSON_B64}}"
 $InkPlayerGzB64 = "{{INK_PLAYER_GZ_B64}}"
 
-# --- PRIMARY PATH: LAUNCH EMBEDDED INK (REACT) UI IF NODE >= 18 IS AVAILABLE ---
-$nodeCmd = Get-Command node -ErrorAction SilentlyContinue
-if ($nodeCmd -and $InkPlayerGzB64 -and $PayloadJsonB64) {
-    try {
-        $verOut = (& node -p "parseInt(process.versions.node.split('.')[0], 10)" 2>$null)
-        if ([int]$verOut -ge 18) {
-            $tmpDir = Join-Path $env:TEMP ("tw-" + [System.Guid]::NewGuid().ToString("N").Substring(0, 8))
-            New-Item -ItemType Directory -Path $tmpDir -Force | Out-Null
+function Find-Node18 {
+    $candidates = @()
+    $cmd = Get-Command node -ErrorAction SilentlyContinue
+    if ($cmd -and $cmd.Source) { $candidates += $cmd.Source }
+    if ($env:ProgramFiles) { $candidates += (Join-Path $env:ProgramFiles "nodejs\node.exe") }
+    if ($env:LOCALAPPDATA) { $candidates += (Join-Path $env:LOCALAPPDATA "Programs\nodejs\node.exe") }
+    if ($env:NVM_HOME) {
+        Get-ChildItem -Path $env:NVM_HOME -Filter "node.exe" -Recurse -Depth 2 -ErrorAction SilentlyContinue | ForEach-Object { $candidates += $_.FullName }
+    }
+    if ($env:USERPROFILE) {
+        Get-ChildItem -Path (Join-Path $env:USERPROFILE "scoop\apps\nodejs*") -Filter "node.exe" -Recurse -Depth 2 -ErrorAction SilentlyContinue | ForEach-Object { $candidates += $_.FullName }
+        $candidates += (Join-Path $env:USERPROFILE ".volta\bin\node.exe")
+    }
+    foreach ($c in ($candidates | Select-Object -Unique)) {
+        if ($c -and (Test-Path $c)) {
             try {
-                $payloadPath = Join-Path $tmpDir "payload.json"
-                $playerPath = Join-Path $tmpDir "player.mjs"
+                $verOut = (& $c -p "parseInt(process.versions.node.split('.')[0], 10)" 2>$null)
+                if ([int]$verOut -ge 18) { return $c }
+            } catch {}
+        }
+    }
+    return $null
+}
 
-                [System.IO.File]::WriteAllBytes($payloadPath, [System.Convert]::FromBase64String($PayloadJsonB64))
+# --- PRIMARY PATH: LAUNCH EMBEDDED INK (REACT) UI IF NODE >= 18 IS AVAILABLE ---
+$nodeBin = $null
+if ($InkPlayerGzB64 -and $PayloadJsonB64) {
+    $nodeBin = Find-Node18
+}
+if ($nodeBin) {
+    try {
+        $tmpDir = Join-Path $env:TEMP ("tw-" + [System.Guid]::NewGuid().ToString("N").Substring(0, 8))
+        New-Item -ItemType Directory -Path $tmpDir -Force | Out-Null
+        try {
+            $payloadPath = Join-Path $tmpDir "payload.json"
+            $playerPath = Join-Path $tmpDir "player.mjs"
 
-                $gzBytes = [System.Convert]::FromBase64String($InkPlayerGzB64)
-                $inStream = New-Object System.IO.MemoryStream(, $gzBytes)
-                $gzip = New-Object System.IO.Compression.GzipStream($inStream, [System.IO.Compression.CompressionMode]::Decompress)
-                $outStream = [System.IO.File]::Create($playerPath)
-                $gzip.CopyTo($outStream)
-                $outStream.Close()
-                $gzip.Close()
-                $inStream.Close()
+            [System.IO.File]::WriteAllBytes($payloadPath, [System.Convert]::FromBase64String($PayloadJsonB64))
 
-                & node $playerPath $payloadPath
-                exit $LASTEXITCODE
-            } finally {
-                Remove-Item -Path $tmpDir -Recurse -Force -ErrorAction SilentlyContinue
-            }
+            $gzBytes = [System.Convert]::FromBase64String($InkPlayerGzB64)
+            $inStream = New-Object System.IO.MemoryStream(, $gzBytes)
+            $gzip = New-Object System.IO.Compression.GzipStream($inStream, [System.IO.Compression.CompressionMode]::Decompress)
+            $outStream = [System.IO.File]::Create($playerPath)
+            $gzip.CopyTo($outStream)
+            $outStream.Close()
+            $gzip.Close()
+            $inStream.Close()
+
+            & $nodeBin $playerPath $payloadPath
+            exit $LASTEXITCODE
+        } finally {
+            Remove-Item -Path $tmpDir -Recurse -Force -ErrorAction SilentlyContinue
         }
     } catch {}
 }
@@ -138,25 +169,84 @@ try {
         $FinalMessage = Decode-Base64Utf8 $PlaintextB64
     }
 
+    [string]$chFull = [char]0x2588
+    [string]$chTop  = [char]0x2580
+    [string]$chBot  = [char]0x2584
+    [string]$chStar = [char]0x2726
+    [string]$chFlame = [char]0x25B2
+    [string]$chDiam = [char]0x25C7
+    [string]$chCmd  = [char]0x2318
+    [string]$chBul  = [char]0x2022
+    [string]$bTL = [char]0x256D; [string]$bTR = [char]0x256E; [string]$bBL = [char]0x2570; [string]$bBR = [char]0x256F
+    [string]$bV  = [char]0x2502; [string]$bML = [char]0x251C; [string]$bMR = [char]0x2524
+
+    function Format-Osc8([string]$Url, [string]$Label) {
+        if ($Url) { return "${ESC}]8;;${Url}${ESC}\${Label}${ESC}]8;;${ESC}\" }
+        return $Label
+    }
+
+    function Write-CenteredVis([int]$VisLen, [string]$RichText) {
+        $tw = Get-TermWidth
+        $p = [Math]::Max(0, [Math]::Floor(($tw - $VisLen) / 2))
+        Write-Host ((" " * $p) + $RichText)
+    }
+
     if ($AnimationType -eq "cake") {
         Clear-Host
+        $cFrost = "212"; $cBody = "218"; $cCream = "222"; $cCandle = "117"; $cPlate = "252"
+        switch ($Theme) {
+            "cyberpunk" { $cFrost = "51";  $cBody = "201"; $cCream = "226"; $cCandle = "226" }
+            "aurora"    { $cFrost = "121"; $cBody = "147"; $cCream = "219"; $cCandle = "219" }
+            "matrix"    { $cFrost = "46";  $cBody = "34";  $cCream = "118"; $cCandle = "118" }
+        }
+        $rst = "${ESC}[0m"
+        $sFrost = "${ESC}[38;5;${cFrost}m"
+        $sBody = "${ESC}[38;5;${cBody}m"
+        $sDrip = "${ESC}[38;5;${cFrost};48;5;${cCream}m"
+        $sSprinkle = "${ESC}[38;5;${cBody};48;5;${cCream}m"
+        $sCandle = "${ESC}[38;5;${cCandle}m"
+        $sPlate = "${ESC}[38;5;${cPlate}m"
+        $sGold = "${ESC}[38;5;220m"
+        $sDim = "${ESC}[2m"
+
+        $rTopFrost = "  " + $sFrost + ($chBot * 13) + $rst + "  "
+        $rDrip = "  " + $sDrip + (($chFull + $chTop + $chFull + $chBot) * 3) + $chFull + $rst + "  "
+        $rBody = " " + $sBody + ($chFull * 15) + $rst + " "
+        $rSprinkle = " " + $sSprinkle + (($chFull * 2) + $chTop + ($chFull * 2) + $chTop + ($chFull * 3) + $chTop + ($chFull * 2) + $chTop + ($chFull * 2)) + $rst + " "
+        $rPlate = $sPlate + ($chBot * 17) + $rst
+        $rShadow = " " + $sDim + ($chTop * 15) + $rst + " "
+        $rCandles = "${sCandle}    ${chFull}   ${chFull}   ${chFull}    ${rst}"
+
         for ($i = 0; $i -lt 6; $i++) {
-            Write-Host "$ESC[H`n" -NoNewline
-            $f = @("  *  ^  *  ^  *  ", "  ^  ~  ^  ~  ^  ", "  ~  *  ~  *  ~  ")[$i % 3]
-            Write-Centered $f "Yellow"
-            Write-Centered "  |  |  |  |  |  " $AccentColor
-            Write-Centered "╭───────────────╮" $PrimaryColor
-            Write-Centered "│ ˚  *  ˚  *  ˚ │" $SecondaryColor
-            Write-Centered "├───────────────┤" $PrimaryColor
-            Write-Centered "│  H A P P Y    │" "White"
-            Write-Centered "│    B - D A Y  │" $AccentColor
-            Write-Centered "╰───────────────╯" $PrimaryColor
+            Write-Host "${ESC}[H`n" -NoNewline
+            $fLine = switch ($i % 3) {
+                0 { "${sGold}    ${chStar}   ${chFlame}   ${chStar}    ${rst}" }
+                1 { "${sFrost}    ${chFlame}   ${chStar}   ${chFlame}    ${rst}" }
+                default { "${sGold}    *   ${chFlame}   *    ${rst}" }
+            }
+            Write-CenteredVis 17 $fLine
+            Write-CenteredVis 17 $rCandles
+            Write-CenteredVis 17 $rTopFrost
+            Write-CenteredVis 17 $rDrip
+            Write-CenteredVis 17 $rBody
+            Write-CenteredVis 17 $rSprinkle
+            Write-CenteredVis 17 $rPlate
+            Write-CenteredVis 17 $rShadow
             Start-Sleep -Milliseconds 160
         }
         if ($InteractiveBlowout) {
             Write-Centered "Make a wish & press [ENTER] or [SPACE] to blow out the candles!" $SecondaryColor
             try { $null = [Console]::ReadKey($true) } catch { Start-Sleep -Milliseconds 1200 }
-            if ($SoundBell) { [Console]::Write("`a") }
+            Write-Host "${ESC}[H`n" -NoNewline
+            Write-CenteredVis 17 "${sDim}    .   )   .    ${rst}"
+            Write-CenteredVis 17 $rCandles
+            Write-CenteredVis 17 $rTopFrost
+            Write-CenteredVis 17 $rDrip
+            Write-CenteredVis 17 $rBody
+            Write-CenteredVis 17 $rSprinkle
+            Write-CenteredVis 17 $rPlate
+            Write-CenteredVis 17 $rShadow
+            Start-Sleep -Milliseconds 450
         }
     }
 
@@ -170,32 +260,60 @@ try {
     }
     Write-Host ""
 
+    if ($RecipientHandle) {
+        $recPlain = "From $Sender  $chBul  $chDiam $RecipientHandle"
+        $recLink = Format-Osc8 $RecipientUrl "$chDiam $RecipientHandle"
+        $recRich = "${ESC}[2mFrom ${ESC}[0m${ESC}[36m${Sender}${ESC}[0m${ESC}[2m  ${chBul}  ${ESC}[0m${ESC}[35m${recLink}${ESC}[0m"
+        Write-CenteredVis $recPlain.Length $recRich
+    }
+
     $boxW = [Math]::Max(28, [Math]::Min($w - 8, 74))
     $innerW = $boxW - 4
     $pad = " " * [Math]::Max(0, [Math]::Floor(($w - $boxW) / 2))
     $hLine = [string]::new([char]0x2500, $boxW - 2)
 
-    Write-Host "$pad╭$hLine╮" -ForegroundColor $PrimaryColor
+    Write-Host "${pad}${bTL}${hLine}${bTR}" -ForegroundColor $PrimaryColor
     foreach ($para in ($FinalMessage -split "`r?`n")) {
         $words = $para -split " "
         $cur = ""
         foreach ($wd in $words) {
             if ($cur -and ($cur.Length + 1 + $wd.Length) -gt $innerW) {
-                Write-Host ($pad + "│ " + $cur.PadRight($innerW) + " │") -ForegroundColor White
+                Write-Host ($pad + $bV + " " + $cur.PadRight($innerW) + " " + $bV) -ForegroundColor White
                 $cur = $wd
             } else {
                 $cur = if ($cur) { "$cur $wd" } else { $wd }
             }
         }
-        Write-Host ($pad + "│ " + $cur.PadRight($innerW) + " │") -ForegroundColor White
+        Write-Host ($pad + $bV + " " + $cur.PadRight($innerW) + " " + $bV) -ForegroundColor White
     }
     if ($FooterB64) {
-        Write-Host "$pad├$hLine┤" -ForegroundColor $PrimaryColor
+        Write-Host "${pad}${bML}${hLine}${bMR}" -ForegroundColor $PrimaryColor
         foreach ($fl in ((Decode-Base64Utf8 $FooterB64) -split "`r?`n")) {
-            Write-Host ($pad + "│ " + $fl.PadRight($innerW) + " │") -ForegroundColor $AccentColor
+            $rightSpaces = " " * [Math]::Max(0, ($innerW - $fl.Length))
+            $flRich = if ($GithubUrl -and $fl.Contains("Signed:")) { Format-Osc8 $GithubUrl $fl } else { $fl }
+            Write-Host "${pad}${bV} " -ForegroundColor $PrimaryColor -NoNewline
+            Write-Host "${flRich}${rightSpaces}" -ForegroundColor $AccentColor -NoNewline
+            Write-Host " ${bV}" -ForegroundColor $PrimaryColor
         }
     }
-    Write-Host "$pad╰$hLine╯`n" -ForegroundColor $PrimaryColor
+    Write-Host "${pad}${bBL}${hLine}${bBR}" -ForegroundColor $PrimaryColor
+
+    $metaPlainParts = @()
+    $metaRichParts = @()
+    if ($SenderHandle) {
+        $metaPlainParts += "$chDiam $SenderHandle"
+        $metaRichParts += "${ESC}[36m" + (Format-Osc8 $SenderUrl "$chDiam $SenderHandle") + "${ESC}[0m"
+    }
+    if ($Version) {
+        $metaPlainParts += "$chCmd $Version"
+        $metaRichParts += "${ESC}[33m" + (Format-Osc8 $GithubUrl "$chCmd $Version") + "${ESC}[0m"
+    }
+    if ($metaPlainParts.Count -gt 0) {
+        $metaPlain = $metaPlainParts -join "   $chBul   "
+        $metaRich = $metaRichParts -join "${ESC}[2m   $chBul   ${ESC}[0m"
+        Write-CenteredVis $metaPlain.Length $metaRich
+    }
+    Write-Host ""
 } finally {
     [Console]::CursorVisible = $true
 }
