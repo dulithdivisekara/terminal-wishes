@@ -27,6 +27,7 @@ import {
   SECRET_DECODER_TEXT,
   TREAT_OPTIONS,
   WISH_JAR_CARDS,
+  wrapNoteText,
 } from './extras.js';
 
 const chalk = new Chalk({ level: 3 });
@@ -167,6 +168,8 @@ export const WishPlayer: React.FC<{ payload: WishPayload; onExit?: () => void }>
   const [jukeboxOn, setJukeboxOn] = useState(false);
   const [trackIdx, setTrackIdx] = useState(0);
   const [jukeboxStartMs, setJukeboxStartMs] = useState(0);
+  const jukeboxOnRef = useRef(false);
+  const trackIdxRef = useRef(0);
 
   const [toastMsg, setToastMsg] = useState('');
   const toastTimerRef = useRef<NodeJS.Timeout | null>(null);
@@ -261,16 +264,22 @@ export const WishPlayer: React.FC<{ payload: WishPayload; onExit?: () => void }>
     return () => clearTimeout(timer);
   }, [stage, payload.soundBell, palette.gradient]);
 
-  // Tab 1 typewriter cadence
+  // Tab 1 typewriter cadence (tracks wrappedMessage length below)
+  const wrappedRightW = size.columns >= 108 ? 74 : Math.max(40, Math.min(size.columns - 4, 76));
+  const wrappedMessage = useMemo(
+    () => wrapNoteText(messageText, wrappedRightW - 6),
+    [messageText, wrappedRightW]
+  );
+
   useEffect(() => {
     if (stage !== 'card' || tab !== 0) return;
-    if (typedLen >= messageText.length) return;
+    if (typedLen >= wrappedMessage.length) return;
     const ms = Math.max(8, Math.round((payload.typingSpeed || 0.025) * 650));
     const timer = setTimeout(() => {
-      setTypedLen((n) => Math.min(messageText.length, n + 3));
+      setTypedLen((n) => Math.min(wrappedMessage.length, n + 3));
     }, ms);
     return () => clearTimeout(timer);
-  }, [stage, tab, typedLen, messageText.length, payload.typingSpeed]);
+  }, [stage, tab, typedLen, wrappedMessage.length, payload.typingSpeed]);
 
   // Tab 5 Hex-to-ASCII decoder progression
   useEffect(() => {
@@ -293,34 +302,16 @@ export const WishPlayer: React.FC<{ payload: WishPayload; onExit?: () => void }>
 
   const toggleJukebox = () => {
     if (!FEATURE_FLAGS.audioJukebox) return;
-    const track = JUKEBOX_TRACKS[trackIdx];
-    if (jukeboxOn) {
+    const track = JUKEBOX_TRACKS[trackIdxRef.current];
+    if (jukeboxOnRef.current) {
       audioRef.current?.stop();
+      jukeboxOnRef.current = false;
       setJukeboxOn(false);
-      showToast(`${ICONS.music} Jukebox paused`);
+      showToast(`${ICONS.music} Music paused`);
     } else {
       const started = audioRef.current?.startTrack(track) ?? false;
+      jukeboxOnRef.current = true;
       setJukeboxStartMs(Date.now());
-      setJukeboxOn(true);
-      showToast(
-        started
-          ? `${ICONS.music} Playing: ${track.title} ([J] next)`
-          : `${ICONS.music} Visual score: ${track.title} ([J] next)`
-      );
-    }
-  };
-
-  const nextTrack = () => {
-    if (!FEATURE_FLAGS.audioJukebox) return;
-    const nextIdx = (trackIdx + 1) % JUKEBOX_TRACKS.length;
-    setTrackIdx(nextIdx);
-    const track = JUKEBOX_TRACKS[nextIdx];
-    setJukeboxStartMs(Date.now());
-    if (jukeboxOn) {
-      audioRef.current?.startTrack(track);
-      showToast(`${ICONS.music} Track ${nextIdx + 1}/3: ${track.title}`);
-    } else {
-      const started = audioRef.current?.startTrack(track) ?? false;
       setJukeboxOn(true);
       showToast(
         started
@@ -330,6 +321,23 @@ export const WishPlayer: React.FC<{ payload: WishPayload; onExit?: () => void }>
     }
   };
 
+  const nextTrack = () => {
+    if (!FEATURE_FLAGS.audioJukebox) return;
+    const nextIdx = (trackIdxRef.current + 1) % JUKEBOX_TRACKS.length;
+    trackIdxRef.current = nextIdx;
+    setTrackIdx(nextIdx);
+    const track = JUKEBOX_TRACKS[nextIdx];
+    const started = audioRef.current?.startTrack(track) ?? false;
+    jukeboxOnRef.current = true;
+    setJukeboxStartMs(Date.now());
+    setJukeboxOn(true);
+    showToast(
+      started
+        ? `${ICONS.music} Track ${nextIdx + 1}/3: ${track.title}`
+        : `${ICONS.music} Score ${nextIdx + 1}/3: ${track.title}`
+    );
+  };
+
   const saveKeepsake = () => {
     if (!FEATURE_FLAGS.keepsakeExport) return;
     try {
@@ -337,20 +345,20 @@ export const WishPlayer: React.FC<{ payload: WishPayload; onExit?: () => void }>
       const pinnedWishes = pinnedJarIdxs.map((idx) => WISH_JAR_CARDS[idx]).filter(Boolean);
       const cert = buildAsciiCertificate({
         recipient: payload.recipient,
-        recipientHandle: payload.recipientHandle || '@dissanayakepinky',
+        recipientHandle: (payload.recipientHandle || 'dissanayakepinky').replace(/^@+/, ''),
         targetDate: payload.targetDate || '2026-12-01',
         sender: payload.sender || 'Unahapuluwa',
-        senderHandle: payload.senderHandle || '@dulithdivisekara',
+        senderHandle: (payload.senderHandle || 'dulithdivisekara').replace(/^@+/, ''),
         messageText,
         pinnedWishes,
         claimedTreat: voucherClaimed ? TREAT_OPTIONS[treatIdx].name : undefined,
         claimCode: voucherClaimed ? claimCode : undefined,
-        footer: payload.footer || 'Signed: Unahapuluwa',
+        footer: payload.footer || 'Signed: Dulith Divisekara  •  Dec 01 Edition',
       });
       fs.writeFileSync(target, cert, 'utf8');
-      showToast(`${ICONS.save} Saved certificate to ~/pinky-dec01-wish.txt`);
+      showToast(`${ICONS.save} Saved ~/pinky-dec01-wish.txt`);
     } catch {
-      showToast(`${ICONS.secret} Could not write keepsake in home directory.`);
+      showToast(`${ICONS.secret} Could not write keepsake file.`);
     }
   };
 
@@ -423,8 +431,10 @@ export const WishPlayer: React.FC<{ payload: WishPayload; onExit?: () => void }>
         return;
       }
       if (lower === 'k') {
-        setConfettiTicks(24);
-        showToast(`${ICONS.sparkle} Dec 01 confetti burst!`);
+        setConfettiTicks(34);
+        fireworksRef.current.launchBurst(undefined, undefined, 36, palette.gradient);
+        setFireworkLines(fireworksRef.current.step());
+        showToast(`${ICONS.sparkle} Confetti shower launched!`);
         return;
       }
       if (lower === 'e' && FEATURE_FLAGS.keepsakeExport) {
@@ -432,7 +442,7 @@ export const WishPlayer: React.FC<{ payload: WishPayload; onExit?: () => void }>
         return;
       }
       if (lower === 'u' && FEATURE_FLAGS.secretToast) {
-        showToast(`${ICONS.star} Unahapuluwa secret unlocked: extra Dec 01 luck & iced coffee!`);
+        showToast(`${ICONS.star} Unahapuluwa bonus: Dec 01 luck + iced coffee!`);
         return;
       }
       if (lower === 'r') {
@@ -441,7 +451,7 @@ export const WishPlayer: React.FC<{ payload: WishPayload; onExit?: () => void }>
         return;
       }
       if (lower === 's') {
-        setTypedLen(messageText.length);
+        setTypedLen(wrappedMessage.length);
         return;
       }
 
@@ -452,6 +462,7 @@ export const WishPlayer: React.FC<{ payload: WishPayload; onExit?: () => void }>
       if (input === '5') { setTab(4); return; }
       if (input === '6') {
         fireworksRef.current.launchBurst(undefined, undefined, 34, palette.gradient);
+        setFireworkLines(fireworksRef.current.step());
         setTab(5);
         return;
       }
@@ -465,7 +476,7 @@ export const WishPlayer: React.FC<{ payload: WishPayload; onExit?: () => void }>
       }
 
       if (tab === 0 && input === ' ') {
-        setTypedLen(messageText.length);
+        setTypedLen(wrappedMessage.length);
       } else if (tab === 1) {
         if (input === ' ' || lower === 'n') {
           setJarIdx((i) => (i + 1) % WISH_JAR_CARDS.length);
@@ -475,8 +486,8 @@ export const WishPlayer: React.FC<{ payload: WishPayload; onExit?: () => void }>
             const next = exists ? prev.filter((x) => x !== jarIdx) : [...prev, jarIdx];
             showToast(
               exists
-                ? `${ICONS.pin} Unpinned card (${next.length} saved)`
-                : `${ICONS.pin} Pinned card #${jarIdx + 1} for certificate (${next.length} saved)`
+                ? `${ICONS.pin} Unpinned (${next.length} saved)`
+                : `${ICONS.pin} Pinned #${jarIdx + 1} (${next.length} saved)`
             );
             return next;
           });
@@ -555,16 +566,15 @@ export const WishPlayer: React.FC<{ payload: WishPayload; onExit?: () => void }>
   const navDivider = '─'.repeat(Math.max(20, rightW - 6));
   const leftDivider = '─'.repeat(leftW - 4);
   const senderName = payload.sender || 'Unahapuluwa';
-  const senderHandle = payload.senderHandle || '@dulithdivisekara';
-  const recipientHandle = payload.recipientHandle || '@dissanayakepinky';
-  const versionStr = payload.version || 'v1.5.0';
+  const senderHandle = (payload.senderHandle || 'dulithdivisekara').replace(/^@+/, '');
+  const recipientHandle = (payload.recipientHandle || 'dissanayakepinky').replace(/^@+/, '');
+  const versionStr = payload.version || 'v1.5.1';
+  const githubTarget = payload.githubUrl || 'https://github.com/dulithdivisekara';
 
   const recipientInstaLink = osc8Link(`${ICONS.profile} ${recipientHandle}`, payload.recipientUrl);
   const senderInstaLink = osc8Link(senderHandle, payload.senderUrl);
-  const githubVersionLink = osc8Link(
-    `${ICONS.command} ${versionStr}`,
-    payload.githubUrl || 'https://github.com/dulithdivisekara'
-  );
+  const githubAuthorLink = osc8Link('Signed: Dulith Divisekara', githubTarget);
+  const githubVersionLink = osc8Link(`${ICONS.command} ${versionStr}`, githubTarget);
 
   const currentTrack = JUKEBOX_TRACKS[trackIdx];
   const trackCue = useMemo(
@@ -577,7 +587,7 @@ export const WishPlayer: React.FC<{ payload: WishPayload; onExit?: () => void }>
     [jukeboxOn, currentTrack, jukeboxStartMs, tick]
   );
 
-  const notePct = messageText.length > 0 ? Math.min(100, Math.round((typedLen / messageText.length) * 100)) : 100;
+  const notePct = wrappedMessage.length > 0 ? Math.min(100, Math.round((typedLen / wrappedMessage.length) * 100)) : 100;
   const quizRank =
     quizScore === QUIZ_QUESTIONS.length
       ? 'Principal Vibe Engineer'
@@ -747,6 +757,11 @@ export const WishPlayer: React.FC<{ payload: WishPayload; onExit?: () => void }>
             paddingX={2}
             paddingY={1}
           >
+            {confettiTicks > 0 ? (
+              <Box marginBottom={1}>
+                <Text>{makeSparkleStrip(Math.max(24, totalW - 8), tick, sparkleColors, true)}</Text>
+              </Box>
+            ) : null}
             {isCompact ? (
               <Text bold color={palette.primaryHex}>
                 {ICONS.sparkle} {bannerTitle} {ICONS.sparkle}
@@ -769,6 +784,11 @@ export const WishPlayer: React.FC<{ payload: WishPayload; onExit?: () => void }>
                 {makeSparkleStrip(isWide ? 7 : 3, Math.floor(tick / 2) + 4, sparkleColors, confettiTicks > 0)}
               </Text>
             </Box>
+            {confettiTicks > 0 ? (
+              <Box>
+                <Text>{makeSparkleStrip(Math.max(24, totalW - 8), tick + 5, sparkleColors, true)}</Text>
+              </Box>
+            ) : null}
           </Box>
 
           {/* Compact Telemetry Strip for narrow terminals (< 108 cols) */}
@@ -888,12 +908,12 @@ export const WishPlayer: React.FC<{ payload: WishPayload; onExit?: () => void }>
                 {tab === 0 && (
                   <Box flexDirection="column" justifyContent="space-between" flexGrow={1}>
                     <Box flexDirection="column">
-                      <Text color="white">{messageText.slice(0, typedLen)}</Text>
-                      {typedLen < messageText.length ? (
+                      <Text color="white">{wrappedMessage.slice(0, typedLen)}</Text>
+                      {typedLen < wrappedMessage.length ? (
                         <Text color={palette.accentHex}>▌</Text>
                       ) : null}
                     </Box>
-                    {typedLen < messageText.length ? (
+                    {typedLen < wrappedMessage.length ? (
                       <Box marginTop={1}>
                         <Text color={palette.mutedHex}>
                           {ICONS.secret} Typing {notePct}% — press [SPACE] or [S] to reveal full note
@@ -906,8 +926,8 @@ export const WishPlayer: React.FC<{ payload: WishPayload; onExit?: () => void }>
                 {tab === 1 && (
                   <Box flexDirection="column" alignItems="center" justifyContent="center" gap={1} paddingY={1}>
                     <Text bold color={palette.secondaryHex}>
-                      {ICONS.sparkle} {senderName}&apos;s Birthday Wish Jar ({jarIdx + 1}/{WISH_JAR_CARDS.length})
-                      {pinnedJarIdxs.includes(jarIdx) ? ` ${ICONS.pin} PINNED` : ''} {ICONS.sparkle}
+                      {ICONS.sparkle} Wish Jar ({jarIdx + 1}/{WISH_JAR_CARDS.length})
+                      {pinnedJarIdxs.includes(jarIdx) ? `  •  ${ICONS.pin} PINNED` : ''} {ICONS.sparkle}
                     </Text>
                     <Box
                       borderStyle="round"
@@ -950,9 +970,14 @@ export const WishPlayer: React.FC<{ payload: WishPayload; onExit?: () => void }>
                       alignItems="center"
                     >
                       {voucherClaimed ? (
-                        <Text bold color="#38EF7D">
-                          {ICONS.save} CLAIMED: {TREAT_OPTIONS[treatIdx].name} ({claimCode}) — [X] swap
-                        </Text>
+                        <Box flexDirection="column" alignItems="center">
+                          <Text bold color="#38EF7D">
+                            {ICONS.save} CLAIMED: {TREAT_OPTIONS[treatIdx].name}
+                          </Text>
+                          <Text color={palette.accentHex}>
+                            Code: {claimCode}  •  [X] swap treat
+                          </Text>
+                        </Box>
                       ) : (
                         <Text color={palette.secondaryHex}>
                           Use [↑/↓] to pick &amp; press [C] or [ENTER] to claim!
@@ -1038,13 +1063,17 @@ export const WishPlayer: React.FC<{ payload: WishPayload; onExit?: () => void }>
                 )}
               </Box>
 
-              {/* Card Footer + Clickable GitHub Version Link */}
+              {/* Card Footer + Clickable GitHub Author & Version Links */}
               <Box flexDirection="column">
                 <Text color={palette.mutedHex}>{navDivider}</Text>
                 <Box justifyContent="space-between">
-                  <Text color={palette.accentHex}>
-                    {fitText(toastMsg || payload.footer || `Signed: ${senderName}`, rightW - 18)}
-                  </Text>
+                  {toastMsg ? (
+                    <Text color={palette.accentHex}>{fitText(toastMsg, rightW - 18)}</Text>
+                  ) : (
+                    <Text color={palette.accentHex}>
+                      {githubAuthorLink}  <Text color={palette.mutedHex}>•  Dec 01 Edition</Text>
+                    </Text>
+                  )}
                   <Text color={palette.secondaryHex}>{githubVersionLink}</Text>
                 </Box>
               </Box>

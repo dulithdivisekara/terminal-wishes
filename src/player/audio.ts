@@ -23,12 +23,12 @@ export function midiToHz(midi: number): number {
   return 440 * Math.pow(2, (midi - 69) / 12);
 }
 
-// MIDI helpers: C4=60, D4=62, E4=64, F4=65, G4=67, A4=69, Bb4=70, B4=71, C5=72, D5=74, E5=76, F5=77
+// MIDI: C4=60, D4=62, E4=64, F4=65, G4=67, A4=69, Bb4=70, B4=71, C5=72, D5=74, E5=76, F5=77
 export const JUKEBOX_TRACKS: JukeboxTrack[] = [
   {
     id: 'birthday-box',
     title: 'Happy Birthday Box',
-    bpm: 124,
+    bpm: 114,
     steps: [
       { notes: [60, 48], beats: 0.75, lyric: 'Happy birthday to you' },
       { notes: [60], beats: 0.25 },
@@ -57,68 +57,72 @@ export const JUKEBOX_TRACKS: JukeboxTrack[] = [
       { notes: [69, 57], beats: 1.0 },
       { notes: [65, 53], beats: 1.0 },
       { notes: [67, 55], beats: 1.0 },
-      { notes: [65, 53, 60], beats: 2.5 },
+      { notes: [65, 53], beats: 2.25 },
       { notes: [], beats: 1.0 },
     ],
   },
   {
     id: 'midnight-lofi',
     title: 'Midnight Code Lo-Fi',
-    bpm: 92,
+    bpm: 88,
     steps: [
       { notes: [64, 48], beats: 0.75, lyric: 'midnight dec 01 lo-fi drift' },
-      { notes: [67, 55], beats: 0.75 },
-      { notes: [71, 60], beats: 1.0 },
-      { notes: [74, 59], beats: 1.5 },
+      { notes: [67], beats: 0.75 },
+      { notes: [71, 55], beats: 1.0 },
+      { notes: [74], beats: 1.25 },
+      { notes: [], beats: 0.25 },
       { notes: [72, 45], beats: 0.75, lyric: 'warm coffee & clean deploys' },
-      { notes: [69, 52], beats: 0.75 },
-      { notes: [67, 57], beats: 1.0 },
-      { notes: [71, 55], beats: 1.5 },
-      { notes: [69, 41], beats: 0.75, lyric: 'pastel pixels under moonlight' },
-      { notes: [72, 53], beats: 0.75 },
+      { notes: [69], beats: 0.75 },
+      { notes: [67, 52], beats: 1.0 },
+      { notes: [71], beats: 1.25 },
+      { notes: [], beats: 0.25 },
+      { notes: [69, 53], beats: 0.75, lyric: 'pastel pixels under moonlight' },
+      { notes: [72], beats: 0.75 },
       { notes: [76, 57], beats: 1.0 },
-      { notes: [74, 55], beats: 1.5 },
-      { notes: [71, 43], beats: 0.75, lyric: 'zero bugs all year long' },
-      { notes: [67, 55], beats: 0.75 },
+      { notes: [74], beats: 1.25 },
+      { notes: [], beats: 0.25 },
+      { notes: [71, 55], beats: 0.75, lyric: 'zero bugs all year long' },
+      { notes: [67], beats: 0.75 },
       { notes: [69, 59], beats: 1.0 },
-      { notes: [67, 55, 62], beats: 1.5 },
+      { notes: [67, 55], beats: 1.5 },
+      { notes: [], beats: 0.5 },
     ],
   },
   {
     id: 'arcade-levelup',
     title: 'Level-Up Chime',
-    bpm: 148,
+    bpm: 136,
     steps: [
       { notes: [60, 48], beats: 0.5, lyric: 'level up: dec 01 unlocked!' },
-      { notes: [64, 52], beats: 0.5 },
+      { notes: [64], beats: 0.5 },
       { notes: [67, 55], beats: 0.5 },
       { notes: [72, 60], beats: 1.0 },
-      { notes: [69, 57], beats: 0.5 },
+      { notes: [69], beats: 0.5 },
       { notes: [72, 60], beats: 0.5 },
       { notes: [76, 64], beats: 1.5 },
       { notes: [74, 55], beats: 0.5, lyric: 'buff +100 luck & iced coffee' },
-      { notes: [71, 59], beats: 0.5 },
+      { notes: [71], beats: 0.5 },
       { notes: [67, 55], beats: 0.5 },
       { notes: [72, 60], beats: 1.0 },
-      { notes: [74, 62], beats: 0.5 },
+      { notes: [74], beats: 0.5 },
       { notes: [76, 64], beats: 0.5 },
-      { notes: [79, 67, 60], beats: 2.0 },
+      { notes: [79, 67], beats: 1.75 },
       { notes: [], beats: 1.0 },
     ],
   },
 ];
 
 const BLOWOUT_CHIME_STEPS: MusicStep[] = [
-  { notes: [65, 53], beats: 0.3 },
-  { notes: [69, 57], beats: 0.3 },
-  { notes: [72, 60], beats: 0.3 },
-  { notes: [76, 64], beats: 0.3 },
-  { notes: [77, 65, 69, 72], beats: 1.4 },
+  { notes: [65], beats: 0.25 },
+  { notes: [69], beats: 0.25 },
+  { notes: [72], beats: 0.25 },
+  { notes: [76], beats: 0.25 },
+  { notes: [77, 65], beats: 1.3 },
 ];
 
 /**
- * Synthesizes a 16-bit mono 22,050 Hz PCM WAV buffer using soft celesta harmonics
- * (fundamental sine + gentle 2nd/3rd harmonics + smooth attack/release envelope).
+ * Synthesizes a clean 16-bit mono 22,050 Hz PCM WAV buffer with tight per-note release
+ * gating so rapid melodies stay crisp and never mud or jumble together.
  */
 export function synthesizeWav(steps: MusicStep[], bpm: number, loops = 1): Buffer {
   const sampleRate = 22050;
@@ -129,7 +133,7 @@ export function synthesizeWav(steps: MusicStep[], bpm: number, loops = 1): Buffe
     sequence.push(...steps);
   }
 
-  const totalSec = sequence.reduce((acc, s) => acc + s.beats * secPerBeat, 0) + 0.25;
+  const totalSec = sequence.reduce((acc, s) => acc + s.beats * secPerBeat, 0) + 0.18;
   const totalSamples = Math.max(1, Math.floor(totalSec * sampleRate));
   const mix = new Float32Array(totalSamples);
 
@@ -139,25 +143,29 @@ export function synthesizeWav(steps: MusicStep[], bpm: number, loops = 1): Buffe
     const lenSamples = Math.floor(durSec * sampleRate);
 
     if (step.notes.length > 0) {
-      const voiceGain = 0.55 / Math.sqrt(step.notes.length);
-      const renderSamples = Math.min(totalSamples - cursorSample, Math.floor((durSec + 0.18) * sampleRate));
-      const attackSamples = Math.max(1, Math.floor(0.012 * sampleRate));
+      // Strictly cap note window to 94% of slot + short tail so notes articulate cleanly
+      const gateSamples = Math.max(1, Math.floor(durSec * 0.94 * sampleRate));
+      const renderSamples = Math.min(totalSamples - cursorSample, gateSamples);
+      const attackSamples = Math.max(1, Math.floor(0.01 * sampleRate));
+      const releaseSamples = Math.max(1, Math.floor(0.025 * sampleRate));
+      const leadGain = step.notes.length > 1 ? 0.5 : 0.62;
 
       for (let voiceIdx = 0; voiceIdx < step.notes.length; voiceIdx++) {
         const hz = midiToHz(step.notes[voiceIdx]);
         const isBass = voiceIdx > 0;
-        const ampScale = isBass ? voiceGain * 0.55 : voiceGain;
-        const decayRate = isBass ? 3.2 : 4.2;
+        const ampScale = isBass ? leadGain * 0.42 : leadGain;
+        const decayRate = isBass ? 5.2 : 3.8;
 
         for (let i = 0; i < renderSamples; i++) {
           const t = i / sampleRate;
           const attack = i < attackSamples ? i / attackSamples : 1;
-          const decay = Math.exp(-decayRate * t);
-          const env = attack * decay;
+          const tailDist = renderSamples - 1 - i;
+          const release = tailDist < releaseSamples ? tailDist / releaseSamples : 1;
+          const env = attack * release * Math.exp(-decayRate * t);
           const wave =
-            0.74 * Math.sin(2 * Math.PI * hz * t) +
-            0.2 * Math.sin(4 * Math.PI * hz * t) +
-            0.06 * Math.sin(6 * Math.PI * hz * t);
+            0.8 * Math.sin(2 * Math.PI * hz * t) +
+            0.16 * Math.sin(4 * Math.PI * hz * t) +
+            0.04 * Math.sin(6 * Math.PI * hz * t);
           mix[cursorSample + i] += wave * env * ampScale;
         }
       }
@@ -166,16 +174,15 @@ export function synthesizeWav(steps: MusicStep[], bpm: number, loops = 1): Buffe
     cursorSample += lenSamples;
   }
 
-  // Soft limiter & 16-bit PCM encode
   const dataSize = totalSamples * 2;
   const wav = Buffer.alloc(44 + dataSize);
   wav.write('RIFF', 0);
   wav.writeUInt32LE(36 + dataSize, 4);
   wav.write('WAVE', 8);
   wav.write('fmt ', 12);
-  wav.writeUInt32LE(16, 16); // PCM chunk size
-  wav.writeUInt16LE(1, 20);  // PCM format
-  wav.writeUInt16LE(1, 22);  // Mono
+  wav.writeUInt32LE(16, 16);
+  wav.writeUInt16LE(1, 20);
+  wav.writeUInt16LE(1, 22);
   wav.writeUInt32LE(sampleRate, 24);
   wav.writeUInt32LE(sampleRate * 2, 28);
   wav.writeUInt16LE(2, 32);
@@ -184,7 +191,7 @@ export function synthesizeWav(steps: MusicStep[], bpm: number, loops = 1): Buffe
   wav.writeUInt32LE(dataSize, 40);
 
   for (let i = 0; i < totalSamples; i++) {
-    const clamped = Math.max(-0.92, Math.min(0.92, mix[i]));
+    const clamped = Math.max(-0.9, Math.min(0.9, mix[i]));
     wav.writeInt16LE(Math.round(clamped * 32767), 44 + i * 2);
   }
   return wav;
@@ -206,7 +213,7 @@ function detectAudioCommand(): { bin: string; args: (file: string) => string[] }
       ],
     };
   }
-  // Linux: prefer PipeWire -> PulseAudio -> ALSA -> FFplay
+  // Prefer aplay / paplay / pw-play; check available binary cleanly
   const candidates: Array<{ bin: string; args: (f: string) => string[] }> = [
     { bin: 'pw-play', args: (f) => [f] },
     { bin: 'paplay', args: (f) => [f] },
@@ -226,8 +233,8 @@ function detectAudioCommand(): { bin: string; args: (file: string) => string[] }
 
 export interface TrackCue {
   lyric: string;
-  pitchNorm: number; // 0..1 normalized pitch for spectrum bars
-  beatPulse: number; // 0..1 beat attack envelope
+  pitchNorm: number;
+  beatPulse: number;
 }
 
 export function getTrackCueAt(track: JukeboxTrack, elapsedMs: number): TrackCue {
@@ -255,10 +262,11 @@ export function getTrackCueAt(track: JukeboxTrack, elapsedMs: number): TrackCue 
 }
 
 export class AudioJukebox {
-  private child: ChildProcess | null = null;
-  private chimeChild: ChildProcess | null = null;
+  private activeChildren = new Set<ChildProcess>();
+  private loopTimer: NodeJS.Timeout | null = null;
   private tempFiles = new Set<string>();
   private playing = false;
+  private generation = 0;
   private cmd = detectAudioCommand();
 
   hasSystemAudio(): boolean {
@@ -269,53 +277,92 @@ export class AudioJukebox {
     return this.playing;
   }
 
+  getActiveChildCount(): number {
+    return this.activeChildren.size;
+  }
+
+  getGeneration(): number {
+    return this.generation;
+  }
+
+  private killChildProcess(p: ChildProcess): void {
+    const pid = p.pid;
+    if (pid && process.platform !== 'win32') {
+      try {
+        // Kill entire detached process group so audio daemons cannot linger
+        process.kill(-pid, 'SIGKILL');
+      } catch {
+        // Fallback below
+      }
+    }
+    try {
+      p.kill('SIGKILL');
+    } catch {
+      // already exited
+    }
+  }
+
   playBlowoutChime(): void {
     if (!this.cmd) return;
     try {
-      const wav = synthesizeWav(BLOWOUT_CHIME_STEPS, 138, 1);
+      const wav = synthesizeWav(BLOWOUT_CHIME_STEPS, 136, 1);
       const tmp = path.join(os.tmpdir(), `tw-chime-${process.pid}-${Date.now()}.wav`);
       fs.writeFileSync(tmp, wav);
       this.tempFiles.add(tmp);
-      const p = spawn(this.cmd.bin, this.cmd.args(tmp), { stdio: 'ignore' });
-      p.unref();
-      this.chimeChild = p;
-      p.on('error', () => {
-        if (this.chimeChild === p) this.chimeChild = null;
+
+      const p = spawn(this.cmd.bin, this.cmd.args(tmp), {
+        stdio: 'ignore',
+        detached: process.platform !== 'win32',
       });
-      p.on('exit', () => {
-        if (this.chimeChild === p) this.chimeChild = null;
+      p.unref();
+      this.activeChildren.add(p);
+
+      const done = () => {
+        this.activeChildren.delete(p);
         try { fs.unlinkSync(tmp); } catch {}
         this.tempFiles.delete(tmp);
-      });
+      };
+      p.on('error', done);
+      p.on('exit', done);
     } catch {
-      // Headless/audio-free fallback: fail silently without emitting beeps
+      // Fail silently on headless hosts without audio sink
     }
   }
 
   startTrack(track: JukeboxTrack): boolean {
     this.stop();
+    const myGen = this.generation;
     this.playing = true;
     if (!this.cmd) return false;
 
     try {
-      const wav = synthesizeWav(track.steps, track.bpm, 3);
-      const tmp = path.join(os.tmpdir(), `tw-track-${track.id}-${process.pid}.wav`);
+      const wav = synthesizeWav(track.steps, track.bpm, 2);
+      const tmp = path.join(os.tmpdir(), `tw-track-${track.id}-${process.pid}-${myGen}.wav`);
       fs.writeFileSync(tmp, wav);
       this.tempFiles.add(tmp);
 
       const spawnLoop = () => {
-        if (!this.playing || !this.cmd) return;
-        const p = spawn(this.cmd.bin, this.cmd.args(tmp), { stdio: 'ignore' });
+        // Generation check guarantees stale track closures NEVER respawn
+        if (myGen !== this.generation || !this.playing || !this.cmd) return;
+
+        const p = spawn(this.cmd.bin, this.cmd.args(tmp), {
+          stdio: 'ignore',
+          detached: process.platform !== 'win32',
+        });
         p.unref();
-        this.child = p;
+        this.activeChildren.add(p);
+
         p.on('error', () => {
-          this.child = null;
+          this.activeChildren.delete(p);
         });
         p.on('exit', () => {
-          if (this.child === p) this.child = null;
-          if (this.playing) {
-            const t = setTimeout(spawnLoop, 180);
-            t.unref();
+          this.activeChildren.delete(p);
+          if (myGen === this.generation && this.playing) {
+            this.loopTimer = setTimeout(spawnLoop, 180);
+            this.loopTimer.unref();
+          } else {
+            try { fs.unlinkSync(tmp); } catch {}
+            this.tempFiles.delete(tmp);
           }
         });
       };
@@ -328,23 +375,20 @@ export class AudioJukebox {
   }
 
   stop(): void {
+    this.generation += 1;
     this.playing = false;
-    if (this.child) {
-      try {
-        this.child.kill('SIGKILL');
-      } catch {}
-      this.child = null;
+    if (this.loopTimer) {
+      clearTimeout(this.loopTimer);
+      this.loopTimer = null;
     }
+    for (const p of this.activeChildren) {
+      this.killChildProcess(p);
+    }
+    this.activeChildren.clear();
   }
 
   cleanup(): void {
     this.stop();
-    if (this.chimeChild) {
-      try {
-        this.chimeChild.kill('SIGKILL');
-      } catch {}
-      this.chimeChild = null;
-    }
     for (const file of this.tempFiles) {
       try {
         fs.unlinkSync(file);

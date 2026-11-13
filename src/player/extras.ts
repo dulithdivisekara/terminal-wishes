@@ -72,12 +72,40 @@ export interface ChangelogEntry {
 
 export const RELEASE_CHANGELOG: ChangelogEntry[] = [
   { tag: 'FEAT', summary: 'Upgraded Pinky OS to Build 2026.12.01 (unlimited smiles)' },
-  { tag: 'BUFF', summary: '+100% luck on deadlines, exams, projects & late-night builds' },
-  { tag: 'FIX ', summary: 'Patched stress leaks; enforced mandatory Dec 01 dessert breaks' },
-  { tag: 'NOTE', summary: 'Iced coffee dependency intentionally left unpinned (always latest)' },
+  { tag: 'BUFF', summary: '+100% luck on deadlines, exams & late-night builds' },
+  { tag: 'FIX ', summary: 'Patched stress leaks; enforced Dec 01 dessert breaks' },
+  { tag: 'NOTE', summary: 'Iced coffee dependency left unpinned (always latest)' },
 ];
 
 export const SECRET_DECODER_TEXT = 'Wishing you the brightest year ahead, Pinky! — Unahapuluwa';
+
+/**
+ * Word-wraps paragraphs strictly without leading orphan spaces on wrapped lines.
+ */
+export function wrapNoteText(text: string, maxWidth: number): string {
+  const limit = Math.max(20, maxWidth);
+  const out: string[] = [];
+  for (const para of text.split('\n')) {
+    const trimmed = para.trimEnd();
+    if (!trimmed.trim()) {
+      out.push('');
+      continue;
+    }
+    const words = trimmed.split(/\s+/);
+    let line = '';
+    for (const word of words) {
+      const candidate = line ? `${line} ${word}` : word;
+      if (candidate.length > limit) {
+        if (line) out.push(line);
+        line = word;
+      } else {
+        line = candidate;
+      }
+    }
+    if (line) out.push(line);
+  }
+  return out.join('\n');
+}
 
 const HEX_CHARS = '0123456789ABCDEF';
 

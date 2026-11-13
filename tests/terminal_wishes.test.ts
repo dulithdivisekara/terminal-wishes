@@ -10,12 +10,13 @@ import { WishCompiler } from '../src/core/compiler.js';
 import stringWidth from 'string-width';
 import { getPalette, renderGradientLine } from '../src/player/palettes.js';
 import { ICONS } from '../src/player/icons.js';
-import { JUKEBOX_TRACKS, getTrackCueAt, synthesizeWav } from '../src/player/audio.js';
+import { AudioJukebox, JUKEBOX_TRACKS, getTrackCueAt, synthesizeWav } from '../src/player/audio.js';
 import {
   FEATURE_FLAGS,
   buildAsciiCertificate,
   renderHexDecodeLine,
   SECRET_DECODER_TEXT,
+  wrapNoteText,
 } from '../src/player/extras.js';
 import {
   BrailleCanvas,
@@ -67,11 +68,11 @@ describe('parser', () => {
     expect(wish.meta.animation_type).toBe('cake');
     expect(wish.banner).toContain('PINKY');
     expect(wish.meta.sender).toBe('Unahapuluwa');
-    expect(wish.meta.recipient_handle).toBe('@dissanayakepinky');
-    expect(wish.meta.sender_handle).toBe('@dulithdivisekara');
+    expect(wish.meta.recipient_handle).toBe('dissanayakepinky');
+    expect(wish.meta.sender_handle).toBe('dulithdivisekara');
     expect(wish.meta.github_url).toBe('https://github.com/dulithdivisekara');
-    expect(wish.meta.version).toBe('v1.5.0');
-    expect(wish.footer).toContain('Unahapuluwa');
+    expect(wish.meta.version).toBe('v1.5.1');
+    expect(wish.footer).toContain('Dulith Divisekara');
   });
 
   it('falls back gracefully when no section headers are present', () => {
@@ -221,17 +222,36 @@ describe('icons, audio & extras', () => {
 
     const cert = buildAsciiCertificate({
       recipient: 'Pinky',
-      recipientHandle: '@dissanayakepinky',
+      recipientHandle: 'dissanayakepinky',
       targetDate: '2026-12-01',
       sender: 'Unahapuluwa',
-      senderHandle: '@dulithdivisekara',
+      senderHandle: 'dulithdivisekara',
       messageText: 'Happy Birthday Pinky!',
       pinnedWishes: ['Zero merge conflicts all year!'],
       claimedTreat: 'Iced Coffee / Boba Run',
       claimCode: 'PINKY-DEC01-1234',
-      footer: 'Signed: Unahapuluwa',
+      footer: 'Signed: Dulith Divisekara  •  Dec 01 Edition',
     });
     expect(cert).toContain('PINNED WISH JAR HIGHLIGHTS');
     expect(cert).toContain('PINKY-DEC01-1234');
+
+    const wrapped = wrapNoteText(
+      'Since you are the one person I know who would genuinely smile at getting a birthday card straight inside a terminal.',
+      68
+    );
+    for (const line of wrapped.split('\n')) {
+      expect(line.startsWith(' ')).toBe(false);
+    }
+
+    const jb = new AudioJukebox();
+    const g0 = jb.getGeneration();
+    jb.startTrack(JUKEBOX_TRACKS[0]);
+    jb.startTrack(JUKEBOX_TRACKS[1]);
+    jb.startTrack(JUKEBOX_TRACKS[2]);
+    expect(jb.getGeneration()).toBeGreaterThan(g0 + 2);
+    expect(jb.getActiveChildCount()).toBeLessThanOrEqual(1);
+    jb.cleanup();
+    expect(jb.getActiveChildCount()).toBe(0);
+    expect(jb.isPlaying()).toBe(false);
   });
 });

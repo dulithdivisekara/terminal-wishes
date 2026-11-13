@@ -6,8 +6,8 @@
 export const ICONS = {
   sparkle: '✦',
   star: '★',
-  profile: '◎',   // Instagram handle / creator profile
-  occasion: '◆',  // Recipient / Dec 01 occasion marker
+  profile: '◇',   // Crisp hollow diamond (avoids looking like a duplicate @)
+  occasion: '★',  // Recipient / To section badge
   calendar: '◷',  // Target date / live countdown
   palette: '◈',   // Active theme swatch
   music: '♫',     // Polyphonic Audio Jukebox

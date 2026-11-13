@@ -1,6 +1,6 @@
 ---
 recipient: "Pinky"
-recipient_handle: "@dissanayakepinky"
+recipient_handle: "dissanayakepinky"
 recipient_url: "https://www.instagram.com/dissanayakepinky?utm_source=ig_web_button_share_sheet&cplk=ZDNlZDc0MzIxNw=="
 occasion: "birthday"
 target_date: "2026-12-01"
@@ -12,10 +12,10 @@ sound_bell: true
 interactive_blowout: true
 encrypted: false
 sender: "Unahapuluwa"
-sender_handle: "@dulithdivisekara"
+sender_handle: "dulithdivisekara"
 sender_url: "https://www.instagram.com/dulithdivisekara/"
 github_url: "https://github.com/dulithdivisekara"
-version: "v1.5.0"
+version: "v1.5.1"
 ---
 
 # BANNER
@@ -38,4 +38,4 @@ Thank you for always being so real, kind, and fun to talk to. Go grab some real 
 Happy Birthday again — from your very own Unahapuluwa.
 
 # FOOTER
-Signed: Unahapuluwa  •  Dec 01 Edition
+Signed: Dulith Divisekara  •  Dec 01 Edition
