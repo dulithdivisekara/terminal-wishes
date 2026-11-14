@@ -3,29 +3,29 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
-  <title>For {{RECIPIENT}} • &gt;_</title>
-  <meta name="description" content="Open this interactive terminal dispatch for {{RECIPIENT}} directly on macOS, Linux, or Windows." />
+  <title>terminal-wishes • &gt;_</title>
+  <meta name="description" content="terminal-wishes — Interactive cross-platform terminal wish portal for macOS, Linux, and Windows." />
   <meta name="theme-color" content="#f2f4f8" media="(prefers-color-scheme: light)" />
   <meta name="theme-color" content="#0a0b10" media="(prefers-color-scheme: dark)" />
-  <link id="favicon" rel="icon" type="image/png" href="/favicon.png" />
+  <link id="favicon" rel="icon" type="image/png" href="/favicon.png?v={{VERSION}}" />
   <link rel="shortcut icon" href="/favicon.ico" />
   <link rel="apple-touch-icon" sizes="180x180" href="/apple-touch-icon.png" />
 
-  <!-- Open Graph & Social Share Preview (Spoiler-Free) -->
+  <!-- Open Graph & Social Share Preview -->
   <meta property="og:type" content="website" />
   <meta property="og:site_name" content="terminal-wishes" />
-  <meta property="og:title" content="For {{RECIPIENT}} • &gt;_" />
-  <meta property="og:description" content="Copy the one-line command for your device, paste it into Terminal, and press Return." />
-  <meta property="og:url" content="https://pinky.dulith.me/" />
-  <meta property="og:image" content="https://pinky.dulith.me/og.png" />
+  <meta property="og:title" content="terminal-wishes • &gt;_" />
+  <meta property="og:description" content="Copy the one-line terminal command for macOS, Linux, or Windows and run it in your terminal." />
+  <meta property="og:url" content="https://terminal-wishes.dulith.me/" />
+  <meta property="og:image" content="https://terminal-wishes.dulith.me/og.png?v={{VERSION}}" />
   <meta property="og:image:width" content="1200" />
   <meta property="og:image:height" content="630" />
-  <meta property="og:image:alt" content="For {{RECIPIENT}} — Terminal Launchpad" />
+  <meta property="og:image:alt" content="terminal-wishes — Cross-Platform Terminal Wish Portal" />
 
   <meta name="twitter:card" content="summary_large_image" />
-  <meta name="twitter:title" content="For {{RECIPIENT}} • &gt;_" />
-  <meta name="twitter:description" content="Copy the one-line command for your device and run it directly in Terminal." />
-  <meta name="twitter:image" content="https://pinky.dulith.me/og.png" />
+  <meta name="twitter:title" content="terminal-wishes • &gt;_" />
+  <meta name="twitter:description" content="Copy the one-line terminal command for macOS, Linux, or Windows and run it in your terminal." />
+  <meta name="twitter:image" content="https://terminal-wishes.dulith.me/og.png?v={{VERSION}}" />
 
   <script>
     // Dynamic loading favicon: animates a sleek glass ring while initializing, then settles on /favicon.png
@@ -51,7 +51,7 @@
         ctx.fill();
 
         const grad = ctx.createLinearGradient(10, 10, 54, 54);
-        grad.addColorStop(0, "#ff8fab");
+        grad.addColorStop(0, "#e2e8f0");
         grad.addColorStop(1, "#7dd3fc");
         ctx.strokeStyle = "rgba(255,255,255,0.14)";
         ctx.lineWidth = 5;
@@ -100,51 +100,55 @@
       --accent-fg: #ffffff;
       --ok-tint: #177a2b;
 
-      --content-surface: rgba(255, 255, 255, 0.84);
-      --content-elevated: rgba(242, 242, 247, 0.92);
-      --content-well: #f2f3f7;
+      --content-surface: linear-gradient(155deg, rgba(255, 255, 255, 0.58) 0%, rgba(255, 255, 255, 0.34) 100%);
+      --content-elevated: rgba(255, 255, 255, 0.52);
+      --content-well: rgba(242, 245, 252, 0.56);
       --separator: rgba(60, 60, 67, 0.14);
 
-      --glass-bg: rgba(255, 255, 255, 0.56);
+      --glass-bg: rgba(255, 255, 255, 0.52);
       --glass-bg-strong: rgba(255, 255, 255, 0.72);
       --glass-thumb: rgba(255, 255, 255, 0.36);
       --glass-border: rgba(255, 255, 255, 0.78);
-      --glass-rim-top: rgba(255, 255, 255, 0.95);
-      --glass-rim-bottom: rgba(255, 255, 255, 0.35);
-      --glass-shadow: 0 18px 46px rgba(17, 24, 39, 0.10), 0 2px 10px rgba(17, 24, 39, 0.05);
+      --glass-rim-top: rgba(255, 255, 255, 0.96);
+      --glass-rim-bottom: rgba(255, 255, 255, 0.38);
+      --glass-chroma-left: rgba(255, 143, 171, 0.22);
+      --glass-chroma-right: rgba(90, 200, 250, 0.24);
+      --glass-shadow: 0 20px 52px rgba(17, 24, 39, 0.10), 0 2px 10px rgba(17, 24, 39, 0.05);
       --thumb-shadow: 0 3px 14px rgba(0, 0, 0, 0.10), inset 0 1px 0.5px rgba(255, 255, 255, 0.85), inset 0 -1px 0.5px rgba(0, 0, 0, 0.06);
-      --sheet-shadow: 0 24px 64px rgba(15, 23, 42, 0.10), 0 1px 3px rgba(15, 23, 42, 0.04);
+      --sheet-shadow: 0 24px 64px rgba(15, 23, 42, 0.11), 0 1px 4px rgba(15, 23, 42, 0.05);
     }
 
     @media (prefers-color-scheme: dark) {
       :root {
-        --bg-base: #0a0b10;
-        --mesh-1: rgba(255, 92, 138, 0.28);
-        --mesh-2: rgba(56, 189, 248, 0.24);
-        --mesh-3: rgba(167, 139, 250, 0.26);
+        --bg-base: #090a10;
+        --mesh-1: rgba(255, 92, 138, 0.34);
+        --mesh-2: rgba(56, 189, 248, 0.30);
+        --mesh-3: rgba(167, 139, 250, 0.30);
 
         --label: #f5f5f7;
-        --label-secondary: #c7c7cc;
-        --label-tertiary: #98989d;
+        --label-secondary: #d1d1d6;
+        --label-tertiary: #9898a2;
         --accent: #0a74e6;
         --accent-hover: #2585f0;
         --accent-fg: #ffffff;
         --ok-tint: #1c8234;
 
-        --content-surface: rgba(28, 28, 34, 0.84);
-        --content-elevated: rgba(44, 44, 52, 0.90);
-        --content-well: #141419;
-        --separator: rgba(255, 255, 255, 0.12);
+        --content-surface: linear-gradient(155deg, rgba(44, 46, 62, 0.52) 0%, rgba(22, 24, 34, 0.40) 100%);
+        --content-elevated: rgba(56, 58, 76, 0.50);
+        --content-well: rgba(12, 14, 22, 0.58);
+        --separator: rgba(255, 255, 255, 0.15);
 
-        --glass-bg: rgba(36, 36, 44, 0.56);
-        --glass-bg-strong: rgba(44, 44, 54, 0.70);
+        --glass-bg: rgba(38, 40, 54, 0.50);
+        --glass-bg-strong: rgba(44, 46, 60, 0.72);
         --glass-thumb: rgba(255, 255, 255, 0.16);
-        --glass-border: rgba(255, 255, 255, 0.20);
-        --glass-rim-top: rgba(255, 255, 255, 0.42);
-        --glass-rim-bottom: rgba(255, 255, 255, 0.10);
-        --glass-shadow: 0 22px 54px rgba(0, 0, 0, 0.45), 0 4px 12px rgba(0, 0, 0, 0.25);
+        --glass-border: rgba(255, 255, 255, 0.22);
+        --glass-rim-top: rgba(255, 255, 255, 0.44);
+        --glass-rim-bottom: rgba(255, 255, 255, 0.12);
+        --glass-chroma-left: rgba(255, 112, 150, 0.18);
+        --glass-chroma-right: rgba(56, 189, 248, 0.20);
+        --glass-shadow: 0 22px 54px rgba(0, 0, 0, 0.46), 0 4px 12px rgba(0, 0, 0, 0.25);
         --thumb-shadow: 0 3px 14px rgba(0, 0, 0, 0.35), inset 0 1px 0 rgba(255, 255, 255, 0.26);
-        --sheet-shadow: 0 28px 72px rgba(0, 0, 0, 0.52), 0 1px 2px rgba(0, 0, 0, 0.30);
+        --sheet-shadow: 0 28px 72px rgba(0, 0, 0, 0.54), 0 1px 3px rgba(0, 0, 0, 0.32);
       }
     }
 
@@ -282,13 +286,13 @@
       .top-bar { padding: 8px 12px; gap: 6px; }
       .brand { font-size: 13px; gap: 6px; }
       .brand-icon { width: 22px; height: 22px; font-size: 10px; border-radius: 6px; }
-      .sender-pill { font-size: 11px; }
+      .platform-pill { font-size: 11px; }
     }
     .brand-icon {
       width: 28px;
       height: 28px;
       border-radius: 9px;
-      background: linear-gradient(145deg, #232329, #111116);
+      background: linear-gradient(155deg, #23242b, #0e0f14);
       color: #ffffff;
       display: inline-flex;
       align-items: center;
@@ -305,8 +309,8 @@
       object-fit: cover;
       display: block;
     }
-    .sender-pill {
-      font-size: 13px;
+    .platform-pill {
+      font-size: 12.5px;
       font-weight: 500;
       color: var(--label-secondary);
       white-space: nowrap;
@@ -344,7 +348,8 @@
       display: flex;
       flex-direction: column;
       align-items: center;
-      gap: 6px;
+      gap: 16px;
+      padding: 6px 0 2px;
     }
     .segmented {
       position: relative;
@@ -452,15 +457,46 @@
       outline-offset: 2px;
     }
 
-    /* Content Layer: Standard Apple Grouped Sheet (non-glass content container) */
-    .sheet {
+    /* Text-Block Liquid Glass Surfaces (ybouane/liquidglass inspired bevel & Fresnel rim) */
+    .glass-card {
       position: relative;
-      border-radius: 26px;
       background: var(--content-surface);
-      -webkit-backdrop-filter: blur(20px);
-      backdrop-filter: blur(20px);
-      border: 1px solid var(--separator);
-      box-shadow: var(--sheet-shadow);
+      -webkit-backdrop-filter: blur(28px) saturate(1.9) contrast(1.03);
+      backdrop-filter: blur(28px) saturate(1.9) contrast(1.03);
+      border: 1px solid var(--glass-border);
+      box-shadow:
+        inset 0 1.5px 0.8px var(--glass-rim-top),
+        inset 0 -1px 0.8px var(--glass-rim-bottom),
+        inset 1.5px 0 6px var(--glass-chroma-left),
+        inset -1.5px 0 6px var(--glass-chroma-right),
+        var(--sheet-shadow);
+      overflow: hidden;
+    }
+    .glass-card > * {
+      position: relative;
+      z-index: 2;
+    }
+    .glass-card::after {
+      content: "";
+      position: absolute;
+      inset: 0;
+      border-radius: inherit;
+      pointer-events: none;
+      z-index: 1;
+      background: radial-gradient(
+        340px circle at var(--mx, 50%) var(--my, 0%),
+        rgba(255, 255, 255, 0.20),
+        transparent 68%
+      );
+      opacity: 0;
+      transition: opacity 220ms ease;
+    }
+    .glass-card:hover::after {
+      opacity: 1;
+    }
+
+    .sheet {
+      border-radius: 26px;
       padding: 20px;
       display: flex;
       flex-direction: column;
@@ -485,15 +521,19 @@
       color: var(--label-tertiary);
     }
 
-    /* Code Command Well (opaque standard material for max legibility) */
+    /* Recessed Frosted Command Well (no nested backdrop-filter to avoid CSS Backdrop Root conflicts) */
     .cmd-well {
       background: var(--content-well);
-      border: 1px solid var(--separator);
+      border: 1px solid var(--glass-border);
+      box-shadow:
+        inset 0 1px 0 var(--glass-rim-top),
+        inset 0 -1px 0 var(--glass-rim-bottom),
+        inset 0 4px 14px rgba(0, 0, 0, 0.06);
       border-radius: 18px;
-      padding: 14px;
+      padding: 15px;
       display: flex;
       flex-direction: column;
-      gap: 12px;
+      gap: 13px;
     }
     .cmd-code {
       font-family: var(--font-mono);
@@ -579,14 +619,9 @@
       color: var(--label);
     }
 
-    /* Progressive Disclosure: iOS Grouped Accordion */
+    /* Progressive Disclosure: Liquid Glass Grouped Accordion */
     .grouped-list {
       border-radius: 22px;
-      background: var(--content-surface);
-      -webkit-backdrop-filter: blur(20px);
-      backdrop-filter: blur(20px);
-      border: 1px solid var(--separator);
-      overflow: hidden;
     }
     details + details {
       border-top: 1px solid var(--separator);
@@ -663,8 +698,19 @@
       min-height: 36px;
       display: inline-flex;
       align-items: center;
+      gap: 7px;
     }
     .footer-links a:hover { color: var(--accent); text-decoration: underline; }
+    .version-pill {
+      color: var(--label-tertiary);
+      font-family: var(--font-mono);
+      font-size: 12.5px;
+      font-weight: 500;
+      min-height: 36px;
+      display: inline-flex;
+      align-items: center;
+      user-select: none;
+    }
 
     /* Floating Liquid Glass Copied Toast */
     .toast {
@@ -694,13 +740,13 @@
 
     /* Accessibility: Reduce Transparency, Increase Contrast, Reduce Motion */
     @media (prefers-reduced-transparency: reduce), (prefers-contrast: more) {
-      .liquid-glass, .sheet, .grouped-list {
+      .liquid-glass, .glass-card, .cmd-well, .sheet, .grouped-list {
         -webkit-backdrop-filter: none !important;
         backdrop-filter: none !important;
         background: var(--bg-base);
         border: 1.5px solid var(--label-tertiary);
       }
-      .liquid-glass.refract-rim::before { display: none; }
+      .liquid-glass.refract-rim::before, .glass-card::after { display: none; }
       .seg-thumb { border: 1px solid var(--label-tertiary); }
     }
     @media (prefers-reduced-motion: reduce) {
@@ -719,7 +765,7 @@
         <feDisplacementMap in="soft" in2="bar_disp" scale="8" xChannelSelector="R" yChannelSelector="G" />
       </filter>
 
-      <filter id="tw-thumb-lens" x="-16%" y="-24%" width="132%" height="148%" color-interpolation-filters="sRGB">
+      <filter id="tw-thumb-lens" x="-28%" y="-56%" width="156%" height="212%" color-interpolation-filters="sRGB">
         <feGaussianBlur in="SourceGraphic" stdDeviation="0.35" result="blurred_source" />
         <feImage id="twDispImg" x="0" y="0" width="121" height="44" preserveAspectRatio="none" result="displacement_map" />
         <feDisplacementMap id="twDispMap" in="blurred_source" in2="displacement_map" scale="11" xChannelSelector="R" yChannelSelector="G" result="displaced" />
@@ -751,11 +797,11 @@
         </span>
         <span>terminal-wishes</span>
       </div>
-      <span class="sender-pill">For {{RECIPIENT}} • From {{SENDER}}</span>
+      <span class="platform-pill">macOS • Linux • Windows</span>
     </header>
 
     <section class="hero">
-      <span class="eyebrow">Terminal Launchpad</span>
+      <span class="eyebrow">Terminal Portal</span>
       <h1>Open This in Your Terminal</h1>
       <p>Copy the one-line command for your device, paste it into Terminal, and press Return.</p>
     </section>
@@ -771,11 +817,11 @@
       <span class="drag-hint" aria-hidden="true">Drag glass lens or tap to switch</span>
     </div>
 
-    <!-- Primary Launch Sheet -->
-    <section class="sheet" aria-live="polite">
+    <!-- Primary Launch Sheet (Liquid Glass) -->
+    <section class="sheet glass-card" aria-live="polite">
       <div class="step-head">
         <h2 class="step-title" id="stepTitle">Run on macOS Terminal</h2>
-        <span class="os-hint-badge" id="prereqBadge">Built-in • Zero installs needed</span>
+        <span class="os-hint-badge" id="prereqBadge">Built-in • Auto-checks dependencies</span>
       </div>
 
       <div class="cmd-well">
@@ -788,17 +834,14 @@
             </svg>
             <span id="copyBtnLabel">Copy Command</span>
           </button>
-          <button class="quiet-btn" id="toggleModeBtn" type="button" aria-pressed="false">
-            Auto-Setup Mode
-          </button>
         </div>
       </div>
 
       <p class="os-guide" id="osGuide"></p>
     </section>
 
-    <!-- Progressive Disclosure Help (Zero Clutter at Rest) -->
-    <section class="grouped-list" aria-label="Quick help">
+    <!-- Progressive Disclosure Help (Liquid Glass) -->
+    <section class="grouped-list glass-card" aria-label="Quick help">
       <details>
         <summary>
           <span>Seeing code instead of running?</span>
@@ -819,12 +862,7 @@
           </svg>
         </summary>
         <div class="faq-body">
-          <strong>macOS &amp; Windows:</strong> No packages required.<br />
-          <strong>Node.js 18+</strong> (optional) unlocks the interactive multi-tab experience and music box. The script automatically checks for Node on your PC, or you can run the one-step setup command below to install it cleanly in your home folder:
-          <div class="alt-cmd-row">
-            <code id="setupCmdSample">curl -sL https://pinky.dulith.me/setup | bash</code>
-            <button class="quiet-btn" id="copySetupBtn" type="button">Copy</button>
-          </div>
+          <strong>macOS, Linux &amp; Windows:</strong> No manual installs required. By default, the launcher inspects your environment and, if Node.js 18+ isn't found, offers to install a self-contained runtime in your user folder without admin privileges (or seamlessly falls back to the native terminal renderer).
         </div>
       </details>
 
@@ -846,9 +884,13 @@
     </section>
 
     <footer class="footer-links">
-      <a href="{{RECIPIENT_URL}}" target="_blank" rel="noreferrer">◇ {{RECIPIENT_HANDLE}}</a>
-      <a href="{{SENDER_URL}}" target="_blank" rel="noreferrer">◇ {{SENDER_HANDLE}}</a>
-      <a href="{{GITHUB_URL}}" target="_blank" rel="noreferrer">⌘ {{VERSION}}</a>
+      <a href="https://github.com/dulithdivisekara/terminal-wishes" target="_blank" rel="noreferrer">
+        <svg width="15" height="15" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+          <path fill-rule="evenodd" clip-rule="evenodd" d="M12 2C6.477 2 2 6.484 2 12.017c0 4.425 2.865 8.18 6.839 9.504.5.092.682-.217.682-.483 0-.237-.008-.868-.013-1.703-2.782.605-3.369-1.343-3.369-1.343-.454-1.158-1.11-1.466-1.11-1.466-.908-.62.069-.608.069-.608 1.003.07 1.53 1.032 1.53 1.032.892 1.53 2.341 1.088 2.91.832.092-.647.35-1.088.636-1.338-2.22-.253-4.555-1.113-4.555-4.951 0-1.093.39-1.988 1.029-2.688-.103-.253-.446-1.272.098-2.65 0 0 .84-.27 2.75 1.026A9.564 9.564 0 0112 6.844c.85.004 1.705.115 2.504.337 1.909-1.296 2.747-1.027 2.747-1.027.546 1.379.202 2.398.1 2.651.64.7 1.028 1.595 1.028 2.688 0 3.848-2.339 4.695-4.566 4.943.359.309.678.92.678 1.855 0 1.338-.012 2.419-.012 2.747 0 .268.18.58.688.482A10.019 10.019 0 0022 12.017C22 6.484 17.522 2 12 2z" />
+        </svg>
+        <span>dulithdivisekara/terminal-wishes</span>
+      </a>
+      <span class="version-pill">⌘ {{VERSION}}</span>
     </footer>
   </main>
 
@@ -861,39 +903,33 @@
   </div>
 
   <script>
-    const originUrl = (window.location.origin && window.location.origin.startsWith("http"))
-      ? window.location.origin
-      : "https://pinky.dulith.me";
+    const wishOrigin = "https://pinky.dulith.me";
 
     const OS_CONFIG = {
       mac: {
         idx: 0,
         title: "Run on macOS Terminal",
-        badge: "Built-in • Zero installs needed",
-        cmd: `curl -sL ${originUrl} | bash`,
-        setupCmd: `curl -sL ${originUrl}/setup | bash`,
+        badge: "Built-in • Auto-checks dependencies",
+        cmd: `curl -sL ${wishOrigin} | bash`,
         guide: 'Press <kbd>⌘</kbd> + <kbd>Space</kbd>, type <kbd>Terminal</kbd>, paste the command, and press <kbd>Return</kbd>.'
       },
       linux: {
         idx: 1,
         title: "Run on Linux Terminal",
-        badge: "Requires curl or wget",
-        cmd: `curl -sL ${originUrl} | bash`,
-        setupCmd: `curl -sL ${originUrl}/setup | bash`,
+        badge: "curl or wget • Auto-checks dependencies",
+        cmd: `curl -sL ${wishOrigin} | bash`,
         guide: 'Open Terminal (<kbd>Ctrl</kbd> + <kbd>Alt</kbd> + <kbd>T</kbd>), paste the command, and press <kbd>Enter</kbd>.'
       },
       win: {
         idx: 2,
         title: "Run on Windows PowerShell",
-        badge: "Built-in • Windows 10 & 11",
-        cmd: `irm ${originUrl} | iex`,
-        setupCmd: `irm ${originUrl}/setup | iex`,
+        badge: "Windows 10 & 11 • Auto-checks dependencies",
+        cmd: `irm ${wishOrigin} | iex`,
         guide: 'Press <kbd>Win</kbd> + <kbd>X</kbd>, choose <kbd>Terminal</kbd> or <kbd>PowerShell</kbd>, paste, and press <kbd>Enter</kbd>.'
       }
     };
 
     let activeOs = "mac";
-    let setupMode = false;
 
     // Auto-detect OS cleanly
     const ua = navigator.userAgent || "";
@@ -909,15 +945,13 @@
     const prereqBadge = document.getElementById("prereqBadge");
     const primaryCmd = document.getElementById("primaryCmd");
     const osGuide = document.getElementById("osGuide");
-    const toggleModeBtn = document.getElementById("toggleModeBtn");
     const copyPrimaryBtn = document.getElementById("copyPrimaryBtn");
     const copyBtnLabel = document.getElementById("copyBtnLabel");
-    const setupCmdSample = document.getElementById("setupCmdSample");
     const wgetCmdSample = document.getElementById("wgetCmdSample");
     const toast = document.getElementById("toast");
     const toastText = document.getElementById("toastText");
 
-    wgetCmdSample.textContent = `wget -qO- ${originUrl} | bash`;
+    wgetCmdSample.textContent = `wget -qO- ${wishOrigin} | bash`;
 
     // ---- kube.io Optical Snell's Law Liquid Glass Generator ----
     function buildOpticalMaps(width, height, radius, bezelWidth, glassThickness, refractiveIndex) {
@@ -1028,11 +1062,13 @@
     }
 
     function syncGlassOpticalFilters() {
-      const barRect = segmentedBar.getBoundingClientRect();
-      const thumbRect = segThumb.getBoundingClientRect();
-      if (!thumbRect.width || !barRect.width) return;
+      const barW = segmentedBar.offsetWidth;
+      const barH = segmentedBar.offsetHeight;
+      const thumbW = segThumb.offsetWidth;
+      const thumbH = segThumb.offsetHeight;
+      if (!thumbW || !barW) return;
 
-      const thumbMaps = buildOpticalMaps(thumbRect.width, thumbRect.height, thumbRect.height / 2, 15, 42, 1.5);
+      const thumbMaps = buildOpticalMaps(thumbW, thumbH, thumbH / 2, 16, 46, 1.52);
       const dispImg = document.getElementById("twDispImg");
       const specImg = document.getElementById("twSpecImg");
       const dispMap = document.getElementById("twDispMap");
@@ -1044,16 +1080,16 @@
         specImg.setAttribute("width", String(thumbMaps.w));
         specImg.setAttribute("height", String(thumbMaps.h));
         specImg.setAttribute("href", thumbMaps.specUrl);
-        dispMap.setAttribute("scale", String(Math.round(thumbMaps.maxDisp * 0.48)));
       }
 
-      const barMaps = buildOpticalMaps(barRect.width, barRect.height, barRect.height / 2, 14, 28, 1.45);
+      const barMaps = buildOpticalMaps(barW, barH, barH / 2, 14, 28, 1.45);
       const barDispImg = document.getElementById("twBarDispImg");
       if (barDispImg) {
         barDispImg.setAttribute("width", String(barMaps.w));
         barDispImg.setAttribute("height", String(barMaps.h));
         barDispImg.setAttribute("href", barMaps.dispUrl);
       }
+      updateOpticsForState(pointerActive ? 1 : 0, 0);
     }
 
     if ("ResizeObserver" in window) {
@@ -1065,9 +1101,12 @@
     let springIdx = OS_CONFIG[activeOs].idx;
     let targetIdx = springIdx;
     let springVel = 0;
-    let lensScale = 1;
-    let targetScale = 1;
-    let scaleVel = 0;
+    let lensScaleX = 1;
+    let lensScaleY = 1;
+    let targetScaleX = 1;
+    let targetScaleY = 1;
+    let scaleVelX = 0;
+    let scaleVelY = 0;
     let rafId = null;
 
     let pointerActive = false;
@@ -1081,10 +1120,10 @@
     const specAlphaEl = document.getElementById("twSpecAlpha");
 
     function updateOpticsForState(activeFactor, stretchX) {
-      if (dispMapEl) dispMapEl.setAttribute("scale", (10 + activeFactor * 16).toFixed(1));
-      if (specAlphaEl) specAlphaEl.setAttribute("slope", (0.44 + activeFactor * 0.34).toFixed(2));
-      const sx = (lensScale + stretchX).toFixed(4);
-      const sy = (lensScale + activeFactor * 0.04).toFixed(4);
+      if (dispMapEl) dispMapEl.setAttribute("scale", (10 + activeFactor * 20).toFixed(1));
+      if (specAlphaEl) specAlphaEl.setAttribute("slope", (0.44 + activeFactor * 0.42).toFixed(2));
+      const sx = (lensScaleX + stretchX).toFixed(4);
+      const sy = lensScaleY.toFixed(4);
       segThumb.style.transform = `translate3d(${(springIdx * 100).toFixed(4)}%, 0, 0) scale(${sx}, ${sy})`;
     }
 
@@ -1092,9 +1131,11 @@
       rafId = null;
       if (prefersReducedMotion) {
         springIdx = targetIdx;
-        lensScale = targetScale;
+        lensScaleX = targetScaleX;
+        lensScaleY = targetScaleY;
         springVel = 0;
-        scaleVel = 0;
+        scaleVelX = 0;
+        scaleVelY = 0;
         updateOpticsForState(pointerActive ? 1 : 0, 0);
         return;
       }
@@ -1105,25 +1146,30 @@
       springVel = (springVel + (targetIdx - springIdx) * kPos) * dampPos;
       springIdx += springVel;
 
-      const kScale = 0.28;
-      const dampScale = 0.62;
-      scaleVel = (scaleVel + (targetScale - lensScale) * kScale) * dampScale;
-      lensScale += scaleVel;
+      const kScale = 0.26;
+      const dampScale = 0.58;
+      scaleVelX = (scaleVelX + (targetScaleX - lensScaleX) * kScale) * dampScale;
+      lensScaleX += scaleVelX;
+      scaleVelY = (scaleVelY + (targetScaleY - lensScaleY) * kScale) * dampScale;
+      lensScaleY += scaleVelY;
 
-      const dragLift = Math.max(0, Math.min(1, (lensScale - 1) / 0.14));
-      const velocityStretch = Math.min(0.08, Math.abs(springVel) * 0.14);
+      const dragLift = Math.max(0, Math.min(1, (lensScaleY - 1) / 0.46));
+      const velocityStretch = Math.min(0.10, Math.abs(springVel) * 0.16);
       updateOpticsForState(dragLift, velocityStretch);
 
       const settled =
         Math.abs(targetIdx - springIdx) < 0.001 &&
         Math.abs(springVel) < 0.001 &&
-        Math.abs(targetScale - lensScale) < 0.001 &&
-        Math.abs(scaleVel) < 0.001;
+        Math.abs(targetScaleX - lensScaleX) < 0.001 &&
+        Math.abs(scaleVelX) < 0.001 &&
+        Math.abs(targetScaleY - lensScaleY) < 0.001 &&
+        Math.abs(scaleVelY) < 0.001;
       if (!settled) {
         rafId = requestAnimationFrame(stepSpring);
       } else {
         springIdx = targetIdx;
-        lensScale = targetScale;
+        lensScaleX = targetScaleX;
+        lensScaleY = targetScaleY;
         updateOpticsForState(pointerActive ? 1 : 0, 0);
       }
     }
@@ -1137,13 +1183,10 @@
       for (const btn of tabBtns) {
         btn.setAttribute("aria-selected", String(btn.dataset.os === activeOs));
       }
-      stepTitle.textContent = setupMode ? `${cfg.title} (Auto-Setup)` : cfg.title;
-      prereqBadge.textContent = setupMode ? "Finds or installs Node.js 22 automatically" : cfg.badge;
-      primaryCmd.textContent = setupMode ? cfg.setupCmd : cfg.cmd;
-      setupCmdSample.textContent = cfg.setupCmd;
+      stepTitle.textContent = cfg.title;
+      prereqBadge.textContent = cfg.badge;
+      primaryCmd.textContent = cfg.cmd;
       osGuide.innerHTML = cfg.guide;
-      toggleModeBtn.textContent = setupMode ? "Standard Command" : "Auto-Setup Mode";
-      toggleModeBtn.setAttribute("aria-pressed", String(setupMode));
     }
 
     function renderOs(animate = true) {
@@ -1159,10 +1202,12 @@
     function setDraggingVisual(dragging) {
       if (dragging) {
         segmentedBar.classList.add("is-dragging");
-        targetScale = 1.13;
+        targetScaleX = 1.15;
+        targetScaleY = 1.46;
       } else {
         segmentedBar.classList.remove("is-dragging");
-        targetScale = 1;
+        targetScaleX = 1;
+        targetScaleY = 1;
       }
       kickoffSpring();
     }
@@ -1331,17 +1376,11 @@
       }
     }
 
-    toggleModeBtn.addEventListener("click", () => {
-      setupMode = !setupMode;
-      renderOs(false);
-    });
-
     copyPrimaryBtn.addEventListener("click", () => copyText(primaryCmd.textContent, copyPrimaryBtn));
-    document.getElementById("copySetupBtn").addEventListener("click", () => copyText(setupCmdSample.textContent));
     document.getElementById("copyWgetBtn").addEventListener("click", () => copyText(wgetCmdSample.textContent));
 
-    // Dynamic specular highlight tracking across floating Liquid Glass controls
-    for (const el of document.querySelectorAll(".liquid-glass")) {
+    // Dynamic specular highlight tracking across floating Liquid Glass controls & cards
+    for (const el of document.querySelectorAll(".liquid-glass, .glass-card")) {
       el.addEventListener("pointermove", (e) => {
         const r = el.getBoundingClientRect();
         el.style.setProperty("--mx", `${((e.clientX - r.left) / r.width) * 100}%`);

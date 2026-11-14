@@ -63,53 +63,74 @@ function Find-Node18 {
 
 function Install-NodeLocal {
     try {
-        if (Get-Command winget -ErrorAction SilentlyContinue) {
-            Write-Host "  Installing Node.js LTS via winget..." -ForegroundColor Cyan
-            & winget install -e --id OpenJS.NodeJS.LTS --silent --accept-package-agreements --accept-source-agreements 2>$null | Out-Null
-            $found = Find-Node18
-            if ($found) { return $found }
-        }
+        $prevProgress = $ProgressPreference
+        $ProgressPreference = 'SilentlyContinue'
+        try {
+            [System.Net.ServicePointManager]::SecurityProtocol = [System.Net.ServicePointManager]::SecurityProtocol -bor 3072
+        } catch {}
+
         $ver = "v22.14.0"
         $arch = if ([System.Runtime.InteropServices.RuntimeInformation]::OSArchitecture -eq [System.Runtime.InteropServices.Architecture]::Arm64) { "arm64" } else { "x64" }
         $zipUrl = "https://nodejs.org/dist/${ver}/node-${ver}-win-${arch}.zip"
         $destBase = Join-Path $env:LOCALAPPDATA "Programs\tw-node"
         $tmpZip = Join-Path $env:TEMP ("tw-node-" + [System.Guid]::NewGuid().ToString("N").Substring(0, 6) + ".zip")
         $tmpExtract = Join-Path $env:TEMP ("tw-node-ex-" + [System.Guid]::NewGuid().ToString("N").Substring(0, 6))
-        Write-Host "  Downloading Node.js $ver (win-$arch) into $destBase..." -ForegroundColor Cyan
-        Invoke-WebRequest -Uri $zipUrl -OutFile $tmpZip -UseBasicParsing
-        Expand-Archive -Path $tmpZip -DestinationPath $tmpExtract -Force
-        $inner = Get-ChildItem -Path $tmpExtract -Directory | Select-Object -First 1
-        if ($inner) {
-            if (Test-Path $destBase) { Remove-Item -Path $destBase -Recurse -Force -ErrorAction SilentlyContinue }
-            New-Item -ItemType Directory -Path (Split-Path $destBase) -Force | Out-Null
-            Move-Item -Path $inner.FullName -Destination $destBase -Force
-        }
+        Write-Host "  Checking dependencies — installing Node.js $ver (win-$arch) into $destBase..." -ForegroundColor Cyan
+
+        try {
+            Invoke-WebRequest -Uri $zipUrl -OutFile $tmpZip -TimeoutSec 45 -UseBasicParsing
+            if (Get-Command Expand-Archive -ErrorAction SilentlyContinue) {
+                Expand-Archive -Path $tmpZip -DestinationPath $tmpExtract -Force
+            } else {
+                Add-Type -AssemblyName System.IO.Compression.FileSystem
+                if (Test-Path $tmpExtract) { Remove-Item -Path $tmpExtract -Recurse -Force -ErrorAction SilentlyContinue }
+                New-Item -ItemType Directory -Path $tmpExtract -Force | Out-Null
+                [System.IO.Compression.ZipFile]::ExtractToDirectory($tmpZip, $tmpExtract)
+            }
+            $inner = Get-ChildItem -Path $tmpExtract -Directory | Select-Object -First 1
+            if ($inner) {
+                if (Test-Path $destBase) { Remove-Item -Path $destBase -Recurse -Force -ErrorAction SilentlyContinue }
+                New-Item -ItemType Directory -Path (Split-Path $destBase) -Force | Out-Null
+                Move-Item -Path $inner.FullName -Destination $destBase -Force
+            }
+        } catch {}
+
         Remove-Item $tmpZip -Force -ErrorAction SilentlyContinue
         Remove-Item $tmpExtract -Recurse -Force -ErrorAction SilentlyContinue
         $exe = Join-Path $destBase "node.exe"
-        if (Test-Path $exe) { return $exe }
+        if (Test-Path $exe) {
+            try {
+                $null = (& $exe -v 2>$null)
+                if ($LASTEXITCODE -eq 0) {
+                    $ProgressPreference = $prevProgress
+                    return $exe
+                }
+            } catch {}
+        }
+
+        if (Get-Command winget -ErrorAction SilentlyContinue) {
+            Write-Host "  Fallback: installing Node.js LTS via winget..." -ForegroundColor Cyan
+            & winget install -e --id OpenJS.NodeJS.LTS --silent --accept-package-agreements --accept-source-agreements 2>$null | Out-Null
+            $found = Find-Node18
+            if ($found) {
+                $ProgressPreference = $prevProgress
+                return $found
+            }
+        }
+        $ProgressPreference = $prevProgress
     } catch {}
     return $null
 }
 
-# --- PRIMARY PATH: LAUNCH EMBEDDED INK (REACT) UI IF NODE >= 18 IS AVAILABLE ---
+# --- PRIMARY PATH: LAUNCH EMBEDDED INK (REACT) UI (AUTO-SETUP DEFAULT) ---
 $nodeBin = $null
 if ($InkPlayerGzB64 -and $PayloadJsonB64) {
     $nodeBin = Find-Node18
     if (-not $nodeBin) {
-        if ($env:TW_AUTO_SETUP -eq "1") {
-            $nodeBin = Install-NodeLocal
-        } elseif ($env:TW_SKIP_INSTALL_PROMPT -ne "1") {
-            try {
-                Write-Host ""
-                Write-Host "  Optional: Node.js 18+ unlocks the full 6-tab studio & music box." -ForegroundColor Yellow
-                Write-Host "  Press [I] to auto-install Node.js locally (no admin), or [Enter] to continue: " -ForegroundColor Cyan -NoNewline
-                $k = [Console]::ReadKey($true)
-                Write-Host ""
-                if ($k.Key -eq [ConsoleKey]::I) {
-                    $nodeBin = Install-NodeLocal
-                }
-            } catch {}
+        if (($env:TW_SKIP_INSTALL_PROMPT -ne "1") -and ($env:TW_AUTO_SETUP -ne "0")) {
+            if ([Environment]::UserInteractive -or ($env:TW_AUTO_SETUP -eq "1")) {
+                $nodeBin = Install-NodeLocal
+            }
         }
     }
 }

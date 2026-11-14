@@ -3,6 +3,7 @@ import { execFileSync } from 'node:child_process';
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
+import { pathToFileURL } from 'node:url';
 import { decryptOpenSSL, encryptOpenSSL } from '../src/core/crypto.js';
 import { parseWishContent, parseWishFile } from '../src/core/parser.js';
 import { renderBlockBanner, renderCompactBanner } from '../src/core/banners.js';
@@ -71,7 +72,7 @@ describe('parser', () => {
     expect(wish.meta.recipient_handle).toBe('dissanayakepinky');
     expect(wish.meta.sender_handle).toBe('dulithdivisekara');
     expect(wish.meta.github_url).toBe('https://github.com/dulithdivisekara');
-    expect(wish.meta.version).toBe('v1.6.2');
+    expect(wish.meta.version).toBe('v1.7.0');
     expect(wish.footer).toContain('Dulith Divisekara');
   });
 
@@ -268,7 +269,7 @@ describe('cross-pc portability & fallback templates', () => {
     expect(modern.level).toBe(3);
   });
 
-  it('compiles portable bash/powershell scripts with extended node discovery and zero terminal error bells', () => {
+  it('compiles portable bash/powershell scripts, passes bash -n, and builds clean general portal HTML', () => {
     const wish = parseWishFile('wishes/pinky_birthday.md');
     const tmpDir = fs.mkdtempSync(path.join(os.tmpdir(), 'tw-port-'));
     try {
@@ -280,33 +281,107 @@ describe('cross-pc portability & fallback templates', () => {
 
       for (const content of [sh, ps1, html]) {
         expect(content).not.toMatch(/\{\{[A-Z0-9_]+\}\}/);
-        expect(content).toContain('https://github.com/dulithdivisekara');
-        expect(content).toContain('v1.6.2');
+        expect(content).toContain('v1.7.0');
       }
+      expect(sh).toContain('https://github.com/dulithdivisekara');
+      expect(ps1).toContain('https://github.com/dulithdivisekara');
+
       expect(sh).toContain('find_node18');
       expect(sh).toContain('install_node_local');
+      expect(sh).toContain('ensure_unix_deps');
+      expect(sh).toContain('TW_SKIP_INSTALL_PROMPT');
       expect(sh).toContain('TW_AUTO_SETUP');
       expect(sh).not.toContain('printf "\\a"');
+      execFileSync('bash', ['-n', res.shPath], { stdio: 'pipe' });
+
       expect(ps1).toContain('Find-Node18');
       expect(ps1).toContain('Install-NodeLocal');
+      expect(ps1).toContain('TW_SKIP_INSTALL_PROMPT');
+      expect(ps1).toContain('-bor 3072');
       expect(ps1).not.toContain('[Console]::Write("`a")');
 
-      // Spoiler-free Liquid Glass web launchpad, OG card, favicon & drag slider checks
+      // General Liquid Glass web portal checks (zero personal leak, pinned pinky command, unlinked version)
       expect(html).not.toMatch(/happy\s+birthday/i);
       expect(html).not.toContain('Happy December');
-      expect(html).not.toContain('musicBtn');
-      expect(html).toContain('<title>For Pinky • &gt;_</title>');
-      expect(html).toContain('og:image');
-      expect(html).toContain('/og.png');
+      expect(html).not.toContain('For Pinky');
+      expect(html).not.toContain('Unahapuluwa');
+      expect(html).not.toContain('dissanayakepinky');
+      expect(html).not.toContain('Auto-Setup Mode');
+      expect(html).toContain('<title>terminal-wishes • &gt;_</title>');
+      expect(html).toContain('https://terminal-wishes.dulith.me/og.png');
+      expect(html).toContain('https://pinky.dulith.me');
+      expect(html).toContain('macOS • Linux • Windows');
+      expect(html).toContain('https://github.com/dulithdivisekara/terminal-wishes');
+      expect(html).toContain('<span class="version-pill">⌘ v1.7.0</span>');
+      expect(html).toContain('glass-card');
       expect(html).toContain('/favicon.png');
       expect(html).toContain('__stopLoadingFavicon');
       expect(html).toContain('tw-liquid-lens');
       expect(html).toContain('tw-thumb-lens');
       expect(html).toContain('setPointerCapture');
       expect(html).toContain('buildOpticalMaps');
-      expect(html).toContain('Auto-Setup Mode');
     } finally {
       fs.rmSync(tmpDir, { recursive: true, force: true });
     }
+  });
+
+  it('routes pinky CLI and terminal-wishes browser requests cleanly via Cloudflare Worker', async () => {
+    const wish = parseWishFile('wishes/pinky_birthday.md');
+    const compiler = new WishCompiler('templates', 'build', 'dist');
+    compiler.compile(wish, 'pinky_birthday');
+    execFileSync('node', ['scripts/build-worker.mjs', 'pinky_birthday'], { stdio: 'pipe' });
+
+    const workerMod = await import(pathToFileURL(path.resolve('cloudflare/worker.js')).href + `?v=${Date.now()}`);
+    const worker = workerMod.default;
+
+    // curl on pinky.dulith.me -> 200 bash script
+    const cliRes = await worker.fetch(new Request('https://pinky.dulith.me/', {
+      headers: { 'user-agent': 'curl/8.5.0', 'accept': '*/*' },
+    }));
+    expect(cliRes.status).toBe(200);
+    expect(cliRes.headers.get('content-type')).toContain('text/plain');
+    expect(await cliRes.text()).toContain('#!/usr/bin/env bash');
+
+    // PowerShell on pinky.dulith.me -> 200 PowerShell script
+    const psRes = await worker.fetch(new Request('https://pinky.dulith.me/', {
+      headers: { 'user-agent': 'Mozilla/5.0 (Windows NT; Windows NT 10.0) WindowsPowerShell/5.1.22621', 'accept': '*/*' },
+    }));
+    expect(psRes.status).toBe(200);
+    expect(await psRes.text()).toContain('Find-Node18');
+
+    // Browser on pinky.dulith.me -> 302 redirect to terminal-wishes.dulith.me with Vary + no-store
+    const redirRes = await worker.fetch(new Request('https://pinky.dulith.me/', {
+      headers: { 'user-agent': 'Mozilla/5.0', 'accept': 'text/html,application/xhtml+xml' },
+    }));
+    expect(redirRes.status).toBe(302);
+    expect(redirRes.headers.get('location')).toBe('https://terminal-wishes.dulith.me/');
+    expect(redirRes.headers.get('cache-control')).toBe('no-store');
+    expect(redirRes.headers.get('vary')).toBe('Accept, User-Agent');
+
+    // Preview bot on pinky.dulith.me -> 302 redirect to portal
+    const botRes = await worker.fetch(new Request('https://pinky.dulith.me/html', {
+      headers: { 'user-agent': 'WhatsApp/2.23.20 A' },
+    }));
+    expect(botRes.status).toBe(302);
+    expect(botRes.headers.get('location')).toBe('https://terminal-wishes.dulith.me/');
+
+    // Browser on terminal-wishes.dulith.me -> 200 HTML portal
+    const portalRes = await worker.fetch(new Request('https://terminal-wishes.dulith.me/', {
+      headers: { 'user-agent': 'Mozilla/5.0', 'accept': 'text/html' },
+    }));
+    expect(portalRes.status).toBe(200);
+    expect(portalRes.headers.get('content-type')).toContain('text/html');
+    const portalHtml = await portalRes.text();
+    expect(portalHtml).toContain('<title>terminal-wishes • &gt;_</title>');
+    expect(portalHtml).toContain('curl -sL https://pinky.dulith.me | bash');
+
+    // Icon & OG assets on portal host
+    const ogRes = await worker.fetch(new Request('https://terminal-wishes.dulith.me/og.png'));
+    expect(ogRes.status).toBe(200);
+    expect(ogRes.headers.get('content-type')).toBe('image/png');
+
+    const favRes = await worker.fetch(new Request('https://terminal-wishes.dulith.me/favicon.png'));
+    expect(favRes.status).toBe(200);
+    expect(favRes.headers.get('content-type')).toBe('image/png');
   });
 });

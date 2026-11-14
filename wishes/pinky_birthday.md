@@ -15,7 +15,7 @@ sender: "Unahapuluwa"
 sender_handle: "dulithdivisekara"
 sender_url: "https://www.instagram.com/dulithdivisekara/"
 github_url: "https://github.com/dulithdivisekara"
-version: "v1.6.2"
+version: "v1.7.0"
 ---
 
 # BANNER

@@ -3,7 +3,9 @@ import fs from 'node:fs';
 import path from 'node:path';
 
 export interface DeployResult {
-  domain: string;
+  domains: string[];
+  portalUrl: string;
+  wishDomain: string;
   unixCommand: string;
   windowsCommand: string;
   webUrl: string;
@@ -11,17 +13,31 @@ export interface DeployResult {
 
 export function deployCloudflareWorker(
   wishName: string,
-  domain = 'pinky.dulith.me'
+  domainArg = 'terminal-wishes.dulith.me,pinky.dulith.me'
 ): DeployResult {
+  const parsed = domainArg
+    .split(',')
+    .map((d) => d.trim().replace(/^https?:\/\//i, '').replace(/\/+$/, ''))
+    .filter(Boolean);
+
+  const domains = Array.from(new Set(parsed));
+  if (domains.length === 0) {
+    throw new Error('At least one valid Cloudflare custom domain must be provided.');
+  }
+
   execFileSync('node', ['scripts/build-worker.mjs', wishName], { stdio: 'inherit' });
 
   const wranglerToml = path.join('cloudflare', 'wrangler.toml');
+  const routeLines = domains
+    .map((d) => `  { pattern = "${d}", custom_domain = true }`)
+    .join(',\n');
+
   const content = `name = "terminal-wishes-${wishName.replace(/[^a-z0-9-]/gi, '-').toLowerCase()}"
 main = "worker.js"
 compatibility_date = "2026-11-01"
 
 routes = [
-  { pattern = "${domain}", custom_domain = true }
+${routeLines}
 ]
 `;
   fs.writeFileSync(wranglerToml, content, 'utf8');
@@ -30,10 +46,16 @@ routes = [
     stdio: 'inherit',
   });
 
+  const portalDomain = domains.find((d) => d.includes('terminal-wishes')) || domains[0];
+  const wishDomain = domains.find((d) => d !== portalDomain) || domains[0];
+  const portalUrl = `https://${portalDomain}`;
+
   return {
-    domain,
-    unixCommand: `curl -sL https://${domain} | bash`,
-    windowsCommand: `irm https://${domain} | iex`,
-    webUrl: `https://${domain}`,
+    domains,
+    portalUrl,
+    wishDomain,
+    unixCommand: `curl -sL https://${wishDomain} | bash`,
+    windowsCommand: `irm https://${wishDomain} | iex`,
+    webUrl: portalUrl,
   };
 }

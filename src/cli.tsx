@@ -55,7 +55,15 @@ Usage:
     const passIdx = args.indexOf('--passcode');
     const overridePass = passIdx !== -1 ? args[passIdx + 1] : undefined;
     const domIdx = args.indexOf('--domain');
-    const domain = domIdx !== -1 ? args[domIdx + 1] : 'pinky.dulith.me';
+    let domain = 'terminal-wishes.dulith.me,pinky.dulith.me';
+    if (domIdx !== -1) {
+      const next = args[domIdx + 1];
+      if (!next || next.startsWith('--')) {
+        console.error('Error: --domain requires a domain name (e.g. terminal-wishes.dulith.me,pinky.dulith.me).');
+        process.exit(1);
+      }
+      domain = next;
+    }
 
     const parsed = parseWishFile(file);
     const name = path.basename(file, path.extname(file));
@@ -68,10 +76,10 @@ Usage:
       execFileSync('bash', [compiled.shPath], { stdio: 'inherit' });
     } else if (cmd === 'deploy') {
       const res = deployCloudflareWorker(name, domain);
-      console.log('\nDeployed to Cloudflare custom domain:');
+      console.log('\nDeployed to Cloudflare custom domains:');
+      console.log(`  Portal:         ${res.portalUrl}`);
       console.log(`  Linux / macOS:  ${res.unixCommand}`);
       console.log(`  Windows:        ${res.windowsCommand}`);
-      console.log(`  Browser:        ${res.webUrl}`);
     } else if (cmd === 'publish') {
       if (!isGhAuthenticated()) {
         console.error('Error: gh CLI is not authenticated. Run `gh auth login`.');

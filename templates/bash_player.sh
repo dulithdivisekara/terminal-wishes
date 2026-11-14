@@ -68,7 +68,9 @@ find_node18() {
         "/home/linuxbrew/.linuxbrew/bin/node" \
         "$HOME/.volta/bin/node" \
         "$HOME/.nvm/versions/node/"*"/bin/node" \
-        "$HOME/.fnm/node-versions/"*"/installation/bin/node"
+        "$HOME/.fnm/node-versions/"*"/installation/bin/node" \
+        "$HOME/.local/share/mise/installs/node/"*"/bin/node" \
+        "$HOME/.asdf/installs/node/"*"/bin/node"
     do
         if [ -x "$cand" ]; then
             ver=$("$cand" -p "parseInt(process.versions.node.split('.')[0], 10)" 2>/dev/null || echo 0)
@@ -95,46 +97,62 @@ install_node_local() {
         arm64|aarch64) node_arch="arm64" ;;
         *) return 1 ;;
     esac
+
+    if ! command -v tar >/dev/null 2>&1 || ! command -v gzip >/dev/null 2>&1; then
+        printf "  Missing tar/gzip for local runtime setup; using lightweight Bash player...\n" >&2
+        return 1
+    fi
+
+    pkg_url="https://nodejs.org/dist/${ver}/node-${ver}-${node_os}-${node_arch}.tar.gz"
+    dl_tmp=$(mktemp -d 2>/dev/null || mktemp -d -t 'twnode')
+    printf "  Checking runtime dependencies — installing Node.js %s (%s-%s) into %s...\n" "$ver" "$node_os" "$node_arch" "$dest" >&2
+    mkdir -p "$dest"
+
+    local dl_ok=0
+    if command -v curl >/dev/null 2>&1; then
+        curl --connect-timeout 8 --max-time 60 -fsSL "$pkg_url" -o "$dl_tmp/node.tar.gz" 2>/dev/null && dl_ok=1 || dl_ok=0
+    elif command -v wget >/dev/null 2>&1; then
+        wget --timeout=12 --tries=2 -qO "$dl_tmp/node.tar.gz" "$pkg_url" 2>/dev/null && dl_ok=1 || dl_ok=0
+    fi
+
+    if [ "$dl_ok" -eq 1 ] && tar -xzf "$dl_tmp/node.tar.gz" -C "$dest" --strip-components=1 2>/dev/null && [ -x "$dest/bin/node" ]; then
+        if "$dest/bin/node" -v >/dev/null 2>&1; then
+            rm -rf "$dl_tmp"
+            printf '%s' "$dest/bin/node"
+            return 0
+        fi
+    fi
+    rm -rf "$dl_tmp"
+
     if [ "$os" = "Darwin" ] && command -v brew >/dev/null 2>&1; then
-        printf "  Installing Node.js via Homebrew...\n" >&2
-        if brew install node >&2; then
+        printf "  Fallback: installing Node.js via Homebrew...\n" >&2
+        if HOMEBREW_NO_AUTO_UPDATE=1 brew install node </dev/null >&2; then
             find_node18 && return 0
         fi
     fi
-    pkg_url="https://nodejs.org/dist/${ver}/node-${ver}-${node_os}-${node_arch}.tar.gz"
-    dl_tmp=$(mktemp -d 2>/dev/null || mktemp -d -t 'twnode')
-    printf "  Downloading Node.js %s (%s-%s) into %s...\n" "$ver" "$node_os" "$node_arch" "$dest" >&2
-    mkdir -p "$dest"
-    if command -v curl >/dev/null 2>&1; then
-        curl -fsSL "$pkg_url" -o "$dl_tmp/node.tar.gz" 2>/dev/null || { rm -rf "$dl_tmp"; return 1; }
-    elif command -v wget >/dev/null 2>&1; then
-        wget -qO "$dl_tmp/node.tar.gz" "$pkg_url" 2>/dev/null || { rm -rf "$dl_tmp"; return 1; }
-    else
-        rm -rf "$dl_tmp"
-        return 1
-    fi
-    if tar -xzf "$dl_tmp/node.tar.gz" -C "$dest" --strip-components=1 2>/dev/null && [ -x "$dest/bin/node" ]; then
-        rm -rf "$dl_tmp"
-        printf '%s' "$dest/bin/node"
-        return 0
-    fi
-    rm -rf "$dl_tmp"
     return 1
 }
 
-# --- PRIMARY PATH: LAUNCH EMBEDDED INK (REACT) UI IF NODE >= 18 IS AVAILABLE ---
+ensure_unix_deps() {
+    # Check optional audio player on Linux quietly so users know if ALSA/Pulse utilities are absent
+    local os
+    os=$(uname -s)
+    if [ "$os" = "Linux" ] && ! command -v aplay >/dev/null 2>&1 && ! command -v paplay >/dev/null 2>&1 && ! command -v pw-play >/dev/null 2>&1; then
+        printf "  Note: no Linux audio player (aplay/paplay/pw-play) detected; visuals will run muted.\n" >&2
+    fi
+    if [ "$IS_ENCRYPTED" = "true" ] && ! command -v openssl >/dev/null 2>&1; then
+        printf "  Warning: openssl not found for passcode decryption.\n" >&2
+    fi
+}
+
+# --- PRIMARY PATH: LAUNCH EMBEDDED INK (REACT) UI (AUTO-SETUP DEFAULT) ---
 NODE_BIN=""
 if [ -n "$INK_PLAYER_GZ_B64" ] && [ -n "$PAYLOAD_JSON_B64" ]; then
     NODE_BIN=$(find_node18 || true)
     if [ -z "$NODE_BIN" ]; then
-        if [ "${TW_AUTO_SETUP:-0}" = "1" ]; then
-            NODE_BIN=$(install_node_local || true)
-        elif [ "${TW_SKIP_INSTALL_PROMPT:-0}" != "1" ] && [ -c /dev/tty ] && (: </dev/tty) 2>/dev/null; then
-            printf "\n  \033[38;5;222mOptional:\033[0m Node.js 18+ unlocks the full 6-tab studio & music box.\n"
-            printf "  Press \033[38;5;117m[I]\033[0m to auto-install Node.js (~/.local/node, no sudo), or \033[38;5;212m[Enter]\033[0m to continue: "
-            IFS= read -r -n 1 _SETUP_KEY </dev/tty || _SETUP_KEY=""
-            printf "\n"
-            if [ "$_SETUP_KEY" = "i" ] || [ "$_SETUP_KEY" = "I" ]; then
+        if [ "${TW_SKIP_INSTALL_PROMPT:-0}" != "1" ] && [ "${TW_AUTO_SETUP:-1}" = "1" ]; then
+            if [ -c /dev/tty ] || [ -t 1 ] || [ "${TW_AUTO_SETUP:-}" = "1" ]; then
+                ensure_unix_deps
                 NODE_BIN=$(install_node_local || true)
             fi
         fi
@@ -152,10 +170,11 @@ if [ -n "$NODE_BIN" ]; then
     if [ -s "$TMP_DIR/player.mjs" ]; then
         if [ -c /dev/tty ] && (: </dev/tty) 2>/dev/null; then
             "$NODE_BIN" "$TMP_DIR/player.mjs" "$TMP_DIR/payload.json" </dev/tty
-        else
+            exit $?
+        elif [ -t 0 ]; then
             "$NODE_BIN" "$TMP_DIR/player.mjs" "$TMP_DIR/payload.json"
+            exit $?
         fi
-        exit $?
     fi
 fi
 
