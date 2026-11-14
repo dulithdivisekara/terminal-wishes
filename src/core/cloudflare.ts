@@ -1,6 +1,8 @@
 import { execFileSync } from 'node:child_process';
 import fs from 'node:fs';
 import path from 'node:path';
+import { WishCompiler } from './compiler.js';
+import { parseWishFile } from './parser.js';
 
 export interface DeployResult {
   domains: string[];
@@ -23,6 +25,13 @@ export function deployCloudflareWorker(
   const domains = Array.from(new Set(parsed));
   if (domains.length === 0) {
     throw new Error('At least one valid Cloudflare custom domain must be provided.');
+  }
+
+  const demoWishPath = path.join('wishes', 'demo_portal.md');
+  if (wishName !== 'demo_portal' && fs.existsSync(demoWishPath)) {
+    const demoParsed = parseWishFile(demoWishPath);
+    const demoCompiler = new WishCompiler('terminal', 'web', 'build', 'dist');
+    demoCompiler.compile(demoParsed, 'demo_portal');
   }
 
   execFileSync('node', ['scripts/build-worker.mjs', wishName], { stdio: 'inherit' });

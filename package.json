@@ -1,7 +1,7 @@
 {
   "name": "terminal-wishes",
-  "version": "1.8.0",
-  "description": "Interactive Ink terminal studio for crafting and sending multi-OS animated wishes via a single curl or PowerShell command.",
+  "version": "1.8.1",
+  "description": "Interactive Ink terminal studio & Liquid Glass web portal for delivering multi-OS animated wishes via curl or PowerShell.",
   "type": "module",
   "main": "dist/cli.js",
   "bin": {
@@ -24,7 +24,9 @@
     "curl",
     "ascii-art",
     "powershell",
-    "cross-platform"
+    "cross-platform",
+    "liquid-glass",
+    "cloudflare-workers"
   ],
   "author": "Dulith Divisekara",
   "license": "MIT",

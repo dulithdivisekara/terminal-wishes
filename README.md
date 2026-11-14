@@ -14,7 +14,7 @@
   <a href="https://nodejs.org/"><img src="https://img.shields.io/badge/Node.js-22%2B-339933?style=flat-square&logo=node.js&logoColor=white" alt="Node.js"></a>
   <a href="https://github.com/vadimdemedes/ink"><img src="https://img.shields.io/badge/UI-Ink%20%2B%20React-61DAFB?style=flat-square&logo=react&logoColor=black" alt="Ink"></a>
   <a href="https://www.typescriptlang.org/"><img src="https://img.shields.io/badge/TypeScript-5.7-3178C6?style=flat-square&logo=typescript&logoColor=white" alt="TypeScript"></a>
-  <a href="https://github.com/dulithdivisekara/terminal-wishes"><img src="https://img.shields.io/badge/Release-v1.8.0-0066D6?style=flat-square" alt="Release"></a>
+  <a href="https://github.com/dulithdivisekara/terminal-wishes"><img src="https://img.shields.io/badge/Release-v1.8.1-0066D6?style=flat-square" alt="Release"></a>
   <a href="LICENSE"><img src="https://img.shields.io/badge/License-MIT-blue?style=flat-square" alt="License"></a>
 </p>
 
@@ -48,12 +48,13 @@ Every compiled wish adapts dynamically to the recipient's terminal dimensions, b
 
 | Host / Path | Content-Type / Status | Response |
 | :--- | :--- | :--- |
-| `pinky.dulith.me/` or `/html` (Browser / Preview Bot) | `302` (`Cache-Control: no-store`, `Vary: Accept, User-Agent`) | Redirects browser and link-preview visits cleanly to `https://terminal-wishes.dulith.me/` |
-| `pinky.dulith.me/`, `/sh`, `/bash`, `/setup` (CLI) | `text/plain` | Bash wish script compiled from `terminal/bash_player.sh` |
-| `/ps1`, `/win`, `/windows`, `/setup.ps1` | `text/plain` | PowerShell wish script compiled from `terminal/ps_player.ps1` |
+| `pinky.dulith.me/` or `<any-path>` (Browser / Preview Bot) | `302` (`Cache-Control: no-store`, `Vary: Accept, User-Agent`) | Redirects browser and link-preview visits cleanly to `https://terminal-wishes.dulith.me/` |
+| `pinky.dulith.me/`, `/sh`, `/bash`, `/setup` (CLI) | `text/plain` | Private Bash wish script compiled from `wishes/pinky_birthday.md` |
+| `terminal-wishes.dulith.me/` (CLI) | `text/plain` | Universal public showcase wish compiled from `wishes/demo_portal.md` (zero personal data) |
+| `/ps1`, `/win`, `/windows`, `/setup.ps1` | `text/plain` | Host-isolated PowerShell wish script (`pinky_birthday` on `pinky`, showcase on `terminal-wishes`) |
 | `terminal-wishes.dulith.me/` or `/html` (Browser) | `text/html` | General Liquid Glass web portal compiled from `web/index.html` |
 | `/favicon.png`, `/favicon.ico`, `/apple-touch-icon.png` | `image/png`, `image/x-icon` | Derived matte `>_` icons served from `web/assets/` |
-| `/og.png` | `image/png` | 1200x630 Open Graph portal preview card served from `web/assets/og-card.png` |
+| `/og.png`, `/og-image.png` | `image/png` (`max-age=300`, `ETag`) | 1200x630 redacted Open Graph preview card served from `web/assets/og-card.png` |
 
 ```mermaid
 graph TD
@@ -74,6 +75,7 @@ graph TD
 ```
 .
 ├── assets/
+│   ├── github-social-preview.png   # 1280x640 universal GitHub Social Preview card
 │   └── logo.png                    # Primary 512x512 matte >_ repository icon
 ├── cloudflare/
 │   └── wrangler.toml               # Multi-domain Worker custom route configuration
@@ -117,7 +119,8 @@ graph TD
 │       ├── favicon.png             # 128x128 browser tab icon
 │       └── og-card.png             # 1200x630 Open Graph portal share card
 ├── wishes/
-│   ├── pinky_birthday.md           # Configured flagship Dec 1 wish (v1.8.0)
+│   ├── demo_portal.md              # Public showcase wish served on terminal-wishes.dulith.me CLI
+│   ├── pinky_birthday.md           # Configured flagship Dec 1 wish (v1.8.1)
 │   └── templates/                  # Starter wish templates
 └── tests/
     └── terminal_wishes.test.ts     # Vitest unit, compiler, Worker route, and portal suite
@@ -136,7 +139,7 @@ graph TD
 | `typing_speed`, `cadence_jitter` | `0.025`, `true` | Typewriter pacing with human-cadence variance |
 | `sound_bell`, `interactive_blowout` | `true`, `true` | Enables audio synthesizer cues and candle blow-out |
 | `encrypted` | `false` | Optional AES-256-CBC + PBKDF2 passcode lock |
-| `github_url`, `version` | `https://github.com/dulithdivisekara`, `v1.8.0` | Version stamp in CLI player and web portal |
+| `github_url`, `version` | `https://github.com/dulithdivisekara`, `v1.8.1` | Version stamp in CLI player and web portal |
 
 ### Cloudflare Worker (`cloudflare/wrangler.toml`)
 
