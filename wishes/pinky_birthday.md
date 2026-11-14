@@ -1,7 +1,7 @@
 ---
 recipient: "Pinky"
 recipient_handle: "dissanayakepinky"
-recipient_url: "https://www.instagram.com/dissanayakepinky?utm_source=ig_web_button_share_sheet&cplk=ZDNlZDc0MzIxNw=="
+recipient_url: "https://www.instagram.com/dissanayakepinky"
 occasion: "birthday"
 target_date: "2026-12-01"
 theme: "celebration"
