@@ -72,7 +72,7 @@ describe('parser', () => {
     expect(wish.meta.recipient_handle).toBe('dissanayakepinky');
     expect(wish.meta.sender_handle).toBe('dulithdivisekara');
     expect(wish.meta.github_url).toBe('https://github.com/dulithdivisekara');
-    expect(wish.meta.version).toBe('v1.7.0');
+    expect(wish.meta.version).toBe('v1.8.0');
     expect(wish.footer).toContain('Dulith Divisekara');
   });
 
@@ -96,10 +96,13 @@ describe('banners', () => {
 describe('compiler', () => {
   it('compiles open and encrypted wishes into valid bash, ps1, and html', () => {
     const tmpDir = fs.mkdtempSync(path.join(os.tmpdir(), 'tw-test-'));
-    const compiler = new WishCompiler('templates', tmpDir);
+    const compiler = new WishCompiler('terminal', 'web', tmpDir, 'dist');
     const pinky = parseWishFile('wishes/pinky_birthday.md');
 
     const openRes = compiler.compile(pinky, 'pinky_open');
+    expect(openRes.shPath).toContain(path.join('terminal', 'pinky_open.sh'));
+    expect(openRes.ps1Path).toContain(path.join('terminal', 'pinky_open.ps1'));
+    expect(openRes.htmlPath).toContain(path.join('web', 'pinky_open.html'));
     expect(fs.existsSync(openRes.shPath)).toBe(true);
     expect(fs.existsSync(openRes.ps1Path)).toBe(true);
     expect(fs.existsSync(openRes.htmlPath)).toBe(true);
@@ -273,7 +276,7 @@ describe('cross-pc portability & fallback templates', () => {
     const wish = parseWishFile('wishes/pinky_birthday.md');
     const tmpDir = fs.mkdtempSync(path.join(os.tmpdir(), 'tw-port-'));
     try {
-      const compiler = new WishCompiler('templates', tmpDir, 'dist');
+      const compiler = new WishCompiler('terminal', 'web', tmpDir, 'dist');
       const res = compiler.compile(wish, 'pinky_test');
       const sh = fs.readFileSync(res.shPath, 'utf8');
       const ps1 = fs.readFileSync(res.ps1Path, 'utf8');
@@ -281,7 +284,7 @@ describe('cross-pc portability & fallback templates', () => {
 
       for (const content of [sh, ps1, html]) {
         expect(content).not.toMatch(/\{\{[A-Z0-9_]+\}\}/);
-        expect(content).toContain('v1.7.0');
+        expect(content).toContain('v1.8.0');
       }
       expect(sh).toContain('https://github.com/dulithdivisekara');
       expect(ps1).toContain('https://github.com/dulithdivisekara');
@@ -300,19 +303,24 @@ describe('cross-pc portability & fallback templates', () => {
       expect(ps1).toContain('-bor 3072');
       expect(ps1).not.toContain('[Console]::Write("`a")');
 
-      // General Liquid Glass web portal checks (zero personal leak, pinned pinky command, unlinked version)
+      // General Liquid Glass web portal checks (zero personal leak, refined copy & tab title)
       expect(html).not.toMatch(/happy\s+birthday/i);
       expect(html).not.toContain('Happy December');
       expect(html).not.toContain('For Pinky');
       expect(html).not.toContain('Unahapuluwa');
       expect(html).not.toContain('dissanayakepinky');
       expect(html).not.toContain('Auto-Setup Mode');
-      expect(html).toContain('<title>terminal-wishes • &gt;_</title>');
+      expect(html).not.toContain('Auto-checks dependencies');
+      expect(html).not.toContain('macOS • Linux • Windows');
+      expect(html).toContain('<title>terminal-wishes | &gt;_</title>');
       expect(html).toContain('https://terminal-wishes.dulith.me/og.png');
       expect(html).toContain('https://pinky.dulith.me');
-      expect(html).toContain('macOS • Linux • Windows');
+      expect(html).toContain('For loved ones');
+      expect(html).toContain('Built-in • curl & bash');
+      expect(html).toContain('Requires curl or wget');
+      expect(html).toContain('Built-in • PowerShell 5.1+');
       expect(html).toContain('https://github.com/dulithdivisekara/terminal-wishes');
-      expect(html).toContain('<span class="version-pill">⌘ v1.7.0</span>');
+      expect(html).toContain('<span class="version-pill">⌘ v1.8.0</span>');
       expect(html).toContain('glass-card');
       expect(html).toContain('/favicon.png');
       expect(html).toContain('__stopLoadingFavicon');
@@ -327,7 +335,7 @@ describe('cross-pc portability & fallback templates', () => {
 
   it('routes pinky CLI and terminal-wishes browser requests cleanly via Cloudflare Worker', async () => {
     const wish = parseWishFile('wishes/pinky_birthday.md');
-    const compiler = new WishCompiler('templates', 'build', 'dist');
+    const compiler = new WishCompiler('terminal', 'web', 'build', 'dist');
     compiler.compile(wish, 'pinky_birthday');
     execFileSync('node', ['scripts/build-worker.mjs', 'pinky_birthday'], { stdio: 'pipe' });
 
@@ -372,7 +380,7 @@ describe('cross-pc portability & fallback templates', () => {
     expect(portalRes.status).toBe(200);
     expect(portalRes.headers.get('content-type')).toContain('text/html');
     const portalHtml = await portalRes.text();
-    expect(portalHtml).toContain('<title>terminal-wishes • &gt;_</title>');
+    expect(portalHtml).toContain('<title>terminal-wishes | &gt;_</title>');
     expect(portalHtml).toContain('curl -sL https://pinky.dulith.me | bash');
 
     // Icon & OG assets on portal host

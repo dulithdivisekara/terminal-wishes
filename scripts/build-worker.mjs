@@ -2,15 +2,16 @@ import fs from 'node:fs';
 import path from 'node:path';
 
 const wishName = process.argv[2] || 'pinky_birthday';
-const buildDir = 'build';
+const terminalBuildDir = path.join('build', 'terminal');
+const webBuildDir = path.join('build', 'web');
 const outDir = 'cloudflare';
 
-const shPath = path.join(buildDir, `${wishName}.sh`);
-const ps1Path = path.join(buildDir, `${wishName}.ps1`);
-const htmlPath = path.join(buildDir, `${wishName}.html`);
+const shPath = path.join(terminalBuildDir, `${wishName}.sh`);
+const ps1Path = path.join(terminalBuildDir, `${wishName}.ps1`);
+const htmlPath = path.join(webBuildDir, `${wishName}.html`);
 
 if (!fs.existsSync(shPath) || !fs.existsSync(ps1Path) || !fs.existsSync(htmlPath)) {
-  console.error(`Missing compiled artifacts for "${wishName}" in ${buildDir}/. Run build first.`);
+  console.error(`Missing compiled artifacts for "${wishName}" in build/terminal and build/web. Run build first.`);
   process.exit(1);
 }
 
@@ -19,7 +20,7 @@ const ps1Content = fs.readFileSync(ps1Path, 'utf8');
 const htmlContent = fs.readFileSync(htmlPath, 'utf8');
 
 function readAssetB64(relPath) {
-  const full = path.join('assets', relPath);
+  const full = path.join('web', 'assets', relPath);
   return fs.existsSync(full) ? fs.readFileSync(full).toString('base64') : '';
 }
 

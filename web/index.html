@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
-  <title>terminal-wishes • &gt;_</title>
+  <title>terminal-wishes | &gt;_</title>
   <meta name="description" content="terminal-wishes — Interactive cross-platform terminal wish portal for macOS, Linux, and Windows." />
   <meta name="theme-color" content="#f2f4f8" media="(prefers-color-scheme: light)" />
   <meta name="theme-color" content="#0a0b10" media="(prefers-color-scheme: dark)" />
@@ -14,7 +14,7 @@
   <!-- Open Graph & Social Share Preview -->
   <meta property="og:type" content="website" />
   <meta property="og:site_name" content="terminal-wishes" />
-  <meta property="og:title" content="terminal-wishes • &gt;_" />
+  <meta property="og:title" content="terminal-wishes | &gt;_" />
   <meta property="og:description" content="Copy the one-line terminal command for macOS, Linux, or Windows and run it in your terminal." />
   <meta property="og:url" content="https://terminal-wishes.dulith.me/" />
   <meta property="og:image" content="https://terminal-wishes.dulith.me/og.png?v={{VERSION}}" />
@@ -23,7 +23,7 @@
   <meta property="og:image:alt" content="terminal-wishes — Cross-Platform Terminal Wish Portal" />
 
   <meta name="twitter:card" content="summary_large_image" />
-  <meta name="twitter:title" content="terminal-wishes • &gt;_" />
+  <meta name="twitter:title" content="terminal-wishes | &gt;_" />
   <meta name="twitter:description" content="Copy the one-line terminal command for macOS, Linux, or Windows and run it in your terminal." />
   <meta name="twitter:image" content="https://terminal-wishes.dulith.me/og.png?v={{VERSION}}" />
 
@@ -88,9 +88,9 @@
 
       /* Light appearance (iOS 26 Apple semantic palette) */
       --bg-base: #f2f4f8;
-      --mesh-1: rgba(255, 143, 171, 0.42);
-      --mesh-2: rgba(90, 200, 250, 0.36);
-      --mesh-3: rgba(175, 140, 255, 0.30);
+      --mesh-1: rgba(255, 130, 166, 0.50);
+      --mesh-2: rgba(78, 192, 250, 0.44);
+      --mesh-3: rgba(167, 132, 255, 0.36);
 
       --label: #1c1c1e;
       --label-secondary: #48484a;
@@ -100,12 +100,12 @@
       --accent-fg: #ffffff;
       --ok-tint: #177a2b;
 
-      --content-surface: linear-gradient(155deg, rgba(255, 255, 255, 0.58) 0%, rgba(255, 255, 255, 0.34) 100%);
-      --content-elevated: rgba(255, 255, 255, 0.52);
-      --content-well: rgba(242, 245, 252, 0.56);
+      --content-surface: linear-gradient(155deg, rgba(255, 255, 255, 0.50) 0%, rgba(255, 255, 255, 0.24) 100%);
+      --content-elevated: rgba(255, 255, 255, 0.48);
+      --content-well: rgba(242, 245, 252, 0.52);
       --separator: rgba(60, 60, 67, 0.14);
 
-      --glass-bg: rgba(255, 255, 255, 0.52);
+      --glass-bg: rgba(255, 255, 255, 0.44);
       --glass-bg-strong: rgba(255, 255, 255, 0.72);
       --glass-thumb: rgba(255, 255, 255, 0.36);
       --glass-border: rgba(255, 255, 255, 0.78);
@@ -283,10 +283,15 @@
       flex-shrink: 0;
     }
     @media (max-width: 460px) {
-      .top-bar { padding: 8px 12px; gap: 6px; }
-      .brand { font-size: 13px; gap: 6px; }
-      .brand-icon { width: 22px; height: 22px; font-size: 10px; border-radius: 6px; }
-      .platform-pill { font-size: 11px; }
+      .top-bar { padding: 8px 12px; gap: 8px; }
+      .brand { font-size: 13.5px; gap: 7px; }
+      .brand-icon { width: 24px; height: 24px; font-size: 10px; border-radius: 7px; }
+      .tagline-pill { font-size: 11.5px; }
+    }
+    @media (max-width: 350px) {
+      .top-bar { padding: 7px 11px; gap: 6px; }
+      .brand { font-size: 13px; }
+      .tagline-pill { font-size: 11px; }
     }
     .brand-icon {
       width: 28px;
@@ -309,11 +314,14 @@
       object-fit: cover;
       display: block;
     }
-    .platform-pill {
+    .tagline-pill {
       font-size: 12.5px;
       font-weight: 500;
       color: var(--label-secondary);
       white-space: nowrap;
+      min-width: 0;
+      overflow: hidden;
+      text-overflow: ellipsis;
     }
 
     /* Hero Title */
@@ -530,17 +538,18 @@
         inset 0 -1px 0 var(--glass-rim-bottom),
         inset 0 4px 14px rgba(0, 0, 0, 0.06);
       border-radius: 18px;
-      padding: 15px;
+      padding: 14px;
       display: flex;
       flex-direction: column;
-      gap: 13px;
+      gap: 12px;
     }
     .cmd-code {
       font-family: var(--font-mono);
-      font-size: 14px;
+      font-size: clamp(12.2px, 3.45vw, 14.5px);
       font-weight: 500;
       color: var(--label);
-      word-break: break-all;
+      word-break: normal;
+      overflow-wrap: break-word;
       user-select: all;
       -webkit-user-select: all;
       line-height: 1.5;
@@ -550,9 +559,27 @@
     .cmd-actions {
       display: flex;
       align-items: center;
-      justify-content: space-between;
       gap: 10px;
-      flex-wrap: wrap;
+      flex-shrink: 0;
+    }
+    @media (max-width: 559px) {
+      .cmd-actions,
+      .cmd-actions .primary-btn {
+        width: 100%;
+      }
+    }
+    @media (min-width: 560px) {
+      .cmd-well {
+        flex-direction: row;
+        align-items: center;
+        justify-content: space-between;
+        gap: 14px;
+        padding: 12px 14px 12px 18px;
+      }
+      .cmd-code {
+        flex: 1;
+        min-width: 0;
+      }
     }
     .primary-btn {
       appearance: none;
@@ -647,21 +674,25 @@
     }
     details[open] .chev { transform: rotate(90deg); }
     .faq-body {
-      padding: 0 18px 16px;
+      padding: 0 18px 18px;
       font-size: 14px;
+      line-height: 1.68;
       color: var(--label-secondary);
     }
     .faq-body code {
+      display: inline-block;
       font-family: var(--font-mono);
-      font-size: 13px;
+      font-size: 12.5px;
+      line-height: 1.4;
       background: var(--content-well);
       border: 1px solid var(--separator);
-      padding: 2px 6px;
+      padding: 1px 6px;
+      margin: 1px 0;
       border-radius: 6px;
       color: var(--label);
     }
     .alt-cmd-row {
-      margin-top: 10px;
+      margin-top: 12px;
       display: flex;
       align-items: center;
       justify-content: space-between;
@@ -675,8 +706,10 @@
     .alt-cmd-row code {
       border: 0;
       padding: 0;
+      margin: 0;
       background: transparent;
-      word-break: break-all;
+      word-break: normal;
+      overflow-wrap: break-word;
       user-select: all;
     }
 
@@ -797,7 +830,7 @@
         </span>
         <span>terminal-wishes</span>
       </div>
-      <span class="platform-pill">macOS • Linux • Windows</span>
+      <span class="tagline-pill">For loved ones</span>
     </header>
 
     <section class="hero">
@@ -821,7 +854,7 @@
     <section class="sheet glass-card" aria-live="polite">
       <div class="step-head">
         <h2 class="step-title" id="stepTitle">Run on macOS Terminal</h2>
-        <span class="os-hint-badge" id="prereqBadge">Built-in • Auto-checks dependencies</span>
+        <span class="os-hint-badge" id="prereqBadge">Built-in • curl &amp; bash</span>
       </div>
 
       <div class="cmd-well">
@@ -862,7 +895,8 @@
           </svg>
         </summary>
         <div class="faq-body">
-          <strong>macOS, Linux &amp; Windows:</strong> No manual installs required. By default, the launcher inspects your environment and, if Node.js 18+ isn't found, offers to install a self-contained runtime in your user folder without admin privileges (or seamlessly falls back to the native terminal renderer).
+          <strong>macOS &amp; Windows:</strong> No extra tools needed — <code>curl</code> and <code>PowerShell</code> are built in.<br />
+          <strong>Linux:</strong> Only <code>curl</code> or <code>wget</code> is required. <strong>Node.js 18+</strong> unlocks full-color interactive animations and audio; if missing, setup is handled in your home folder without admin rights (with native fallback offline).
         </div>
       </details>
 
@@ -909,21 +943,21 @@
       mac: {
         idx: 0,
         title: "Run on macOS Terminal",
-        badge: "Built-in • Auto-checks dependencies",
+        badge: "Built-in • curl & bash",
         cmd: `curl -sL ${wishOrigin} | bash`,
         guide: 'Press <kbd>⌘</kbd> + <kbd>Space</kbd>, type <kbd>Terminal</kbd>, paste the command, and press <kbd>Return</kbd>.'
       },
       linux: {
         idx: 1,
         title: "Run on Linux Terminal",
-        badge: "curl or wget • Auto-checks dependencies",
+        badge: "Requires curl or wget",
         cmd: `curl -sL ${wishOrigin} | bash`,
         guide: 'Open Terminal (<kbd>Ctrl</kbd> + <kbd>Alt</kbd> + <kbd>T</kbd>), paste the command, and press <kbd>Enter</kbd>.'
       },
       win: {
         idx: 2,
         title: "Run on Windows PowerShell",
-        badge: "Windows 10 & 11 • Auto-checks dependencies",
+        badge: "Built-in • PowerShell 5.1+",
         cmd: `irm ${wishOrigin} | iex`,
         guide: 'Press <kbd>Win</kbd> + <kbd>X</kbd>, choose <kbd>Terminal</kbd> or <kbd>PowerShell</kbd>, paste, and press <kbd>Enter</kbd>.'
       }

@@ -9,12 +9,19 @@ function b64(str: string): string {
 }
 
 export class WishCompiler {
+  private terminalBuildDir: string;
+  private webBuildDir: string;
+
   constructor(
-    private templatesDir = 'templates',
+    private terminalDir = 'terminal',
+    private webDir = 'web',
     private buildDir = 'build',
     private distDir = 'dist'
   ) {
-    fs.mkdirSync(this.buildDir, { recursive: true });
+    this.terminalBuildDir = path.join(this.buildDir, 'terminal');
+    this.webBuildDir = path.join(this.buildDir, 'web');
+    fs.mkdirSync(this.terminalBuildDir, { recursive: true });
+    fs.mkdirSync(this.webBuildDir, { recursive: true });
   }
 
   compile(parsed: ParsedWish, outputName: string, overridePasscode?: string): CompileResult {
@@ -63,7 +70,7 @@ export class WishCompiler {
       senderHandle: meta.sender_handle || '',
       senderUrl: meta.sender_url || '',
       githubUrl: meta.github_url || 'https://github.com/dulithdivisekara',
-      version: meta.version || 'v1.7.0',
+      version: meta.version || 'v1.8.0',
       bannerTitle: bannerRaw.replace(/\s+/g, ' ').trim(),
       banner: fullBanner,
       compactBanner,
@@ -95,7 +102,7 @@ export class WishCompiler {
       '{{SENDER_HANDLE}}': (meta.sender_handle || '').replace(/^@+/, '').replace(/"/g, '\\"'),
       '{{SENDER_URL}}': (meta.sender_url || '').replace(/"/g, '\\"'),
       '{{GITHUB_URL}}': (meta.github_url || 'https://github.com/dulithdivisekara').replace(/"/g, '\\"'),
-      '{{VERSION}}': (meta.version || 'v1.7.0').replace(/"/g, '\\"'),
+      '{{VERSION}}': (meta.version || 'v1.8.0').replace(/"/g, '\\"'),
       '{{BANNER_B64}}': b64(fullBanner),
       '{{COMPACT_BANNER_B64}}': b64(compactBanner),
       '{{FOOTER_B64}}': parsed.footer ? b64(parsed.footer) : '',
@@ -111,19 +118,19 @@ export class WishCompiler {
       return out;
     };
 
-    // 1. Bash Player (.sh)
-    const shTpl = fs.readFileSync(path.join(this.templatesDir, 'bash_player.sh'), 'utf8');
-    const shPath = path.join(this.buildDir, `${outputName}.sh`);
+    // 1. Bash Player (.sh) -> build/terminal/<name>.sh
+    const shTpl = fs.readFileSync(path.join(this.terminalDir, 'bash_player.sh'), 'utf8');
+    const shPath = path.join(this.terminalBuildDir, `${outputName}.sh`);
     fs.writeFileSync(shPath, applyReplacements(shTpl), { encoding: 'utf8', mode: 0o755 });
 
-    // 2. PowerShell Player (.ps1)
-    const psTpl = fs.readFileSync(path.join(this.templatesDir, 'ps_player.ps1'), 'utf8');
-    const ps1Path = path.join(this.buildDir, `${outputName}.ps1`);
+    // 2. PowerShell Player (.ps1) -> build/terminal/<name>.ps1
+    const psTpl = fs.readFileSync(path.join(this.terminalDir, 'ps_player.ps1'), 'utf8');
+    const ps1Path = path.join(this.terminalBuildDir, `${outputName}.ps1`);
     fs.writeFileSync(ps1Path, applyReplacements(psTpl), 'utf8');
 
-    // 3. Web CRT Player (.html)
-    const webTplPath = path.join(this.templatesDir, 'web_player.html');
-    const htmlPath = path.join(this.buildDir, `${outputName}.html`);
+    // 3. Web Portal (.html) -> build/web/<name>.html
+    const webTplPath = path.join(this.webDir, 'index.html');
+    const htmlPath = path.join(this.webBuildDir, `${outputName}.html`);
     if (fs.existsSync(webTplPath)) {
       const webTpl = fs.readFileSync(webTplPath, 'utf8');
       fs.writeFileSync(htmlPath, applyReplacements(webTpl), 'utf8');

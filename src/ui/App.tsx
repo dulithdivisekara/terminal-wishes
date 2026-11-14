@@ -48,7 +48,7 @@ function toPayload(wish: ParsedWish): WishPayload {
     senderHandle: meta.sender_handle || '',
     senderUrl: meta.sender_url || '',
     githubUrl: meta.github_url || 'https://github.com/dulithdivisekara',
-    version: meta.version || 'v1.7.0',
+    version: meta.version || 'v1.8.0',
     bannerTitle: bannerRaw.replace(/\s+/g, ' ').trim(),
     banner: fullBanner,
     compactBanner,
@@ -83,7 +83,7 @@ export const App: React.FC = () => {
   });
 
   const handleBuild = (wish: ParsedWish): CompileResult => {
-    const compiler = new WishCompiler('templates', 'build', 'dist');
+    const compiler = new WishCompiler('terminal', 'web', 'build', 'dist');
     const name = path.basename(wish.filePath || 'wish', path.extname(wish.filePath || 'wish.md'));
     const res = compiler.compile(wish, name);
     setCompileResult(res);

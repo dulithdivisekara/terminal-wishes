@@ -67,7 +67,7 @@ Usage:
 
     const parsed = parseWishFile(file);
     const name = path.basename(file, path.extname(file));
-    const compiler = new WishCompiler('templates', 'build');
+    const compiler = new WishCompiler('terminal', 'web', 'build', 'dist');
     const compiled = compiler.compile(parsed, name, overridePass);
 
     console.log(`Built:\n  - ${compiled.shPath}\n  - ${compiled.ps1Path}\n  - ${compiled.htmlPath}`);

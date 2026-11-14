@@ -1,6 +1,6 @@
 # Multi-OS Compatibility Guide
 
-`terminal-wishes` compiles every Markdown wish into three targets: `.sh`, `.ps1`, and `.html`. Both `.sh` and `.ps1` embed a compressed single-file `ink` (React for CLIs) player bundle (`127 KB` gzipped) alongside zero-dependency pure-shell fallbacks.
+`terminal-wishes` compiles every Markdown wish into separated targets under `build/terminal/` (`.sh` and `.ps1` from `terminal/`) and `build/web/` (`.html` from `web/`). Both `.sh` and `.ps1` embed a compressed single-file `ink` (React for CLIs) player bundle (`~136 KB` gzipped) alongside zero-dependency pure-shell fallbacks.
 
 ## Hybrid Ink Delivery
 
