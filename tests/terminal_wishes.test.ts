@@ -71,7 +71,7 @@ describe('parser', () => {
     expect(wish.meta.recipient_handle).toBe('dissanayakepinky');
     expect(wish.meta.sender_handle).toBe('dulithdivisekara');
     expect(wish.meta.github_url).toBe('https://github.com/dulithdivisekara');
-    expect(wish.meta.version).toBe('v1.6.0');
+    expect(wish.meta.version).toBe('v1.6.1');
     expect(wish.footer).toContain('Dulith Divisekara');
   });
 
@@ -281,12 +281,23 @@ describe('cross-pc portability & fallback templates', () => {
       for (const content of [sh, ps1, html]) {
         expect(content).not.toMatch(/\{\{[A-Z0-9_]+\}\}/);
         expect(content).toContain('https://github.com/dulithdivisekara');
-        expect(content).toContain('v1.6.0');
+        expect(content).toContain('v1.6.1');
       }
       expect(sh).toContain('find_node18');
+      expect(sh).toContain('install_node_local');
+      expect(sh).toContain('TW_AUTO_SETUP');
       expect(sh).not.toContain('printf "\\a"');
       expect(ps1).toContain('Find-Node18');
+      expect(ps1).toContain('Install-NodeLocal');
       expect(ps1).not.toContain('[Console]::Write("`a")');
+
+      // Spoiler-free Liquid Glass web launchpad checks
+      expect(html).not.toMatch(/happy\s+birthday/i);
+      expect(html).not.toContain('Happy December');
+      expect(html).not.toContain('musicBtn');
+      expect(html).toContain('tw-liquid-lens');
+      expect(html).toContain('backdrop-filter');
+      expect(html).toContain('Auto-Setup Mode');
     } finally {
       fs.rmSync(tmpDir, { recursive: true, force: true });
     }

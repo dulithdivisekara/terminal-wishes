@@ -39,7 +39,10 @@ function Find-Node18 {
     $cmd = Get-Command node -ErrorAction SilentlyContinue
     if ($cmd -and $cmd.Source) { $candidates += $cmd.Source }
     if ($env:ProgramFiles) { $candidates += (Join-Path $env:ProgramFiles "nodejs\node.exe") }
-    if ($env:LOCALAPPDATA) { $candidates += (Join-Path $env:LOCALAPPDATA "Programs\nodejs\node.exe") }
+    if ($env:LOCALAPPDATA) {
+        $candidates += (Join-Path $env:LOCALAPPDATA "Programs\nodejs\node.exe")
+        $candidates += (Join-Path $env:LOCALAPPDATA "Programs\tw-node\node.exe")
+    }
     if ($env:NVM_HOME) {
         Get-ChildItem -Path $env:NVM_HOME -Filter "node.exe" -Recurse -Depth 2 -ErrorAction SilentlyContinue | ForEach-Object { $candidates += $_.FullName }
     }
@@ -58,10 +61,57 @@ function Find-Node18 {
     return $null
 }
 
+function Install-NodeLocal {
+    try {
+        if (Get-Command winget -ErrorAction SilentlyContinue) {
+            Write-Host "  Installing Node.js LTS via winget..." -ForegroundColor Cyan
+            & winget install -e --id OpenJS.NodeJS.LTS --silent --accept-package-agreements --accept-source-agreements 2>$null | Out-Null
+            $found = Find-Node18
+            if ($found) { return $found }
+        }
+        $ver = "v22.14.0"
+        $arch = if ([System.Runtime.InteropServices.RuntimeInformation]::OSArchitecture -eq [System.Runtime.InteropServices.Architecture]::Arm64) { "arm64" } else { "x64" }
+        $zipUrl = "https://nodejs.org/dist/${ver}/node-${ver}-win-${arch}.zip"
+        $destBase = Join-Path $env:LOCALAPPDATA "Programs\tw-node"
+        $tmpZip = Join-Path $env:TEMP ("tw-node-" + [System.Guid]::NewGuid().ToString("N").Substring(0, 6) + ".zip")
+        $tmpExtract = Join-Path $env:TEMP ("tw-node-ex-" + [System.Guid]::NewGuid().ToString("N").Substring(0, 6))
+        Write-Host "  Downloading Node.js $ver (win-$arch) into $destBase..." -ForegroundColor Cyan
+        Invoke-WebRequest -Uri $zipUrl -OutFile $tmpZip -UseBasicParsing
+        Expand-Archive -Path $tmpZip -DestinationPath $tmpExtract -Force
+        $inner = Get-ChildItem -Path $tmpExtract -Directory | Select-Object -First 1
+        if ($inner) {
+            if (Test-Path $destBase) { Remove-Item -Path $destBase -Recurse -Force -ErrorAction SilentlyContinue }
+            New-Item -ItemType Directory -Path (Split-Path $destBase) -Force | Out-Null
+            Move-Item -Path $inner.FullName -Destination $destBase -Force
+        }
+        Remove-Item $tmpZip -Force -ErrorAction SilentlyContinue
+        Remove-Item $tmpExtract -Recurse -Force -ErrorAction SilentlyContinue
+        $exe = Join-Path $destBase "node.exe"
+        if (Test-Path $exe) { return $exe }
+    } catch {}
+    return $null
+}
+
 # --- PRIMARY PATH: LAUNCH EMBEDDED INK (REACT) UI IF NODE >= 18 IS AVAILABLE ---
 $nodeBin = $null
 if ($InkPlayerGzB64 -and $PayloadJsonB64) {
     $nodeBin = Find-Node18
+    if (-not $nodeBin) {
+        if ($env:TW_AUTO_SETUP -eq "1") {
+            $nodeBin = Install-NodeLocal
+        } elseif ($env:TW_SKIP_INSTALL_PROMPT -ne "1") {
+            try {
+                Write-Host ""
+                Write-Host "  Optional: Node.js 18+ unlocks the full 6-tab studio & music box." -ForegroundColor Yellow
+                Write-Host "  Press [I] to auto-install Node.js locally (no admin), or [Enter] to continue: " -ForegroundColor Cyan -NoNewline
+                $k = [Console]::ReadKey($true)
+                Write-Host ""
+                if ($k.Key -eq [ConsoleKey]::I) {
+                    $nodeBin = Install-NodeLocal
+                }
+            } catch {}
+        }
+    }
 }
 if ($nodeBin) {
     try {

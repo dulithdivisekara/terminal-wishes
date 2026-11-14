@@ -62,6 +62,7 @@ find_node18() {
         fi
     fi
     for cand in \
+        "$HOME/.local/node/bin/node" \
         "/opt/homebrew/bin/node" \
         "/usr/local/bin/node" \
         "/home/linuxbrew/.linuxbrew/bin/node" \
@@ -80,10 +81,64 @@ find_node18() {
     return 1
 }
 
+install_node_local() {
+    local os arch node_os node_arch ver="v22.14.0" pkg_url dest="$HOME/.local/node" dl_tmp
+    os=$(uname -s)
+    arch=$(uname -m)
+    case "$os" in
+        Darwin) node_os="darwin" ;;
+        Linux)  node_os="linux" ;;
+        *) return 1 ;;
+    esac
+    case "$arch" in
+        x86_64|amd64) node_arch="x64" ;;
+        arm64|aarch64) node_arch="arm64" ;;
+        *) return 1 ;;
+    esac
+    if [ "$os" = "Darwin" ] && command -v brew >/dev/null 2>&1; then
+        printf "  Installing Node.js via Homebrew...\n" >&2
+        if brew install node >&2; then
+            find_node18 && return 0
+        fi
+    fi
+    pkg_url="https://nodejs.org/dist/${ver}/node-${ver}-${node_os}-${node_arch}.tar.gz"
+    dl_tmp=$(mktemp -d 2>/dev/null || mktemp -d -t 'twnode')
+    printf "  Downloading Node.js %s (%s-%s) into %s...\n" "$ver" "$node_os" "$node_arch" "$dest" >&2
+    mkdir -p "$dest"
+    if command -v curl >/dev/null 2>&1; then
+        curl -fsSL "$pkg_url" -o "$dl_tmp/node.tar.gz" 2>/dev/null || { rm -rf "$dl_tmp"; return 1; }
+    elif command -v wget >/dev/null 2>&1; then
+        wget -qO "$dl_tmp/node.tar.gz" "$pkg_url" 2>/dev/null || { rm -rf "$dl_tmp"; return 1; }
+    else
+        rm -rf "$dl_tmp"
+        return 1
+    fi
+    if tar -xzf "$dl_tmp/node.tar.gz" -C "$dest" --strip-components=1 2>/dev/null && [ -x "$dest/bin/node" ]; then
+        rm -rf "$dl_tmp"
+        printf '%s' "$dest/bin/node"
+        return 0
+    fi
+    rm -rf "$dl_tmp"
+    return 1
+}
+
 # --- PRIMARY PATH: LAUNCH EMBEDDED INK (REACT) UI IF NODE >= 18 IS AVAILABLE ---
 NODE_BIN=""
 if [ -n "$INK_PLAYER_GZ_B64" ] && [ -n "$PAYLOAD_JSON_B64" ]; then
     NODE_BIN=$(find_node18 || true)
+    if [ -z "$NODE_BIN" ]; then
+        if [ "${TW_AUTO_SETUP:-0}" = "1" ]; then
+            NODE_BIN=$(install_node_local || true)
+        elif [ "${TW_SKIP_INSTALL_PROMPT:-0}" != "1" ] && [ -c /dev/tty ] && (: </dev/tty) 2>/dev/null; then
+            printf "\n  \033[38;5;222mOptional:\033[0m Node.js 18+ unlocks the full 6-tab studio & music box.\n"
+            printf "  Press \033[38;5;117m[I]\033[0m to auto-install Node.js (~/.local/node, no sudo), or \033[38;5;212m[Enter]\033[0m to continue: "
+            IFS= read -r -n 1 _SETUP_KEY </dev/tty || _SETUP_KEY=""
+            printf "\n"
+            if [ "$_SETUP_KEY" = "i" ] || [ "$_SETUP_KEY" = "I" ]; then
+                NODE_BIN=$(install_node_local || true)
+            fi
+        fi
+    fi
 fi
 if [ -n "$NODE_BIN" ]; then
     TMP_DIR=$(mktemp -d 2>/dev/null || mktemp -d -t 'tw')
