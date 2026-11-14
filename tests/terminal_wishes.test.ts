@@ -71,7 +71,7 @@ describe('parser', () => {
     expect(wish.meta.recipient_handle).toBe('dissanayakepinky');
     expect(wish.meta.sender_handle).toBe('dulithdivisekara');
     expect(wish.meta.github_url).toBe('https://github.com/dulithdivisekara');
-    expect(wish.meta.version).toBe('v1.6.1');
+    expect(wish.meta.version).toBe('v1.6.2');
     expect(wish.footer).toContain('Dulith Divisekara');
   });
 
@@ -281,7 +281,7 @@ describe('cross-pc portability & fallback templates', () => {
       for (const content of [sh, ps1, html]) {
         expect(content).not.toMatch(/\{\{[A-Z0-9_]+\}\}/);
         expect(content).toContain('https://github.com/dulithdivisekara');
-        expect(content).toContain('v1.6.1');
+        expect(content).toContain('v1.6.2');
       }
       expect(sh).toContain('find_node18');
       expect(sh).toContain('install_node_local');
@@ -291,12 +291,19 @@ describe('cross-pc portability & fallback templates', () => {
       expect(ps1).toContain('Install-NodeLocal');
       expect(ps1).not.toContain('[Console]::Write("`a")');
 
-      // Spoiler-free Liquid Glass web launchpad checks
+      // Spoiler-free Liquid Glass web launchpad, OG card, favicon & drag slider checks
       expect(html).not.toMatch(/happy\s+birthday/i);
       expect(html).not.toContain('Happy December');
       expect(html).not.toContain('musicBtn');
+      expect(html).toContain('<title>For Pinky • &gt;_</title>');
+      expect(html).toContain('og:image');
+      expect(html).toContain('/og.png');
+      expect(html).toContain('/favicon.png');
+      expect(html).toContain('__stopLoadingFavicon');
       expect(html).toContain('tw-liquid-lens');
-      expect(html).toContain('backdrop-filter');
+      expect(html).toContain('tw-thumb-lens');
+      expect(html).toContain('setPointerCapture');
+      expect(html).toContain('buildOpticalMaps');
       expect(html).toContain('Auto-Setup Mode');
     } finally {
       fs.rmSync(tmpDir, { recursive: true, force: true });
