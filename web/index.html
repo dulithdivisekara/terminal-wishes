@@ -5,8 +5,20 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
   <title>terminal-wishes | &gt;_</title>
   <meta name="description" content="terminal-wishes — Interactive cross-platform terminal wish portal for macOS, Linux, and Windows." />
-  <meta name="theme-color" content="#f2f4f8" media="(prefers-color-scheme: light)" />
-  <meta name="theme-color" content="#0a0b10" media="(prefers-color-scheme: dark)" />
+  <meta id="themeColorMeta" name="theme-color" content="#f2f4f8" />
+  <script>
+    (function () {
+      try {
+        var t = localStorage.getItem('tw-theme') || 'auto';
+        var d = t === 'dark' || (t === 'auto' && window.matchMedia('(prefers-color-scheme: dark)').matches);
+        if (t === 'light' || t === 'dark') {
+          document.documentElement.setAttribute('data-theme', t);
+        }
+        var m = document.getElementById('themeColorMeta');
+        if (m) m.setAttribute('content', d ? '#090a10' : '#f2f4f8');
+      } catch (e) {}
+    })();
+  </script>
   <link id="favicon" rel="icon" type="image/png" href="/favicon.png?v={{VERSION}}" />
   <link rel="shortcut icon" href="/favicon.ico?v={{VERSION}}" />
   <link rel="apple-touch-icon" sizes="180x180" href="/apple-touch-icon.png?v={{VERSION}}" />
@@ -119,7 +131,7 @@
     }
 
     @media (prefers-color-scheme: dark) {
-      :root {
+      :root:not([data-theme="light"]) {
         --bg-base: #090a10;
         --mesh-1: rgba(255, 92, 138, 0.34);
         --mesh-2: rgba(56, 189, 248, 0.30);
@@ -149,6 +161,91 @@
         --glass-shadow: 0 22px 54px rgba(0, 0, 0, 0.46), 0 4px 12px rgba(0, 0, 0, 0.25);
         --thumb-shadow: 0 3px 14px rgba(0, 0, 0, 0.35), inset 0 1px 0 rgba(255, 255, 255, 0.26);
         --sheet-shadow: 0 28px 72px rgba(0, 0, 0, 0.54), 0 1px 3px rgba(0, 0, 0, 0.32);
+      }
+    }
+
+    :root[data-theme="light"] {
+      color-scheme: light;
+      --bg-base: #f2f4f8;
+      --mesh-1: rgba(255, 130, 166, 0.50);
+      --mesh-2: rgba(78, 192, 250, 0.44);
+      --mesh-3: rgba(167, 132, 255, 0.36);
+
+      --label: #1c1c1e;
+      --label-secondary: #48484a;
+      --label-tertiary: #636366;
+      --accent: #0066d6;
+      --accent-hover: #0052ad;
+      --accent-fg: #ffffff;
+      --ok-tint: #177a2b;
+
+      --content-surface: linear-gradient(155deg, rgba(255, 255, 255, 0.50) 0%, rgba(255, 255, 255, 0.24) 100%);
+      --content-elevated: rgba(255, 255, 255, 0.48);
+      --content-well: rgba(242, 245, 252, 0.52);
+      --separator: rgba(60, 60, 67, 0.14);
+
+      --glass-bg: rgba(255, 255, 255, 0.44);
+      --glass-bg-strong: rgba(255, 255, 255, 0.72);
+      --glass-thumb: rgba(255, 255, 255, 0.36);
+      --glass-border: rgba(255, 255, 255, 0.78);
+      --glass-rim-top: rgba(255, 255, 255, 0.96);
+      --glass-rim-bottom: rgba(255, 255, 255, 0.38);
+      --glass-chroma-left: rgba(255, 143, 171, 0.22);
+      --glass-chroma-right: rgba(90, 200, 250, 0.24);
+      --glass-shadow: 0 20px 52px rgba(17, 24, 39, 0.10), 0 2px 10px rgba(17, 24, 39, 0.05);
+      --thumb-shadow: 0 3px 14px rgba(0, 0, 0, 0.10), inset 0 1px 0.5px rgba(255, 255, 255, 0.85), inset 0 -1px 0.5px rgba(0, 0, 0, 0.06);
+      --sheet-shadow: 0 24px 64px rgba(15, 23, 42, 0.11), 0 1px 4px rgba(15, 23, 42, 0.05);
+    }
+
+    :root[data-theme="dark"] {
+      color-scheme: dark;
+      --bg-base: #090a10;
+      --mesh-1: rgba(255, 92, 138, 0.34);
+      --mesh-2: rgba(56, 189, 248, 0.30);
+      --mesh-3: rgba(167, 139, 250, 0.30);
+
+      --label: #f5f5f7;
+      --label-secondary: #d1d1d6;
+      --label-tertiary: #9898a2;
+      --accent: #0a74e6;
+      --accent-hover: #2585f0;
+      --accent-fg: #ffffff;
+      --ok-tint: #1c8234;
+
+      --content-surface: linear-gradient(155deg, rgba(44, 46, 62, 0.52) 0%, rgba(22, 24, 34, 0.40) 100%);
+      --content-elevated: rgba(56, 58, 76, 0.50);
+      --content-well: rgba(12, 14, 22, 0.58);
+      --separator: rgba(255, 255, 255, 0.15);
+
+      --glass-bg: rgba(38, 40, 54, 0.50);
+      --glass-bg-strong: rgba(44, 46, 60, 0.72);
+      --glass-thumb: rgba(255, 255, 255, 0.16);
+      --glass-border: rgba(255, 255, 255, 0.22);
+      --glass-rim-top: rgba(255, 255, 255, 0.44);
+      --glass-rim-bottom: rgba(255, 255, 255, 0.12);
+      --glass-chroma-left: rgba(255, 112, 150, 0.18);
+      --glass-chroma-right: rgba(56, 189, 248, 0.20);
+      --glass-shadow: 0 22px 54px rgba(0, 0, 0, 0.46), 0 4px 12px rgba(0, 0, 0, 0.25);
+      --thumb-shadow: 0 3px 14px rgba(0, 0, 0, 0.35), inset 0 1px 0 rgba(255, 255, 255, 0.26);
+      --sheet-shadow: 0 28px 72px rgba(0, 0, 0, 0.54), 0 1px 3px rgba(0, 0, 0, 0.32);
+    }
+
+    .theme-transitioning,
+    .theme-transitioning *,
+    .theme-transitioning *::before,
+    .theme-transitioning *::after {
+      transition: background-color 240ms cubic-bezier(0.16, 1, 0.3, 1),
+                  color 240ms cubic-bezier(0.16, 1, 0.3, 1),
+                  border-color 240ms cubic-bezier(0.16, 1, 0.3, 1),
+                  box-shadow 240ms cubic-bezier(0.16, 1, 0.3, 1) !important;
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+      .theme-transitioning,
+      .theme-transitioning *,
+      .theme-transitioning *::before,
+      .theme-transitioning *::after {
+        transition: none !important;
       }
     }
 
@@ -286,12 +383,10 @@
       .top-bar { padding: 8px 12px; gap: 8px; }
       .brand { font-size: 13.5px; gap: 7px; }
       .brand-icon { width: 24px; height: 24px; font-size: 10px; border-radius: 7px; }
-      .tagline-pill { font-size: 11.5px; }
     }
     @media (max-width: 350px) {
       .top-bar { padding: 7px 11px; gap: 6px; }
       .brand { font-size: 13px; }
-      .tagline-pill { font-size: 11px; }
     }
     .brand-icon {
       width: 28px;
@@ -314,14 +409,75 @@
       object-fit: cover;
       display: block;
     }
-    .tagline-pill {
-      font-size: 12.5px;
-      font-weight: 500;
+
+    /* Inner Liquid Glass Theme Selector Control */
+    .theme-toggle {
+      position: relative;
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      height: 28px;
+      padding: 0 10px;
+      border-radius: 9999px;
+      background: var(--content-well);
+      border: 1px solid var(--glass-border);
+      box-shadow: inset 0 1px 0 var(--glass-rim-top);
       color: var(--label-secondary);
-      white-space: nowrap;
-      min-width: 0;
-      overflow: hidden;
-      text-overflow: ellipsis;
+      font-family: var(--font-sans);
+      font-size: 12px;
+      font-weight: 500;
+      letter-spacing: -0.01em;
+      cursor: pointer;
+      user-select: none;
+      -webkit-user-select: none;
+      touch-action: manipulation;
+      transition: background-color 160ms ease, color 160ms ease, border-color 160ms ease;
+    }
+    .theme-toggle:hover {
+      background: var(--content-elevated);
+      color: var(--label);
+    }
+    .theme-toggle:active {
+      transform: scale(0.97);
+    }
+    .theme-toggle::before {
+      content: "";
+      position: absolute;
+      inset: -8px -8px;
+      min-width: 44px;
+      min-height: 44px;
+      pointer-events: auto;
+    }
+    .theme-icon-wrap {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      width: 15px;
+      height: 15px;
+      flex-shrink: 0;
+    }
+    .theme-icon {
+      display: none;
+      width: 15px;
+      height: 15px;
+    }
+    :root:not([data-theme]) .icon-system,
+    :root[data-theme="auto"] .icon-system {
+      display: block;
+    }
+    :root[data-theme="light"] .icon-light {
+      display: block;
+    }
+    :root[data-theme="dark"] .icon-dark {
+      display: block;
+    }
+    @media (max-width: 480px) {
+      .theme-toggle {
+        padding: 0 8px;
+      }
+      .theme-label {
+        display: none;
+      }
     }
 
     /* Hero Title */
@@ -459,6 +615,7 @@
     .seg-btn:focus-visible,
     .primary-btn:focus-visible,
     .quiet-btn:focus-visible,
+    .theme-toggle:focus-visible,
     summary:focus-visible,
     .footer-links a:focus-visible {
       outline: 2px solid var(--accent);
@@ -830,7 +987,30 @@
         </span>
         <span>terminal-wishes</span>
       </div>
-      <span class="tagline-pill">For loved ones</span>
+      <button class="theme-toggle" id="themeToggleBtn" type="button" aria-label="Current theme: Auto. Click to switch theme." title="Switch theme (Auto / Light / Dark)">
+        <span class="theme-icon-wrap" aria-hidden="true">
+          <svg class="theme-icon icon-system" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <rect x="2" y="3" width="20" height="14" rx="2" ry="2"></rect>
+            <line x1="8" y1="21" x2="16" y2="21"></line>
+            <line x1="12" y1="17" x2="12" y2="21"></line>
+          </svg>
+          <svg class="theme-icon icon-light" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <circle cx="12" cy="12" r="4.5"></circle>
+            <line x1="12" y1="1.5" x2="12" y2="4.5"></line>
+            <line x1="12" y1="19.5" x2="12" y2="22.5"></line>
+            <line x1="4.22" y1="4.22" x2="6.34" y2="6.34"></line>
+            <line x1="17.66" y1="17.66" x2="19.78" y2="19.78"></line>
+            <line x1="1.5" y1="12" x2="4.5" y2="12"></line>
+            <line x1="19.5" y1="12" x2="22.5" y2="12"></line>
+            <line x1="4.22" y1="19.78" x2="6.34" y2="17.66"></line>
+            <line x1="17.66" y1="6.34" x2="19.78" y2="4.22"></line>
+          </svg>
+          <svg class="theme-icon icon-dark" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"></path>
+          </svg>
+        </span>
+        <span class="theme-label" id="themeLabel">Auto</span>
+      </button>
     </header>
 
     <section class="hero">
@@ -918,11 +1098,11 @@
     </section>
 
     <footer class="footer-links">
-      <a href="https://github.com/dulithdivisekara/terminal-wishes" target="_blank" rel="noreferrer">
+      <a href="{{GITHUB_URL}}" target="_blank" rel="noreferrer">
         <svg width="15" height="15" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
           <path fill-rule="evenodd" clip-rule="evenodd" d="M12 2C6.477 2 2 6.484 2 12.017c0 4.425 2.865 8.18 6.839 9.504.5.092.682-.217.682-.483 0-.237-.008-.868-.013-1.703-2.782.605-3.369-1.343-3.369-1.343-.454-1.158-1.11-1.466-1.11-1.466-.908-.62.069-.608.069-.608 1.003.07 1.53 1.032 1.53 1.032.892 1.53 2.341 1.088 2.91.832.092-.647.35-1.088.636-1.338-2.22-.253-4.555-1.113-4.555-4.951 0-1.093.39-1.988 1.029-2.688-.103-.253-.446-1.272.098-2.65 0 0 .84-.27 2.75 1.026A9.564 9.564 0 0112 6.844c.85.004 1.705.115 2.504.337 1.909-1.296 2.747-1.027 2.747-1.027.546 1.379.202 2.398.1 2.651.64.7 1.028 1.595 1.028 2.688 0 3.848-2.339 4.695-4.566 4.943.359.309.678.92.678 1.855 0 1.338-.012 2.419-.012 2.747 0 .268.18.58.688.482A10.019 10.019 0 0022 12.017C22 6.484 17.522 2 12 2z" />
         </svg>
-        <span>dulithdivisekara/terminal-wishes</span>
+        <span>dulithdivisekara</span>
       </a>
       <span class="version-pill">⌘ {{VERSION}}</span>
     </footer>
@@ -1428,6 +1608,72 @@
       syncGlassOpticalFilters();
       if (window.__stopLoadingFavicon) setTimeout(window.__stopLoadingFavicon, 260);
     });
+  </script>
+
+  <!-- Liquid Glass Theme Selector Controller -->
+  <script>
+    (function () {
+      const THEMES = ['auto', 'light', 'dark'];
+      const LABELS = { auto: 'Auto', light: 'Light', dark: 'Dark' };
+      const NEXT_THEMES = { auto: 'light', light: 'dark', dark: 'auto' };
+      const btn = document.getElementById('themeToggleBtn');
+      const label = document.getElementById('themeLabel');
+      const meta = document.getElementById('themeColorMeta');
+      if (!btn) return;
+
+      function getSavedTheme() {
+        try {
+          return localStorage.getItem('tw-theme') || 'auto';
+        } catch (e) {
+          return 'auto';
+        }
+      }
+
+      function saveTheme(val) {
+        try {
+          if (val === 'auto') {
+            localStorage.removeItem('tw-theme');
+          } else {
+            localStorage.setItem('tw-theme', val);
+          }
+        } catch (e) {}
+      }
+
+      function applyTheme(theme, animate) {
+        if (animate) {
+          document.documentElement.classList.add('theme-transitioning');
+          setTimeout(() => {
+            document.documentElement.classList.remove('theme-transitioning');
+          }, 240);
+        }
+        if (theme === 'auto') {
+          document.documentElement.removeAttribute('data-theme');
+        } else {
+          document.documentElement.setAttribute('data-theme', theme);
+        }
+        if (label) label.textContent = LABELS[theme] || 'Auto';
+        const isDark = theme === 'dark' || (theme === 'auto' && window.matchMedia('(prefers-color-scheme: dark)').matches);
+        if (meta) meta.setAttribute('content', isDark ? '#090a10' : '#f2f4f8');
+        const next = NEXT_THEMES[theme] || 'auto';
+        btn.setAttribute('aria-label', `Current theme: ${LABELS[theme]}. Click to switch to ${LABELS[next]}.`);
+      }
+
+      btn.addEventListener('click', () => {
+        const cur = getSavedTheme();
+        const next = NEXT_THEMES[cur] || 'auto';
+        saveTheme(next);
+        applyTheme(next, true);
+      });
+
+      // System preference change listener
+      window.matchMedia('(prefers-color-scheme: dark)').addEventListener('change', () => {
+        if (getSavedTheme() === 'auto') {
+          applyTheme('auto', false);
+        }
+      });
+
+      applyTheme(getSavedTheme(), false);
+    })();
   </script>
 </body>
 </html>
