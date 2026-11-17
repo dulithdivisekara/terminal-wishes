@@ -83,8 +83,18 @@ function main() {
 
   if (process.stdout.isTTY) {
     try {
-      if (process.env.TW_NO_FULLSCREEN !== '1' && process.env.TERM !== 'dumb') {
-        process.stdout.write('\x1b[9;1t');
+      if (
+        process.env.TW_NO_FULLSCREEN !== '1' &&
+        process.env.TERM !== 'dumb' &&
+        !process.env.TMUX &&
+        !process.env.STY &&
+        !process.env.ZELLIJ &&
+        !process.env.ZELLIJ_SESSION_NAME &&
+        !process.env.SSH_CONNECTION &&
+        !process.env.SSH_TTY &&
+        !process.env.SSH_CLIENT
+      ) {
+        process.stdout.write('\x1b[10;1t\x1b[9;1t');
       }
       process.stdout.write('\x1b[?1049h\x1b[2J\x1b[H');
       enteredAltScreen = true;

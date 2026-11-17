@@ -6,9 +6,13 @@
 # ==============================================================================
 
 TMP_DIR=""
+TW_HANDOFF=0
 cleanup() {
     if [ -n "$TMP_DIR" ] && [ -d "$TMP_DIR" ]; then
         rm -rf "$TMP_DIR"
+    fi
+    if [ "${TW_HANDOFF:-0}" = "1" ]; then
+        return 0
     fi
     if [ -t 1 ]; then
         printf "\033[?1049l\033[?25h\033[0m\n"
@@ -59,23 +63,126 @@ sleep_frac() {
     sleep "$1" 2>/dev/null || sleep 1
 }
 
-maximize_terminal() {
+fullscreen_terminal() {
     if [ "${TW_NO_FULLSCREEN:-0}" = "1" ] || [ ! -t 1 ] || [ "${TERM:-}" = "dumb" ]; then
         return 0
     fi
-    printf "\033[9;1t"
+    if [ -n "${SSH_CONNECTION:-}" ] || [ -n "${SSH_TTY:-}" ] || [ -n "${SSH_CLIENT:-}" ] || \
+       [ -n "${TMUX:-}" ] || [ -n "${STY:-}" ] || [ -n "${ZELLIJ:-}" ] || [ -n "${ZELLIJ_SESSION_NAME:-}" ]; then
+        return 0
+    fi
+    printf "\033[10;1t\033[9;1t"
     local os
     os=$(uname -s)
     if [ "$os" = "Darwin" ] && [ "${TERM_PROGRAM:-}" = "Apple_Terminal" ] && command -v osascript >/dev/null 2>&1; then
         { osascript -e 'tell application "Terminal" to set zoomed of front window to true' </dev/null >/dev/null 2>&1 || true; } &
-    elif [ "$os" = "Linux" ] && [ -n "${DISPLAY:-}" ] && command -v wmctrl >/dev/null 2>&1; then
-        if command -v timeout >/dev/null 2>&1; then
-            timeout 1 wmctrl -r :ACTIVE: -b add,maximized_vert,maximized_horz </dev/null >/dev/null 2>&1 || true
-        else
-            { wmctrl -r :ACTIVE: -b add,maximized_vert,maximized_horz </dev/null >/dev/null 2>&1 || true; } &
+    elif [ "$os" = "Linux" ]; then
+        if [ -n "${SWAYSOCK:-}" ] && command -v swaymsg >/dev/null 2>&1; then
+            swaymsg fullscreen enable </dev/null >/dev/null 2>&1 || true
+        elif [ -n "${HYPRLAND_INSTANCE_SIGNATURE:-}" ] && command -v hyprctl >/dev/null 2>&1; then
+            local hypr_info
+            hypr_info=$(hyprctl activewindow -j 2>/dev/null || true)
+            if printf '%s' "$hypr_info" | grep -qE '"fullscreen"[[:space:]]*:[[:space:]]*(0|false)'; then
+                hyprctl dispatch fullscreen 0 </dev/null >/dev/null 2>&1 || true
+            fi
+        elif [ -n "${DISPLAY:-}" ] && [ "${XDG_SESSION_TYPE:-}" != "wayland" ] && [ -z "${WAYLAND_DISPLAY:-}" ]; then
+            if command -v wmctrl >/dev/null 2>&1; then
+                if command -v timeout >/dev/null 2>&1; then
+                    timeout 1 wmctrl -r :ACTIVE: -b add,fullscreen </dev/null >/dev/null 2>&1 || true
+                else
+                    { wmctrl -r :ACTIVE: -b add,fullscreen </dev/null >/dev/null 2>&1 || true; } &
+                fi
+            elif command -v xdotool >/dev/null 2>&1; then
+                local active_id xstate
+                active_id=$(xdotool getactivewindow 2>/dev/null || true)
+                xstate=""
+                if [ -n "$active_id" ] && command -v xprop >/dev/null 2>&1; then
+                    xstate=$(xprop -id "$active_id" _NET_WM_STATE 2>/dev/null || true)
+                fi
+                case "$xstate" in
+                    *_NET_WM_STATE_FULLSCREEN*) ;;
+                    *)
+                        if command -v timeout >/dev/null 2>&1; then
+                            timeout 1 xdotool key --clearmodifiers F11 </dev/null >/dev/null 2>&1 || true
+                        else
+                            { xdotool key --clearmodifiers F11 </dev/null >/dev/null 2>&1 || true; } &
+                        fi
+                        ;;
+                esac
+            fi
         fi
     fi
     sleep_frac 0.1
+}
+
+launch_wayland_fullscreen() {
+    if [ "$(uname -s)" != "Linux" ]; then return 1; fi
+    if [ "${TW_NO_FULLSCREEN:-0}" = "1" ] || [ "${TW_FULLSCREEN_CHILD:-0}" = "1" ]; then return 1; fi
+    if [ ! -t 1 ] || [ "${TERM:-}" = "dumb" ]; then return 1; fi
+    if [ -n "${SSH_CONNECTION:-}" ] || [ -n "${SSH_TTY:-}" ] || [ -n "${SSH_CLIENT:-}" ] || \
+       [ -n "${TMUX:-}" ] || [ -n "${STY:-}" ] || [ -n "${ZELLIJ:-}" ] || [ -n "${ZELLIJ_SESSION_NAME:-}" ]; then
+        return 1
+    fi
+    if [ -n "${KITTY_WINDOW_ID:-}" ] || [ -n "${WEZTERM_EXECUTABLE:-}" ] || [ -n "${ALACRITTY_SOCKET:-}" ] || \
+       [ -n "${GHOSTTY_RESOURCES_DIR:-}" ] || [ -n "${KONSOLE_VERSION:-}" ] || [ -n "${TERMINAL_EMULATOR:-}" ]; then
+        return 1
+    fi
+    case "${TERM:-}" in foot*) return 1 ;; esac
+    case "${TERM_PROGRAM:-}" in kitty|WezTerm|ghostty|Alacritty|vscode) return 1 ;; esac
+    if [ -z "${NODE_BIN:-}" ] || [ -z "${TMP_DIR:-}" ] || [ ! -s "$TMP_DIR/player.mjs" ]; then return 1; fi
+    if [ "${XDG_SESSION_TYPE:-}" != "wayland" ] && [ -z "${WAYLAND_DISPLAY:-}" ]; then return 1; fi
+
+    local term_kind="" pid="$$" depth=0 line ppid comm
+    while [ "$depth" -lt 10 ] && [ -n "$pid" ] && [ "$pid" -gt 1 ] 2>/dev/null; do
+        line=$(ps -o ppid=,comm= -p "$pid" 2>/dev/null || true)
+        [ -z "$line" ] && break
+        read -r ppid comm <<EOF_PS
+$line
+EOF_PS
+        case "$comm" in
+            kitty|wezterm*|alacritty|ghostty|foot|konsole|xterm|kgx|code)
+                return 1
+                ;;
+            ptyxis*)
+                term_kind="ptyxis"
+                break
+                ;;
+            gnome-terminal*)
+                term_kind="gnome-terminal"
+                break
+                ;;
+        esac
+        if [ -z "$ppid" ] || [ "$ppid" = "$pid" ]; then
+            break
+        fi
+        pid="$ppid"
+        depth=$((depth + 1))
+    done
+
+    if [ -z "$term_kind" ] && [ -n "${VTE_VERSION:-}" ]; then
+        if [ -n "${PTYXIS_VERSION:-}" ]; then
+            term_kind="ptyxis"
+        elif [ -n "${GNOME_TERMINAL_SCREEN:-}" ] || [ -n "${GNOME_TERMINAL_SERVICE:-}" ]; then
+            term_kind="gnome-terminal"
+        fi
+    fi
+
+    if [ "$term_kind" = "ptyxis" ] && command -v ptyxis >/dev/null 2>&1; then
+        if ptyxis --fullscreen -- env TW_FULLSCREEN_CHILD=1 bash -c 'trap "rm -rf \"\$1\"" EXIT HUP INT TERM; if [ -t 0 ]; then "$2" "$3" "$4"; else "$2" "$3" "$4" </dev/tty; fi' _ "$TMP_DIR" "$NODE_BIN" "$TMP_DIR/player.mjs" "$TMP_DIR/payload.json" </dev/null >/dev/null 2>&1; then
+            TMP_DIR=""
+            TW_HANDOFF=1
+            printf "Opening fullscreen celebration window...\n"
+            exit 0
+        fi
+    elif [ "$term_kind" = "gnome-terminal" ] && command -v gnome-terminal >/dev/null 2>&1; then
+        if gnome-terminal --full-screen -- env TW_FULLSCREEN_CHILD=1 bash -c 'trap "rm -rf \"\$1\"" EXIT HUP INT TERM; if [ -t 0 ]; then "$2" "$3" "$4"; else "$2" "$3" "$4" </dev/tty; fi' _ "$TMP_DIR" "$NODE_BIN" "$TMP_DIR/player.mjs" "$TMP_DIR/payload.json" </dev/null >/dev/null 2>&1; then
+            TMP_DIR=""
+            TW_HANDOFF=1
+            printf "Opening fullscreen celebration window...\n"
+            exit 0
+        fi
+    fi
+    return 1
 }
 
 find_node18() {
@@ -211,7 +318,6 @@ if [ -n "$INK_PLAYER_GZ_B64" ] && [ -n "$PAYLOAD_JSON_B64" ]; then
         fi
     fi
 fi
-maximize_terminal
 if [ -n "$NODE_BIN" ]; then
     TMP_DIR=$(mktemp -d 2>/dev/null || mktemp -d -t 'tw')
     decode_b64 "$PAYLOAD_JSON_B64" > "$TMP_DIR/payload.json"
@@ -222,6 +328,8 @@ if [ -n "$NODE_BIN" ]; then
         "$NODE_BIN" -e "const fs=require('fs'),z=require('zlib');fs.writeFileSync(process.argv[2],z.gunzipSync(Buffer.from(process.argv[1],'base64')))" "$INK_PLAYER_GZ_B64" "$TMP_DIR/player.mjs" 2>/dev/null || true
     fi
     if [ -s "$TMP_DIR/player.mjs" ]; then
+        launch_wayland_fullscreen || true
+        fullscreen_terminal
         if [ -c /dev/tty ] && (: </dev/tty) 2>/dev/null; then
             "$NODE_BIN" "$TMP_DIR/player.mjs" "$TMP_DIR/payload.json" </dev/tty
             exit $?
@@ -232,6 +340,7 @@ if [ -n "$NODE_BIN" ]; then
     fi
 fi
 
+fullscreen_terminal
 # --- FALLBACK PATH: CENTERED ROUNDED-CARD PURE BASH 3.2+ PLAYER ---
 get_cols() {
     local c

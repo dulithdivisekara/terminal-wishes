@@ -625,7 +625,7 @@ export const WishPlayer: React.FC<{ payload: WishPayload; onExit?: () => void }>
   const senderName = payload.sender || 'Unahapuluwa';
   const senderHandle = (payload.senderHandle || 'dulithdivisekara').replace(/^@+/, '');
   const recipientHandle = (payload.recipientHandle || 'dissanayakepinky').replace(/^@+/, '');
-  const versionStr = payload.version || 'v1.10.0';
+  const versionStr = payload.version || 'v1.11.0';
   const githubTarget = payload.githubUrl || 'https://github.com/dulithdivisekara';
 
   const recipientInstaLink = osc8Link(`${ICONS.profile} ${recipientHandle}`, payload.recipientUrl);
@@ -1059,7 +1059,7 @@ export const WishPlayer: React.FC<{ payload: WishPayload; onExit?: () => void }>
                 {tab === 3 && (
                   <Box flexDirection="column" gap={1}>
                     <Text bold color="#A8FF78">
-                      {ICONS.command} RELEASE v1.10.0 — TERMINAL-WISHES CHANGELOG
+                      {ICONS.command} RELEASE v1.11.0 — TERMINAL-WISHES CHANGELOG
                     </Text>
                     <Box flexDirection="column">
                       {RELEASE_CHANGELOG.map((item) => (

@@ -123,30 +123,78 @@ function Install-NodeLocal {
 }
 
 function Optimize-TerminalFullscreen {
-    if (($env:TW_NO_FULLSCREEN -eq "1") -or [Console]::IsOutputRedirected -or ($env:TERM -eq "dumb")) {
+    if (($env:TW_NO_FULLSCREEN -eq "1") -or [Console]::IsOutputRedirected -or ($env:TERM -eq "dumb") -or $env:SSH_CONNECTION -or $env:SSH_TTY -or $env:SSH_CLIENT -or (-not [Environment]::UserInteractive) -or ($env:TERM_PROGRAM -eq "vscode")) {
         return
     }
     $esc = [char]27
-    Write-Host -NoNewline "${esc}[9;1t"
-    if (-not ('TW.WinAPI' -as [type])) {
-        try {
+    $sentToggle = $false
+    try {
+        if (-not ('TW.WinAPI' -as [type])) {
             Add-Type -MemberDefinition @'
+[StructLayout(LayoutKind.Sequential)] public struct RECT { public int Left, Top, Right, Bottom; }
+[StructLayout(LayoutKind.Sequential)] public struct MONITORINFO { public int cbSize; public RECT rcMonitor; public RECT rcWork; public uint dwFlags; }
 [DllImport("kernel32.dll")] public static extern IntPtr GetConsoleWindow();
+[DllImport("user32.dll")] public static extern IntPtr GetForegroundWindow();
 [DllImport("user32.dll")] [return: MarshalAs(UnmanagedType.Bool)] public static extern bool IsWindowVisible(IntPtr hWnd);
 [DllImport("user32.dll")] [return: MarshalAs(UnmanagedType.Bool)] public static extern bool ShowWindow(IntPtr hWnd, int nCmdShow);
+[DllImport("user32.dll")] [return: MarshalAs(UnmanagedType.Bool)] public static extern bool GetWindowRect(IntPtr hWnd, out RECT lpRect);
+[DllImport("user32.dll")] public static extern IntPtr MonitorFromWindow(IntPtr hWnd, uint dwFlags);
+[DllImport("user32.dll")] [return: MarshalAs(UnmanagedType.Bool)] public static extern bool GetMonitorInfo(IntPtr hMonitor, ref MONITORINFO lpmi);
+[DllImport("user32.dll")] public static extern void keybd_event(byte bVk, byte bScan, uint dwFlags, UIntPtr dwExtraInfo);
+[DllImport("user32.dll", CharSet = CharSet.Auto)] public static extern int GetClassName(IntPtr hWnd, System.Text.StringBuilder lpClassName, int nMaxCount);
 '@ -Name WinAPI -Namespace TW
-        } catch {}
-    }
-    try {
-        $hwnd = [TW.WinAPI]::GetConsoleWindow()
-        if ($hwnd -ne [IntPtr]::Zero -and [TW.WinAPI]::IsWindowVisible($hwnd)) {
-            [void][TW.WinAPI]::ShowWindow($hwnd, 3)
+        }
+        $hwnd = [IntPtr]::Zero
+        if ($env:WT_SESSION) {
+            $fg = [TW.WinAPI]::GetForegroundWindow()
+            if ($fg -ne [IntPtr]::Zero) {
+                $sb = New-Object System.Text.StringBuilder 256
+                [void][TW.WinAPI]::GetClassName($fg, $sb, $sb.Capacity)
+                if ($sb.ToString() -eq "CASCADIA_HOSTING_WINDOW_CLASS") {
+                    $hwnd = $fg
+                }
+            }
+        } else {
+            $con = [TW.WinAPI]::GetConsoleWindow()
+            if ($con -ne [IntPtr]::Zero -and [TW.WinAPI]::IsWindowVisible($con)) {
+                $hwnd = $con
+            }
+        }
+        if ($hwnd -and $hwnd -ne [IntPtr]::Zero) {
+            $rect = New-Object TW.WinAPI+RECT
+            $mi = New-Object TW.WinAPI+MONITORINFO
+            $mi.cbSize = [System.Runtime.InteropServices.Marshal]::SizeOf($mi)
+            $hMon = [TW.WinAPI]::MonitorFromWindow($hwnd, 2)
+            if ($hMon -ne [IntPtr]::Zero -and [TW.WinAPI]::GetWindowRect($hwnd, [ref]$rect) -and [TW.WinAPI]::GetMonitorInfo($hMon, [ref]$mi)) {
+                $isFs = ($rect.Left -ge $mi.rcMonitor.Left) -and ($rect.Top -ge $mi.rcMonitor.Top) -and (($rect.Right - $rect.Left) -ge ($mi.rcMonitor.Right - $mi.rcMonitor.Left)) -and (($rect.Bottom - $rect.Top) -ge ($mi.rcMonitor.Bottom - $mi.rcMonitor.Top))
+                if (-not $isFs) {
+                    if ($env:WT_SESSION) {
+                        # VK_F11 = 0x7A
+                        [TW.WinAPI]::keybd_event(0x7A, 0, 0, [UIntPtr]::Zero)
+                        [TW.WinAPI]::keybd_event(0x7A, 0, 0x0002, [UIntPtr]::Zero)
+                        $sentToggle = $true
+                    } elseif ([TW.WinAPI]::GetForegroundWindow() -eq $hwnd) {
+                        # Alt+Enter (VK_MENU = 0x12, VK_RETURN = 0x0D)
+                        [TW.WinAPI]::keybd_event(0x12, 0, 0, [UIntPtr]::Zero)
+                        [TW.WinAPI]::keybd_event(0x0D, 0, 0, [UIntPtr]::Zero)
+                        [TW.WinAPI]::keybd_event(0x0D, 0, 0x0002, [UIntPtr]::Zero)
+                        [TW.WinAPI]::keybd_event(0x12, 0, 0x0002, [UIntPtr]::Zero)
+                        $sentToggle = $true
+                    } else {
+                        [void][TW.WinAPI]::ShowWindow($hwnd, 3)
+                    }
+                }
+            }
         }
     } catch {}
-    Start-Sleep -Milliseconds 120
+    if (-not $sentToggle) {
+        Write-Host -NoNewline "${esc}[10;1t${esc}[9;1t"
+    }
+    Start-Sleep -Milliseconds 150
 }
 
 # --- PRIMARY PATH: LAUNCH EMBEDDED INK (REACT) UI (AUTO-SETUP DEFAULT) ---
+Optimize-TerminalFullscreen
 $nodeBin = $null
 if ($InkPlayerGzB64 -and $PayloadJsonB64) {
     $nodeBin = Find-Node18
@@ -158,7 +206,6 @@ if ($InkPlayerGzB64 -and $PayloadJsonB64) {
         }
     }
 }
-Optimize-TerminalFullscreen
 if ($nodeBin) {
     try {
         $tmpDir = Join-Path $env:TEMP ("tw-" + [System.Guid]::NewGuid().ToString("N").Substring(0, 8))
