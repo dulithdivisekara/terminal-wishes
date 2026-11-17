@@ -5,21 +5,21 @@
 export const FEATURE_FLAGS = {
   audioJukebox: true,    // [M] Play/Pause music box, [J] cycle tracks + live lyrics
   wishJarPinning: true,  // Tab 2: [P] pin favorite wishes into keepsake export
-  treatVoucher: true,    // Tab 3: Treat selector + claim stamp
-  miniQuiz: true,        // Tab 4: 3-question best-friend quiz + rank badge
-  releaseNotes: true,    // Tab 5: v2026.12.01 Pinky Changelog + [D] Hex secret decoder
-  fireworksShow: true,   // Tab 6: 2x4 Braille physics fireworks + [C] universal confetti burst
+  treatVoucher: false,   // Removed voucher tab
+  miniQuiz: true,        // Tab 3: funny 4-question Shanthi Akka quiz + rank badge
+  releaseNotes: true,    // Tab 4: v27.0 Shanthi Akka OS Changelog + [D] Hex secret decoder
+  fireworksShow: true,   // Tab 5: 2x4 Braille physics fireworks + [K] universal confetti burst
   keepsakeExport: true,  // [E] Bordered ASCII certificate saved to ~/pinky-dec01-wish.txt
   secretToast: true,     // [U] Unahapuluwa toast
 } as const;
 
 export const WISH_JAR_CARDS = [
-  'Happy 27th! Wishing you a clean sweep on your Master’s final exams — Senior Lecturer mode is officially ON.',
-  'Reminder from Unahapuluwa: stop skipping meals when you are buried in work. Eat on time!',
-  'Never stop travelling — there are way too many scenic spots and big life milestones waiting for you.',
-  'Even at 27, your random 16-year-old kid energy is still pretty cute (and way crazier now!).',
-  'Those evening calls on your way back to boarding are honestly the most relaxing part of my day.',
-  'I might be too skinny for heavy lifting, but you will always have my 100% emotional support.',
+  'Official reminder: stop drinking so much coffee, or poop might literally get stuck in your butt!',
+  'You keep calling yourself "slim" — yeah right, slim like an Ala goniya!',
+  'Still running iOS 18 on an iPhone 16 that supports iOS 27? Peak grandma energy at 27!',
+  'Please engineer a crane system to carry your massive bag from uni to the boarding house.',
+  'Say hi to your absolute bestie Queen Elizabeth today (we all know how much you adore her).',
+  'Ace your Master’s finals, Shanthi Akka — we are holding you to that Senior Lecturer easy-exam promise!',
 ];
 
 export interface TreatOption {
@@ -29,7 +29,7 @@ export interface TreatOption {
 
 export const TREAT_OPTIONS: TreatOption[] = [
   { name: 'Proper On-Time Meal Treat', note: 'Mandatory: no skipping lunch or dinner while working!' },
-  { name: 'Post-Exam Iced Coffee & Cake', note: 'To celebrate acing your Master’s finals & Senior Lecturer win' },
+  { name: 'Post-Exam Iced Coffee & Cake', note: 'To celebrate acing your Master’s finals & Senior Lecturer goal' },
   { name: 'Next Travel Pit-Stop Snack Box', note: 'Hand-picked fuel by Unahapuluwa for your next trip' },
 ];
 
@@ -43,25 +43,32 @@ export interface QuizQuestion {
 
 export const QUIZ_QUESTIONS: QuizQuestion[] = [
   {
-    q: '1/3: Who is turning 27 but still acts 16 half the time?',
-    opts: ['A) A strict professor', 'B) Pinky (Senior Lecturer!)', 'C) A random stranger'],
-    answer: 1,
-    okMsg: '100%! Cute kid energy, Senior Lecturer title.',
-    failMsg: 'Nope — definitely Pinky!',
-  },
-  {
-    q: '2/3: What is the #1 rule Pinky keeps breaking while working?',
-    opts: ['A) Taking meals on time', 'B) Evening boarding calls', 'C) Checking her phone'],
+    q: '1/4: Which iconic nickname wins the Hall of Fame?',
+    opts: ['A) Shanthi Akka', 'B) Unahapuli', 'C) Eladena'],
     answer: 0,
-    okMsg: 'Yes! Please actually eat your meals on time!',
-    failMsg: 'Wrong! Stop skipping meals when busy working!',
+    okMsg: 'Certified classic! Shanthi Akka takes the crown.',
+    failMsg: 'Close, but Shanthi Akka is undefeated!',
   },
   {
-    q: '3/3: Who is always there for emotional support (even if skinny)?',
-    opts: ['A) A gym bro', 'B) Unahapuluwa', 'C) Nobody'],
+    q: '2/4: Who is Pinky’s #1 all-time favorite bestie?',
+    opts: ['A) Queen Elizabeth', 'B) Iced Coffee', 'C) Her boarding house bed'],
+    answer: 0,
+    okMsg: 'Haha! Definitely besties with Queen Elizabeth (100% sarcasm).',
+    failMsg: 'Wrong! Obviously Queen Elizabeth (don’t glare at the screen).',
+  },
+  {
+    q: '3/4: How "slim" is Shanthi Akka really?',
+    opts: ['A) Twig skinny', 'B) Slim like an Ala goniya', 'C) Aerodynamic'],
     answer: 1,
-    okMsg: 'Always Unahapuluwa — crazier than ever!',
-    failMsg: 'Always Unahapuluwa!',
+    okMsg: '100% accurate! Certified Ala goniya energy.',
+    failMsg: 'Nice try — definitely slim like an Ala goniya!',
+  },
+  {
+    q: '4/4: Why does Pinky’s iPhone 16 still run iOS 18?',
+    opts: ['A) Waiting for iOS 27', 'B) Refusing to grow old', 'C) Too busy carrying a crane-sized bag'],
+    answer: 1,
+    okMsg: 'Update your phone, grandma! Happy 27th!',
+    failMsg: 'Update from iOS 18 already — you are 27 now!',
   },
 ];
 
@@ -71,13 +78,13 @@ export interface ChangelogEntry {
 }
 
 export const RELEASE_CHANGELOG: ChangelogEntry[] = [
-  { tag: 'FEAT', summary: 'Promoted to Senior Lecturer — now go ace those Master’s finals!' },
-  { tag: 'BUFF', summary: '27 going on 16 energy + endless travel destinations unlocked' },
-  { tag: 'FIX ', summary: 'Patched exam-stress tears; enforced on-time meals while working' },
-  { tag: 'NOTE', summary: 'Evening boarding-walk calls & Unahapuluwa support: always online' },
+  { tag: 'WARN', summary: 'Coffee intake limit enforced — avoid bathroom traffic jams!' },
+  { tag: 'FEAT', summary: 'Senior Lecturer easy-exam promise queued (pending Master’s pass)' },
+  { tag: 'BUG ', summary: 'iPhone 16 stuck on iOS 18; needs update to iOS 27 ASAP' },
+  { tag: 'TODO', summary: 'Design hydraulic crane to haul bag from uni to boarding house' },
 ];
 
-export const SECRET_DECODER_TEXT = 'Happy 27th Pinky! Eat on time, ace finals & keep travelling — Unahapuluwa';
+export const SECRET_DECODER_TEXT = 'Update iOS 18, skip extra coffee & bring the crane, Shanthi Akka! — Unahapuluwa';
 
 /**
  * Word-wraps paragraphs strictly without leading orphan spaces on wrapped lines.

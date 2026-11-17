@@ -15,7 +15,7 @@ sender: "Unahapuluwa"
 sender_handle: "dulithdivisekara"
 sender_url: "https://www.instagram.com/dulithdivisekara/"
 github_url: "https://github.com/dulithdivisekara"
-version: "v1.9.1"
+version: "v1.9.2"
 audio_url: "https://pinky.dulith.me/audio/birthday-song-pinky.mp3"
 ---
 
@@ -29,7 +29,7 @@ Happy 27th Birthday!
 
 First off, thank you for everything — for all the help with my academics, the life advice, and just being there. One day you blamed me and said, "I'm not your crazy friend," and honestly that really hurt on that day. But looking at us now, it's definitely not like that anymore — if anything, we're even crazier!
 
-Even though you're 27 now, half the time you still act like you're 16, and honestly that's pretty cute — sometimes you're still just a kid to me. I still remember how you cried like a child when exam stress hit hard. Just keep in mind you have to ace these Master's final exams now — especially since you just landed the Senior Lecturer position! Wishing you all the very best for your exams and everything ahead.
+Even though you're 27 now, half the time you still act like you're 16, and honestly that's pretty cute — sometimes you're still just a kid to me. I still remember how you cried like a child when exam stress hit hard. Just keep in mind you have to ace these Master's final exams first — and don't forget your promise that once you get appointed as a Senior Lecturer after your Master's, you'll make exams easier! Wishing you all the very best for your exams and everything ahead.
 
 Don't ever stop travelling either. You still have so many destinations to visit — not just scenic places, but big life achievements too.
 
