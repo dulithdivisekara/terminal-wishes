@@ -72,7 +72,7 @@ describe('parser', () => {
     expect(wish.meta.recipient_handle).toBe('dissanayakepinky');
     expect(wish.meta.sender_handle).toBe('dulithdivisekara');
     expect(wish.meta.github_url).toBe('https://github.com/dulithdivisekara');
-    expect(wish.meta.version).toBe('v1.8.2');
+    expect(wish.meta.version).toBe('v1.9.0');
     expect(wish.footer).toContain('Dulith Divisekara');
   });
 
@@ -197,8 +197,17 @@ describe('icons, audio & extras', () => {
   });
 
   it('synthesizes valid 16-bit PCM WAV tracks with active cues', () => {
-    expect(JUKEBOX_TRACKS.length).toBe(3);
-    const wav = synthesizeWav(JUKEBOX_TRACKS[0].steps, JUKEBOX_TRACKS[0].bpm, 1);
+    expect(JUKEBOX_TRACKS.length).toBe(2);
+    expect(JUKEBOX_TRACKS[0].id).toBe('guitar-birthday');
+    expect(JUKEBOX_TRACKS[0].kind).toBe('mp3');
+    expect(JUKEBOX_TRACKS[1].id).toBe('birthday-box');
+    expect(JUKEBOX_TRACKS[1].kind).toBe('synth');
+
+    const mp3Path = path.resolve(process.cwd(), 'assets/audio/birthday-song-pinky.mp3');
+    expect(fs.existsSync(mp3Path)).toBe(true);
+    expect(fs.statSync(mp3Path).size).toBe(1475136);
+
+    const wav = synthesizeWav(JUKEBOX_TRACKS[1].steps, JUKEBOX_TRACKS[1].bpm, 1);
     expect(wav.toString('ascii', 0, 4)).toBe('RIFF');
     expect(wav.toString('ascii', 8, 12)).toBe('WAVE');
     expect(wav.length).toBeGreaterThan(10000);
@@ -249,10 +258,9 @@ describe('icons, audio & extras', () => {
 
     const jb = new AudioJukebox();
     const g0 = jb.getGeneration();
-    jb.startTrack(JUKEBOX_TRACKS[0]);
+    jb.startTrack(JUKEBOX_TRACKS[0], 'https://pinky.dulith.me/audio/birthday-song-pinky.mp3');
     jb.startTrack(JUKEBOX_TRACKS[1]);
-    jb.startTrack(JUKEBOX_TRACKS[2]);
-    expect(jb.getGeneration()).toBeGreaterThan(g0 + 2);
+    expect(jb.getGeneration()).toBeGreaterThan(g0 + 1);
     expect(jb.getActiveChildCount()).toBeLessThanOrEqual(1);
     jb.cleanup();
     expect(jb.getActiveChildCount()).toBe(0);
@@ -284,7 +292,7 @@ describe('cross-pc portability & fallback templates', () => {
 
       for (const content of [sh, ps1, html]) {
         expect(content).not.toMatch(/\{\{[A-Z0-9_]+\}\}/);
-        expect(content).toContain('v1.8.2');
+        expect(content).toContain('v1.9.0');
       }
       expect(sh).toContain('https://github.com/dulithdivisekara');
       expect(ps1).toContain('https://github.com/dulithdivisekara');
@@ -313,9 +321,9 @@ describe('cross-pc portability & fallback templates', () => {
       expect(html).not.toContain('Auto-checks dependencies');
       expect(html).not.toContain('macOS • Linux • Windows');
       expect(html).toContain('<title>terminal-wishes | &gt;_</title>');
-      expect(html).toContain('https://terminal-wishes.dulith.me/og.png?v=v1.8.2');
-      expect(html).toContain('/favicon.ico?v=v1.8.2');
-      expect(html).toContain('/apple-touch-icon.png?v=v1.8.2');
+      expect(html).toContain('https://terminal-wishes.dulith.me/og.png?v=v1.9.0');
+      expect(html).toContain('/favicon.ico?v=v1.9.0');
+      expect(html).toContain('/apple-touch-icon.png?v=v1.9.0');
       expect(html).toContain('https://pinky.dulith.me');
       expect(html).not.toContain('For loved ones');
       expect(html).toContain('themeToggleBtn');
@@ -328,7 +336,7 @@ describe('cross-pc portability & fallback templates', () => {
       expect(html).toContain('Built-in • PowerShell 5.1+');
       expect(html).toContain('https://github.com/dulithdivisekara');
       expect(html).not.toContain('https://github.com/dulithdivisekara/terminal-wishes');
-      expect(html).toContain('<span class="version-pill">⌘ v1.8.2</span>');
+      expect(html).toContain('<span class="version-pill">⌘ v1.9.0</span>');
       expect(html).toContain('glass-card');
       expect(html).toContain('/favicon.png');
       expect(html).toContain('__stopLoadingFavicon');
@@ -435,24 +443,33 @@ describe('cross-pc portability & fallback templates', () => {
     const portalHtml = await portalRes.text();
     expect(portalHtml).toContain('<title>terminal-wishes | &gt;_</title>');
     expect(portalHtml).toContain('curl -sL https://pinky.dulith.me | bash');
-    expect(portalHtml).toContain('/og.png?v=v1.8.2');
+    expect(portalHtml).toContain('/og.png?v=v1.9.0');
 
     // Icon & OG assets on portal host with cache-control + ETag 304 validation
-    const ogRes = await worker.fetch(new Request('https://terminal-wishes.dulith.me/og.png?v=v1.8.2'));
+    const ogRes = await worker.fetch(new Request('https://terminal-wishes.dulith.me/og.png?v=v1.9.0'));
     expect(ogRes.status).toBe(200);
     expect(ogRes.headers.get('content-type')).toBe('image/png');
     expect(ogRes.headers.get('cache-control')).toBe('public, max-age=300, must-revalidate');
-    expect(ogRes.headers.get('etag')).toBe('W/"v1.8.2"');
+    expect(ogRes.headers.get('etag')).toBe('W/"v1.9.0"');
 
     const ogAliasRes = await worker.fetch(new Request('https://terminal-wishes.dulith.me/og-image.png', {
-      headers: { 'if-none-match': 'W/"v1.8.2"' },
+      headers: { 'if-none-match': 'W/"v1.9.0"' },
     }));
     expect(ogAliasRes.status).toBe(304);
-    expect(ogAliasRes.headers.get('etag')).toBe('W/"v1.8.2"');
+    expect(ogAliasRes.headers.get('etag')).toBe('W/"v1.9.0"');
     expect(ogAliasRes.headers.get('cache-control')).toBe('public, max-age=300, must-revalidate');
 
     const favRes = await worker.fetch(new Request('https://terminal-wishes.dulith.me/favicon.png'));
     expect(favRes.status).toBe(200);
     expect(favRes.headers.get('content-type')).toBe('image/png');
+
+    // Private guitar MP3 route: 200 audio/mpeg on pinky.dulith.me, 404 on portal host
+    const mp3PrivateRes = await worker.fetch(new Request('https://pinky.dulith.me/audio/birthday-song-pinky.mp3'));
+    expect(mp3PrivateRes.status).toBe(200);
+    expect(mp3PrivateRes.headers.get('content-type')).toBe('audio/mpeg');
+    expect((await mp3PrivateRes.arrayBuffer()).byteLength).toBe(1475136);
+
+    const mp3PublicRes = await worker.fetch(new Request('https://terminal-wishes.dulith.me/audio/birthday-song-pinky.mp3'));
+    expect(mp3PublicRes.status).toBe(404);
   });
 });

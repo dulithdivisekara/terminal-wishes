@@ -52,6 +52,7 @@ export interface WishPayload {
   senderUrl?: string;
   githubUrl?: string;
   version?: string;
+  customAudioUrl?: string;
   bannerTitle?: string;
   banner: string;
   compactBanner: string;
@@ -170,6 +171,8 @@ export const WishPlayer: React.FC<{ payload: WishPayload; onExit?: () => void }>
   const [jukeboxStartMs, setJukeboxStartMs] = useState(0);
   const jukeboxOnRef = useRef(false);
   const trackIdxRef = useRef(0);
+  const userMutedRef = useRef(false);
+  const autoStartedCardRef = useRef(false);
 
   const [toastMsg, setToastMsg] = useState('');
   const toastTimerRef = useRef<NodeJS.Timeout | null>(null);
@@ -300,19 +303,61 @@ export const WishPlayer: React.FC<{ payload: WishPayload; onExit?: () => void }>
     }, 3200);
   };
 
+  // Pre-warm custom guitar birthday MP3 in background while boot/cake animations play
+  useEffect(() => {
+    if (FEATURE_FLAGS.audioJukebox && payload.soundBell && payload.customAudioUrl) {
+      void audioRef.current?.prefetchTrack(JUKEBOX_TRACKS[0], payload.customAudioUrl);
+    }
+  }, [payload.soundBell, payload.customAudioUrl]);
+
+  const startTrackAt = (idx: number): boolean => {
+    const safeIdx = ((idx % JUKEBOX_TRACKS.length) + JUKEBOX_TRACKS.length) % JUKEBOX_TRACKS.length;
+    const track = JUKEBOX_TRACKS[safeIdx];
+    userMutedRef.current = false;
+    trackIdxRef.current = safeIdx;
+    setTrackIdx(safeIdx);
+
+    const onUnavailable = () => {
+      if (userMutedRef.current || trackIdxRef.current !== safeIdx) return;
+      if (safeIdx === 0 && JUKEBOX_TRACKS.length > 1) {
+        startTrackAt(1);
+        return;
+      }
+      jukeboxOnRef.current = false;
+      setJukeboxOn(false);
+    };
+
+    const started = audioRef.current?.startTrack(track, payload.customAudioUrl, onUnavailable) ?? false;
+    jukeboxOnRef.current = true;
+    setJukeboxStartMs(Date.now());
+    setJukeboxOn(true);
+    return started;
+  };
+
+  // Auto-start music by default when entering the message card stage
+  useEffect(() => {
+    if (stage !== 'card' || autoStartedCardRef.current) return;
+    autoStartedCardRef.current = true;
+    if (!FEATURE_FLAGS.audioJukebox || !payload.soundBell || userMutedRef.current || jukeboxOnRef.current) {
+      return;
+    }
+    const defaultIdx = audioRef.current?.canPlayTrack(JUKEBOX_TRACKS[0], payload.customAudioUrl) ? 0 : 1;
+    startTrackAt(defaultIdx);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [stage]);
+
   const toggleJukebox = () => {
     if (!FEATURE_FLAGS.audioJukebox) return;
-    const track = JUKEBOX_TRACKS[trackIdxRef.current];
     if (jukeboxOnRef.current) {
+      userMutedRef.current = true;
       audioRef.current?.stop();
       jukeboxOnRef.current = false;
       setJukeboxOn(false);
-      showToast(`${ICONS.music} Music paused`);
+      showToast(`${ICONS.music} Music muted`);
     } else {
-      const started = audioRef.current?.startTrack(track) ?? false;
-      jukeboxOnRef.current = true;
-      setJukeboxStartMs(Date.now());
-      setJukeboxOn(true);
+      const idx = trackIdxRef.current;
+      const track = JUKEBOX_TRACKS[idx];
+      const started = startTrackAt(idx);
       showToast(
         started
           ? `${ICONS.music} Playing: ${track.title}`
@@ -324,17 +369,12 @@ export const WishPlayer: React.FC<{ payload: WishPayload; onExit?: () => void }>
   const nextTrack = () => {
     if (!FEATURE_FLAGS.audioJukebox) return;
     const nextIdx = (trackIdxRef.current + 1) % JUKEBOX_TRACKS.length;
-    trackIdxRef.current = nextIdx;
-    setTrackIdx(nextIdx);
     const track = JUKEBOX_TRACKS[nextIdx];
-    const started = audioRef.current?.startTrack(track) ?? false;
-    jukeboxOnRef.current = true;
-    setJukeboxStartMs(Date.now());
-    setJukeboxOn(true);
+    const started = startTrackAt(nextIdx);
     showToast(
       started
-        ? `${ICONS.music} Track ${nextIdx + 1}/3: ${track.title}`
-        : `${ICONS.music} Score ${nextIdx + 1}/3: ${track.title}`
+        ? `${ICONS.music} Track ${nextIdx + 1}/${JUKEBOX_TRACKS.length}: ${track.title}`
+        : `${ICONS.music} Score ${nextIdx + 1}/${JUKEBOX_TRACKS.length}: ${track.title}`
     );
   };
 
@@ -568,7 +608,7 @@ export const WishPlayer: React.FC<{ payload: WishPayload; onExit?: () => void }>
   const senderName = payload.sender || 'Unahapuluwa';
   const senderHandle = (payload.senderHandle || 'dulithdivisekara').replace(/^@+/, '');
   const recipientHandle = (payload.recipientHandle || 'dissanayakepinky').replace(/^@+/, '');
-  const versionStr = payload.version || 'v1.5.1';
+  const versionStr = payload.version || 'v1.9.0';
   const githubTarget = payload.githubUrl || 'https://github.com/dulithdivisekara';
 
   const recipientInstaLink = osc8Link(`${ICONS.profile} ${recipientHandle}`, payload.recipientUrl);
@@ -1082,7 +1122,7 @@ export const WishPlayer: React.FC<{ payload: WishPayload; onExit?: () => void }>
 
           <Box marginTop={1}>
             <Text color={palette.mutedHex}>
-              [1-6/←→] Tabs • [T] Theme • [M] Music • [J] Track • [K] Confetti • [E] Save • [R] Cake • [Q] Exit
+              [1-6/←→] Tabs • [T] Theme • [M] {jukeboxOn ? 'Mute' : 'Unmute'} • [J] Track • [K] Confetti • [E] Save • [R] Cake • [Q] Exit
             </Text>
           </Box>
         </Box>

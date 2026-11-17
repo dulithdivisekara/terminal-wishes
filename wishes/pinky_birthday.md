@@ -15,7 +15,8 @@ sender: "Unahapuluwa"
 sender_handle: "dulithdivisekara"
 sender_url: "https://www.instagram.com/dulithdivisekara/"
 github_url: "https://github.com/dulithdivisekara"
-version: "v1.8.2"
+version: "v1.9.0"
+audio_url: "https://pinky.dulith.me/audio/birthday-song-pinky.mp3"
 ---
 
 # BANNER

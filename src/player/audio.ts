@@ -2,6 +2,7 @@ import { spawn, spawnSync, type ChildProcess } from 'node:child_process';
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
+import { fileURLToPath } from 'node:url';
 
 export interface MusicStep {
   /** MIDI note numbers (empty for rest). First entry is lead melody. */
@@ -13,8 +14,10 @@ export interface MusicStep {
 }
 
 export interface JukeboxTrack {
-  id: 'birthday-box' | 'midnight-lofi' | 'arcade-levelup';
+  id: 'guitar-birthday' | 'birthday-box';
   title: string;
+  kind: 'mp3' | 'synth';
+  localRelPath?: string;
   bpm: number;
   steps: MusicStep[];
 }
@@ -24,91 +27,66 @@ export function midiToHz(midi: number): number {
 }
 
 // MIDI: C4=60, D4=62, E4=64, F4=65, G4=67, A4=69, Bb4=70, B4=71, C5=72, D5=74, E5=76, F5=77
+const BIRTHDAY_STEPS: MusicStep[] = [
+  { notes: [60, 48], beats: 0.75, lyric: 'Happy birthday to you' },
+  { notes: [60], beats: 0.25 },
+  { notes: [62, 53], beats: 1.0 },
+  { notes: [60, 57], beats: 1.0 },
+  { notes: [65, 53], beats: 1.0 },
+  { notes: [64, 52], beats: 2.0 },
+
+  { notes: [60, 48], beats: 0.75, lyric: 'Happy birthday to you' },
+  { notes: [60], beats: 0.25 },
+  { notes: [62, 55], beats: 1.0 },
+  { notes: [60, 52], beats: 1.0 },
+  { notes: [67, 55], beats: 1.0 },
+  { notes: [65, 53], beats: 2.0 },
+
+  { notes: [60, 53], beats: 0.75, lyric: 'Happy birthday dear Pinky' },
+  { notes: [60], beats: 0.25 },
+  { notes: [72, 60], beats: 1.0 },
+  { notes: [69, 60], beats: 1.0 },
+  { notes: [65, 57], beats: 1.0 },
+  { notes: [64, 58], beats: 1.0 },
+  { notes: [62, 55], beats: 2.0 },
+
+  { notes: [70, 58], beats: 0.75, lyric: 'Happy birthday to you!' },
+  { notes: [70], beats: 0.25 },
+  { notes: [69, 57], beats: 1.0 },
+  { notes: [65, 53], beats: 1.0 },
+  { notes: [67, 55], beats: 1.0 },
+  { notes: [65, 53], beats: 2.25 },
+  { notes: [], beats: 1.0 },
+];
+
 export const JUKEBOX_TRACKS: JukeboxTrack[] = [
+  {
+    id: 'guitar-birthday',
+    title: 'Birthday Song (Guitar)',
+    kind: 'mp3',
+    localRelPath: 'assets/audio/birthday-song-pinky.mp3',
+    bpm: 100,
+    steps: [
+      { notes: [60, 48], beats: 1.0, lyric: 'Guitar birthday wish for Pinky' },
+      { notes: [62, 53], beats: 1.0 },
+      { notes: [64, 55], beats: 1.0 },
+      { notes: [65, 53], beats: 1.0 },
+      { notes: [67, 55], beats: 1.5, lyric: 'Happy birthday to you' },
+      { notes: [69, 57], beats: 1.5 },
+      { notes: [72, 60], beats: 2.0, lyric: 'Acoustic strings & warm wishes' },
+      { notes: [69, 57], beats: 1.0 },
+      { notes: [65, 53], beats: 1.0 },
+      { notes: [64, 52], beats: 1.5, lyric: 'Happy birthday dear Pinky!' },
+      { notes: [62, 55], beats: 1.5 },
+      { notes: [60, 48], beats: 2.0 },
+    ],
+  },
   {
     id: 'birthday-box',
     title: 'Happy Birthday Box',
+    kind: 'synth',
     bpm: 114,
-    steps: [
-      { notes: [60, 48], beats: 0.75, lyric: 'Happy birthday to you' },
-      { notes: [60], beats: 0.25 },
-      { notes: [62, 53], beats: 1.0 },
-      { notes: [60, 57], beats: 1.0 },
-      { notes: [65, 53], beats: 1.0 },
-      { notes: [64, 52], beats: 2.0 },
-
-      { notes: [60, 48], beats: 0.75, lyric: 'Happy birthday to you' },
-      { notes: [60], beats: 0.25 },
-      { notes: [62, 55], beats: 1.0 },
-      { notes: [60, 52], beats: 1.0 },
-      { notes: [67, 55], beats: 1.0 },
-      { notes: [65, 53], beats: 2.0 },
-
-      { notes: [60, 53], beats: 0.75, lyric: 'Happy birthday dear Pinky' },
-      { notes: [60], beats: 0.25 },
-      { notes: [72, 60], beats: 1.0 },
-      { notes: [69, 60], beats: 1.0 },
-      { notes: [65, 57], beats: 1.0 },
-      { notes: [64, 58], beats: 1.0 },
-      { notes: [62, 55], beats: 2.0 },
-
-      { notes: [70, 58], beats: 0.75, lyric: 'Happy birthday to you!' },
-      { notes: [70], beats: 0.25 },
-      { notes: [69, 57], beats: 1.0 },
-      { notes: [65, 53], beats: 1.0 },
-      { notes: [67, 55], beats: 1.0 },
-      { notes: [65, 53], beats: 2.25 },
-      { notes: [], beats: 1.0 },
-    ],
-  },
-  {
-    id: 'midnight-lofi',
-    title: 'Midnight Code Lo-Fi',
-    bpm: 88,
-    steps: [
-      { notes: [64, 48], beats: 0.75, lyric: 'midnight dec 01 lo-fi drift' },
-      { notes: [67], beats: 0.75 },
-      { notes: [71, 55], beats: 1.0 },
-      { notes: [74], beats: 1.25 },
-      { notes: [], beats: 0.25 },
-      { notes: [72, 45], beats: 0.75, lyric: 'warm coffee & clean deploys' },
-      { notes: [69], beats: 0.75 },
-      { notes: [67, 52], beats: 1.0 },
-      { notes: [71], beats: 1.25 },
-      { notes: [], beats: 0.25 },
-      { notes: [69, 53], beats: 0.75, lyric: 'pastel pixels under moonlight' },
-      { notes: [72], beats: 0.75 },
-      { notes: [76, 57], beats: 1.0 },
-      { notes: [74], beats: 1.25 },
-      { notes: [], beats: 0.25 },
-      { notes: [71, 55], beats: 0.75, lyric: 'zero bugs all year long' },
-      { notes: [67], beats: 0.75 },
-      { notes: [69, 59], beats: 1.0 },
-      { notes: [67, 55], beats: 1.5 },
-      { notes: [], beats: 0.5 },
-    ],
-  },
-  {
-    id: 'arcade-levelup',
-    title: 'Level-Up Chime',
-    bpm: 136,
-    steps: [
-      { notes: [60, 48], beats: 0.5, lyric: 'level up: dec 01 unlocked!' },
-      { notes: [64], beats: 0.5 },
-      { notes: [67, 55], beats: 0.5 },
-      { notes: [72, 60], beats: 1.0 },
-      { notes: [69], beats: 0.5 },
-      { notes: [72, 60], beats: 0.5 },
-      { notes: [76, 64], beats: 1.5 },
-      { notes: [74, 55], beats: 0.5, lyric: 'buff +100 luck & iced coffee' },
-      { notes: [71], beats: 0.5 },
-      { notes: [67, 55], beats: 0.5 },
-      { notes: [72, 60], beats: 1.0 },
-      { notes: [74], beats: 0.5 },
-      { notes: [76, 64], beats: 0.5 },
-      { notes: [79, 67], beats: 1.75 },
-      { notes: [], beats: 1.0 },
-    ],
+    steps: BIRTHDAY_STEPS,
   },
 ];
 
@@ -197,29 +175,69 @@ export function synthesizeWav(steps: MusicStep[], bpm: number, loops = 1): Buffe
   return wav;
 }
 
-function detectAudioCommand(): { bin: string; args: (file: string) => string[] } | null {
+interface AudioCmd {
+  bin: string;
+  args: (file: string) => string[];
+}
+
+function buildWinMp3Script(file: string): string {
+  const escaped = file.replace(/'/g, "''");
+  return (
+    `Add-Type -MemberDefinition '[DllImport("winmm.dll", CharSet = CharSet.Unicode)] ` +
+    `public static extern int mciSendString(string c, System.Text.StringBuilder r, int l, IntPtr h);' ` +
+    `-Name WinMM -Namespace TW; ` +
+    `$rc = [TW.WinMM]::mciSendString('open "${escaped}" type mpegvideo alias twmp3', $null, 0, [IntPtr]::Zero); ` +
+    `if ($rc -ne 0) { exit 1 }; ` +
+    `$rc = [TW.WinMM]::mciSendString('play twmp3 wait', $null, 0, [IntPtr]::Zero); ` +
+    `[void][TW.WinMM]::mciSendString('close twmp3', $null, 0, [IntPtr]::Zero); ` +
+    `if ($rc -ne 0) { exit 1 }`
+  );
+}
+
+function detectAudioCommand(format: 'wav' | 'mp3'): AudioCmd | null {
   const plat = process.platform;
   if (plat === 'darwin') {
     return { bin: 'afplay', args: (f) => [f] };
   }
   if (plat === 'win32') {
+    if (format === 'wav') {
+      return {
+        bin: 'powershell',
+        args: (f) => [
+          '-NoProfile',
+          '-NonInteractive',
+          '-Command',
+          `(New-Object Media.SoundPlayer '${f.replace(/'/g, "''")}').PlaySync()`,
+        ],
+      };
+    }
     return {
       bin: 'powershell',
-      args: (f) => [
-        '-NoProfile',
-        '-NonInteractive',
-        '-Command',
-        `(New-Object Media.SoundPlayer '${f.replace(/'/g, "''")}').PlaySync()`,
-      ],
+      args: (f) => ['-NoProfile', '-NonInteractive', '-Command', buildWinMp3Script(f)],
     };
   }
-  // Prefer aplay / paplay / pw-play; check available binary cleanly
-  const candidates: Array<{ bin: string; args: (f: string) => string[] }> = [
-    { bin: 'pw-play', args: (f) => [f] },
-    { bin: 'paplay', args: (f) => [f] },
-    { bin: 'aplay', args: (f) => ['-q', f] },
-    { bin: 'ffplay', args: (f) => ['-nodisp', '-autoexit', '-loglevel', 'quiet', f] },
-  ];
+
+  const candidates: AudioCmd[] =
+    format === 'wav'
+      ? [
+          { bin: 'pw-play', args: (f) => [f] },
+          { bin: 'paplay', args: (f) => [f] },
+          { bin: 'aplay', args: (f) => ['-q', f] },
+          { bin: 'ffplay', args: (f) => ['-nodisp', '-autoexit', '-loglevel', 'quiet', f] },
+          { bin: 'mpv', args: (f) => ['--no-video', '--really-quiet', f] },
+          { bin: 'cvlc', args: (f) => ['--play-and-exit', '--quiet', '--intf', 'dummy', f] },
+          { bin: 'gst-play-1.0', args: (f) => ['--quiet', f] },
+        ]
+      : [
+          { bin: 'ffplay', args: (f) => ['-nodisp', '-autoexit', '-loglevel', 'quiet', f] },
+          { bin: 'mpv', args: (f) => ['--no-video', '--really-quiet', f] },
+          { bin: 'mpg123', args: (f) => ['-q', f] },
+          { bin: 'pw-play', args: (f) => [f] },
+          { bin: 'cvlc', args: (f) => ['--play-and-exit', '--quiet', '--intf', 'dummy', f] },
+          { bin: 'gst-play-1.0', args: (f) => ['--quiet', f] },
+          { bin: 'paplay', args: (f) => [f] },
+        ];
+
   for (const c of candidates) {
     try {
       const res = spawnSync('which', [c.bin], { stdio: 'ignore' });
@@ -261,16 +279,45 @@ export function getTrackCueAt(track: JukeboxTrack, elapsedMs: number): TrackCue 
   return { lyric: lastLyric, pitchNorm: 0.4, beatPulse: 0.5 };
 }
 
+const activeJukeboxes = new Set<AudioJukebox>();
+let exitHookRegistered = false;
+
+export function cleanupAllAudio(): void {
+  for (const jb of activeJukeboxes) {
+    jb.cleanup();
+  }
+}
+
+function ensureProcessExitHook(): void {
+  if (exitHookRegistered) return;
+  exitHookRegistered = true;
+  process.on('exit', cleanupAllAudio);
+}
+
 export class AudioJukebox {
   private activeChildren = new Set<ChildProcess>();
   private loopTimer: NodeJS.Timeout | null = null;
   private tempFiles = new Set<string>();
+  private inFlightDownloads = new Map<string, Promise<string | null>>();
   private playing = false;
   private generation = 0;
-  private cmd = detectAudioCommand();
+  private wavCmd = detectAudioCommand('wav');
+  private mp3Cmd = detectAudioCommand('mp3');
+
+  constructor() {
+    activeJukeboxes.add(this);
+    ensureProcessExitHook();
+  }
 
   hasSystemAudio(): boolean {
-    return this.cmd !== null;
+    return this.wavCmd !== null || this.mp3Cmd !== null;
+  }
+
+  canPlayTrack(track: JukeboxTrack, customAudioUrl?: string): boolean {
+    if (track.kind === 'synth') {
+      return this.wavCmd !== null;
+    }
+    return this.mp3Cmd !== null && Boolean(customAudioUrl);
   }
 
   isPlaying(): boolean {
@@ -285,14 +332,75 @@ export class AudioJukebox {
     return this.generation;
   }
 
-  private killChildProcess(p: ChildProcess): void {
-    const pid = p.pid;
-    if (pid && process.platform !== 'win32') {
+  private findLocalMp3(track: JukeboxTrack): string | null {
+    if (!track.localRelPath) return null;
+    const candidates = [path.resolve(process.cwd(), track.localRelPath)];
+    try {
+      const here = path.dirname(fileURLToPath(import.meta.url));
+      candidates.push(path.resolve(here, '..', '..', track.localRelPath));
+    } catch {
+      // ignore if import.meta.url cannot be resolved
+    }
+    for (const c of candidates) {
       try {
-        // Kill entire detached process group so audio daemons cannot linger
-        process.kill(-pid, 'SIGKILL');
+        if (fs.statSync(c).size > 0) return c;
       } catch {
-        // Fallback below
+        // continue
+      }
+    }
+    return null;
+  }
+
+  async prefetchTrack(track: JukeboxTrack, customAudioUrl?: string): Promise<string | null> {
+    if (track.kind !== 'mp3' || !customAudioUrl) return null;
+
+    const local = this.findLocalMp3(track);
+    if (local) return local;
+
+    const tmpPath = path.join(os.tmpdir(), `tw-audio-${track.id}-${process.pid}.mp3`);
+    try {
+      if (fs.statSync(tmpPath).size > 0) {
+        this.tempFiles.add(tmpPath);
+        return tmpPath;
+      }
+    } catch {
+      // not cached yet
+    }
+
+    const cacheKey = `${track.id}:${customAudioUrl}`;
+    const existing = this.inFlightDownloads.get(cacheKey);
+    if (existing) return existing;
+
+    const promise = (async (): Promise<string | null> => {
+      const controller = new AbortController();
+      const timer = setTimeout(() => controller.abort(), 15000);
+      timer.unref?.();
+      try {
+        const res = await fetch(customAudioUrl, { signal: controller.signal });
+        if (!res.ok) return null;
+        const buf = Buffer.from(await res.arrayBuffer());
+        if (buf.length === 0) return null;
+        fs.writeFileSync(tmpPath, buf);
+        this.tempFiles.add(tmpPath);
+        return tmpPath;
+      } catch {
+        return null;
+      } finally {
+        clearTimeout(timer);
+        this.inFlightDownloads.delete(cacheKey);
+      }
+    })();
+
+    this.inFlightDownloads.set(cacheKey, promise);
+    return promise;
+  }
+
+  private killChildProcess(p: ChildProcess): void {
+    if (p.pid && process.platform === 'win32') {
+      try {
+        spawnSync('taskkill', ['/T', '/F', '/PID', String(p.pid)], { stdio: 'ignore' });
+      } catch {
+        // fallback below
       }
     }
     try {
@@ -302,19 +410,59 @@ export class AudioJukebox {
     }
   }
 
+  private spawnAudioLoop(cmd: AudioCmd, filePath: string, myGen: number, deleteOnStop: boolean): void {
+    const spawnLoop = () => {
+      // Generation check guarantees stale track closures NEVER respawn
+      if (myGen !== this.generation || !this.playing) return;
+
+      const startedAt = Date.now();
+      const p = spawn(cmd.bin, cmd.args(filePath), {
+        stdio: 'ignore',
+        detached: false,
+      });
+      this.activeChildren.add(p);
+
+      p.on('error', () => {
+        this.activeChildren.delete(p);
+      });
+      p.on('exit', (code) => {
+        this.activeChildren.delete(p);
+        // Abort respawning on fast non-zero failure (e.g., missing codec/decoder)
+        if (code !== 0 && code !== null && Date.now() - startedAt < 500) {
+          if (myGen === this.generation) {
+            this.playing = false;
+          }
+          if (deleteOnStop) {
+            try { fs.unlinkSync(filePath); } catch {}
+            this.tempFiles.delete(filePath);
+          }
+          return;
+        }
+        if (myGen === this.generation && this.playing) {
+          this.loopTimer = setTimeout(spawnLoop, 180);
+          this.loopTimer.unref();
+        } else if (deleteOnStop) {
+          try { fs.unlinkSync(filePath); } catch {}
+          this.tempFiles.delete(filePath);
+        }
+      });
+    };
+
+    spawnLoop();
+  }
+
   playBlowoutChime(): void {
-    if (!this.cmd) return;
+    if (!this.wavCmd) return;
     try {
       const wav = synthesizeWav(BLOWOUT_CHIME_STEPS, 136, 1);
       const tmp = path.join(os.tmpdir(), `tw-chime-${process.pid}-${Date.now()}.wav`);
       fs.writeFileSync(tmp, wav);
       this.tempFiles.add(tmp);
 
-      const p = spawn(this.cmd.bin, this.cmd.args(tmp), {
+      const p = spawn(this.wavCmd.bin, this.wavCmd.args(tmp), {
         stdio: 'ignore',
-        detached: process.platform !== 'win32',
+        detached: false,
       });
-      p.unref();
       this.activeChildren.add(p);
 
       const done = () => {
@@ -329,45 +477,36 @@ export class AudioJukebox {
     }
   }
 
-  startTrack(track: JukeboxTrack): boolean {
+  startTrack(track: JukeboxTrack, customAudioUrl?: string, onUnavailable?: () => void): boolean {
     this.stop();
     const myGen = this.generation;
     this.playing = true;
-    if (!this.cmd) return false;
 
+    if (track.kind === 'mp3') {
+      if (!this.canPlayTrack(track, customAudioUrl) || !this.mp3Cmd) {
+        this.playing = false;
+        return false;
+      }
+      const cmd = this.mp3Cmd;
+      void this.prefetchTrack(track, customAudioUrl).then((mp3Path) => {
+        if (myGen !== this.generation || !this.playing) return;
+        if (!mp3Path) {
+          this.playing = false;
+          onUnavailable?.();
+          return;
+        }
+        this.spawnAudioLoop(cmd, mp3Path, myGen, false);
+      });
+      return true;
+    }
+
+    if (!this.wavCmd) return false;
     try {
       const wav = synthesizeWav(track.steps, track.bpm, 2);
       const tmp = path.join(os.tmpdir(), `tw-track-${track.id}-${process.pid}-${myGen}.wav`);
       fs.writeFileSync(tmp, wav);
       this.tempFiles.add(tmp);
-
-      const spawnLoop = () => {
-        // Generation check guarantees stale track closures NEVER respawn
-        if (myGen !== this.generation || !this.playing || !this.cmd) return;
-
-        const p = spawn(this.cmd.bin, this.cmd.args(tmp), {
-          stdio: 'ignore',
-          detached: process.platform !== 'win32',
-        });
-        p.unref();
-        this.activeChildren.add(p);
-
-        p.on('error', () => {
-          this.activeChildren.delete(p);
-        });
-        p.on('exit', () => {
-          this.activeChildren.delete(p);
-          if (myGen === this.generation && this.playing) {
-            this.loopTimer = setTimeout(spawnLoop, 180);
-            this.loopTimer.unref();
-          } else {
-            try { fs.unlinkSync(tmp); } catch {}
-            this.tempFiles.delete(tmp);
-          }
-        });
-      };
-
-      spawnLoop();
+      this.spawnAudioLoop(this.wavCmd, tmp, myGen, true);
       return true;
     } catch {
       return false;
@@ -395,5 +534,6 @@ export class AudioJukebox {
       } catch {}
     }
     this.tempFiles.clear();
+    activeJukeboxes.delete(this);
   }
 }

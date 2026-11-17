@@ -12,7 +12,7 @@ cleanup() {
     fi
     printf "\033[?25h\033[0m\n"
 }
-trap cleanup EXIT INT TERM
+trap cleanup EXIT HUP INT TERM
 
 # --- CONFIGURATION (Injected by compiler) ---
 IS_ENCRYPTED="{{IS_ENCRYPTED}}"
@@ -137,8 +137,8 @@ ensure_unix_deps() {
     # Check optional audio player on Linux quietly so users know if ALSA/Pulse utilities are absent
     local os
     os=$(uname -s)
-    if [ "$os" = "Linux" ] && ! command -v aplay >/dev/null 2>&1 && ! command -v paplay >/dev/null 2>&1 && ! command -v pw-play >/dev/null 2>&1; then
-        printf "  Note: no Linux audio player (aplay/paplay/pw-play) detected; visuals will run muted.\n" >&2
+    if [ "$os" = "Linux" ] && ! command -v pw-play >/dev/null 2>&1 && ! command -v paplay >/dev/null 2>&1 && ! command -v ffplay >/dev/null 2>&1 && ! command -v mpv >/dev/null 2>&1 && ! command -v mpg123 >/dev/null 2>&1 && ! command -v cvlc >/dev/null 2>&1 && ! command -v gst-play-1.0 >/dev/null 2>&1 && ! command -v aplay >/dev/null 2>&1; then
+        printf "  Note: no Linux audio player (pw-play/paplay/ffplay/mpv/cvlc) detected; visuals will run muted.\n" >&2
     fi
     if [ "$IS_ENCRYPTED" = "true" ] && ! command -v openssl >/dev/null 2>&1; then
         printf "  Warning: openssl not found for passcode decryption.\n" >&2

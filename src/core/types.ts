@@ -22,6 +22,7 @@ export interface WishMeta {
   sender_url?: string;
   github_url?: string;
   version?: string;
+  audio_url?: string;
 }
 
 export interface ParsedWish {

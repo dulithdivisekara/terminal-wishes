@@ -14,6 +14,7 @@ const DEFAULT_META: WishMeta = {
   interactive_blowout: true,
   encrypted: false,
   sender: 'Dulith',
+  audio_url: '',
 };
 
 export function parseWishContent(raw: string, filePath?: string): ParsedWish {
