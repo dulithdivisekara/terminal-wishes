@@ -332,9 +332,9 @@ try {
     Write-Host ""
 
     if ($RecipientHandle) {
-        $recPlain = "From $Sender  $chBul  $chDiam $RecipientHandle"
+        $recPlain = "$chDiam $RecipientHandle"
         $recLink = Format-Osc8 $RecipientUrl "$chDiam $RecipientHandle"
-        $recRich = "${ESC}[2mFrom ${ESC}[0m${ESC}[36m${Sender}${ESC}[0m${ESC}[2m  ${chBul}  ${ESC}[0m${ESC}[35m${recLink}${ESC}[0m"
+        $recRich = "${ESC}[35m${recLink}${ESC}[0m"
         Write-CenteredVis $recPlain.Length $recRich
     }
 
@@ -361,9 +361,8 @@ try {
         Write-Host "${pad}${bML}${hLine}${bMR}" -ForegroundColor $PrimaryColor
         foreach ($fl in ((Decode-Base64Utf8 $FooterB64) -split "`r?`n")) {
             $rightSpaces = " " * [Math]::Max(0, ($innerW - $fl.Length))
-            $flRich = if ($GithubUrl -and $fl.Contains("Signed:")) { Format-Osc8 $GithubUrl $fl } else { $fl }
             Write-Host "${pad}${bV} " -ForegroundColor $PrimaryColor -NoNewline
-            Write-Host "${flRich}${rightSpaces}" -ForegroundColor $AccentColor -NoNewline
+            Write-Host "${fl}${rightSpaces}" -ForegroundColor $AccentColor -NoNewline
             Write-Host " ${bV}" -ForegroundColor $PrimaryColor
         }
     }

@@ -7,7 +7,7 @@ export const FEATURE_FLAGS = {
   wishJarPinning: true,  // Tab 2: [P] pin favorite wishes into keepsake export
   treatVoucher: false,   // Removed voucher tab
   miniQuiz: true,        // Tab 3: funny 4-question Shanthi Akka quiz + rank badge
-  releaseNotes: true,    // Tab 4: v27.0 Shanthi Akka OS Changelog + [D] Hex secret decoder
+  releaseNotes: true,    // Tab 4: v1.9.3 terminal-wishes Changelog + [D] Signature decoder
   fireworksShow: true,   // Tab 5: 2x4 Braille physics fireworks + [K] universal confetti burst
   keepsakeExport: true,  // [E] Bordered ASCII certificate saved to ~/pinky-dec01-wish.txt
   secretToast: true,     // [U] Unahapuluwa toast
@@ -78,13 +78,13 @@ export interface ChangelogEntry {
 }
 
 export const RELEASE_CHANGELOG: ChangelogEntry[] = [
-  { tag: 'WARN', summary: 'Coffee intake limit enforced — avoid bathroom traffic jams!' },
-  { tag: 'FEAT', summary: 'Senior Lecturer easy-exam promise queued (pending Master’s pass)' },
-  { tag: 'BUG ', summary: 'iPhone 16 stuck on iOS 18; needs update to iOS 27 ASAP' },
-  { tag: 'TODO', summary: 'Design hydraulic crane to haul bag from uni to boarding house' },
+  { tag: 'FEAT ', summary: 'Cross-OS hybrid runtime (Node.js 18+ Ink TUI & Bash/PS1 fallback)' },
+  { tag: 'AUDIO', summary: 'Lossless MP3 & 16-bit PCM WAV jukebox with clean exit teardown' },
+  { tag: 'UI   ', summary: 'Responsive Bento layout, alternate screen buffer & 5-tab navigation' },
+  { tag: 'EDGE ', summary: 'Cloudflare Worker edge delivery with host-isolated routing' },
 ];
 
-export const SECRET_DECODER_TEXT = 'Update iOS 18, skip extra coffee & bring the crane, Shanthi Akka! — Unahapuluwa';
+export const SECRET_DECODER_TEXT = 'terminal-wishes v1.9.3 — Built by Dulith Divisekara (github.com/dulithdivisekara)';
 
 /**
  * Word-wraps paragraphs strictly without leading orphan spaces on wrapped lines.

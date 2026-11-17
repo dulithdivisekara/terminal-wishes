@@ -15,7 +15,7 @@ sender: "Unahapuluwa"
 sender_handle: "dulithdivisekara"
 sender_url: "https://www.instagram.com/dulithdivisekara/"
 github_url: "https://github.com/dulithdivisekara"
-version: "v1.9.2"
+version: "v1.9.3"
 audio_url: "https://pinky.dulith.me/audio/birthday-song-pinky.mp3"
 ---
 
@@ -37,7 +37,7 @@ Also, those evening calls when you're heading back to your boarding place are ea
 
 I might not have much physical strength (yes, you can keep laughing and teasing me about being skinny), but I'll always be here to support you emotionally as much as I can. Unahapuluwa is always there for you.
 
-Happy 27th again, Pinky!
+Happy 27th again, Eladena!
 
 # FOOTER
 Signed: Dulith Divisekara  •  Dec 01 Edition

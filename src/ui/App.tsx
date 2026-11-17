@@ -48,7 +48,7 @@ function toPayload(wish: ParsedWish): WishPayload {
     senderHandle: meta.sender_handle || '',
     senderUrl: meta.sender_url || '',
     githubUrl: meta.github_url || 'https://github.com/dulithdivisekara',
-    version: meta.version || 'v1.9.2',
+    version: meta.version || 'v1.9.3',
     customAudioUrl: meta.audio_url || '',
     bannerTitle: bannerRaw.replace(/\s+/g, ' ').trim(),
     banner: fullBanner,

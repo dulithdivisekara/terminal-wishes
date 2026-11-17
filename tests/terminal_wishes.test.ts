@@ -11,9 +11,11 @@ import { WishCompiler } from '../src/core/compiler.js';
 import stringWidth from 'string-width';
 import { getChalkInstance, getPalette, renderGradientLine } from '../src/player/palettes.js';
 import { ICONS } from '../src/player/icons.js';
-import { AudioJukebox, JUKEBOX_TRACKS, getTrackCueAt, synthesizeWav } from '../src/player/audio.js';
+import { AudioJukebox, JUKEBOX_TRACKS, getPersistentAudioCachePath, getTrackCueAt, synthesizeWav } from '../src/player/audio.js';
+import { formatCountdown } from '../src/player/WishPlayer.js';
 import {
   FEATURE_FLAGS,
+  RELEASE_CHANGELOG,
   buildAsciiCertificate,
   renderHexDecodeLine,
   SECRET_DECODER_TEXT,
@@ -72,11 +74,12 @@ describe('parser', () => {
     expect(wish.meta.recipient_handle).toBe('dissanayakepinky');
     expect(wish.meta.sender_handle).toBe('dulithdivisekara');
     expect(wish.meta.github_url).toBe('https://github.com/dulithdivisekara');
-    expect(wish.meta.version).toBe('v1.9.2');
+    expect(wish.meta.version).toBe('v1.9.3');
     expect(wish.footer).toContain('Dulith Divisekara');
     expect(wish.message).toContain('27th Birthday');
     expect(wish.message).toContain('Senior Lecturer');
     expect(wish.message).toContain('Unahapuluwa');
+    expect(wish.message).toContain('Happy 27th again, Eladena!');
 
     const romanticRe = /\b(love|loves|loved|loving|lovely|lover|beloved|romanc\w*|crush|soulmate|girlfriend|boyfriend)\b/i;
     expect(wish.message).not.toMatch(romanticRe);
@@ -90,6 +93,14 @@ describe('parser', () => {
     expect(extrasSrc).toContain('iOS 18');
     expect(playerSrc).not.toContain('3 Voucher');
     expect(playerSrc).not.toContain('Dec 01 Edition');
+    expect(playerSrc).not.toContain('DEC 01 SPECIAL');
+    expect(playerSrc).not.toContain('{ICONS.star} 27th Birthday Shanthi Akka Quiz');
+
+    // Release tab must be purely professional project details (zero personal data)
+    const releaseText = `${RELEASE_CHANGELOG.map((r) => `${r.tag} ${r.summary}`).join('\n')}\n${SECRET_DECODER_TEXT}`;
+    expect(releaseText).toContain('terminal-wishes');
+    expect(releaseText).toContain('Cloudflare');
+    expect(releaseText).not.toMatch(/pinky|shanthi|eladena|unahapuluwa/i);
   });
 
   it('falls back gracefully when no section headers are present', () => {
@@ -281,6 +292,18 @@ describe('icons, audio & extras', () => {
     jb.cleanup();
     expect(jb.getActiveChildCount()).toBe(0);
     expect(jb.isPlaying()).toBe(false);
+
+    // Persistent MP3 cache path is hash-keyed by URL and stable across calls
+    const cacheA = getPersistentAudioCachePath('guitar-birthday', 'https://pinky.dulith.me/audio/birthday-song-pinky.mp3');
+    const cacheB = getPersistentAudioCachePath('guitar-birthday', 'https://pinky.dulith.me/audio/other.mp3');
+    expect(cacheA).toContain('guitar-birthday-');
+    expect(cacheA.endsWith('.mp3')).toBe(true);
+    expect(cacheA).not.toBe(cacheB);
+
+    // Year-aware countdown behavior on and after target date
+    expect(formatCountdown('2026-12-01', new Date(2026, 11, 1, 10, 0, 0))).toBe('Happy 27th Birthday Today!');
+    expect(formatCountdown('2026-12-01', new Date(2026, 11, 2, 10, 0, 0))).toBe('Chapter 27 Unlocked • Dec 01');
+    expect(formatCountdown('2026-12-01', new Date(2027, 11, 1, 10, 0, 0))).toBe('Chapter 27 Unlocked • Dec 01');
   });
 });
 
@@ -308,7 +331,7 @@ describe('cross-pc portability & fallback templates', () => {
 
       for (const content of [sh, ps1, html]) {
         expect(content).not.toMatch(/\{\{[A-Z0-9_]+\}\}/);
-        expect(content).toContain('v1.9.2');
+        expect(content).toContain('v1.9.3');
       }
       expect(sh).toContain('https://github.com/dulithdivisekara');
       expect(ps1).toContain('https://github.com/dulithdivisekara');
@@ -337,9 +360,9 @@ describe('cross-pc portability & fallback templates', () => {
       expect(html).not.toContain('Auto-checks dependencies');
       expect(html).not.toContain('macOS • Linux • Windows');
       expect(html).toContain('<title>terminal-wishes | &gt;_</title>');
-      expect(html).toContain('https://terminal-wishes.dulith.me/og.png?v=v1.9.2');
-      expect(html).toContain('/favicon.ico?v=v1.9.2');
-      expect(html).toContain('/apple-touch-icon.png?v=v1.9.2');
+      expect(html).toContain('https://terminal-wishes.dulith.me/og.png?v=v1.9.3');
+      expect(html).toContain('/favicon.ico?v=v1.9.3');
+      expect(html).toContain('/apple-touch-icon.png?v=v1.9.3');
       expect(html).toContain('https://pinky.dulith.me');
       expect(html).not.toContain('For loved ones');
       expect(html).toContain('themeToggleBtn');
@@ -352,7 +375,7 @@ describe('cross-pc portability & fallback templates', () => {
       expect(html).toContain('Built-in • PowerShell 5.1+');
       expect(html).toContain('https://github.com/dulithdivisekara');
       expect(html).not.toContain('https://github.com/dulithdivisekara/terminal-wishes');
-      expect(html).toContain('<span class="version-pill">⌘ v1.9.2</span>');
+      expect(html).toContain('<span class="version-pill">⌘ v1.9.3</span>');
       expect(html).toContain('glass-card');
       expect(html).toContain('/favicon.png');
       expect(html).toContain('__stopLoadingFavicon');
@@ -459,20 +482,20 @@ describe('cross-pc portability & fallback templates', () => {
     const portalHtml = await portalRes.text();
     expect(portalHtml).toContain('<title>terminal-wishes | &gt;_</title>');
     expect(portalHtml).toContain('curl -sL https://pinky.dulith.me | bash');
-    expect(portalHtml).toContain('/og.png?v=v1.9.2');
+    expect(portalHtml).toContain('/og.png?v=v1.9.3');
 
     // Icon & OG assets on portal host with cache-control + ETag 304 validation
-    const ogRes = await worker.fetch(new Request('https://terminal-wishes.dulith.me/og.png?v=v1.9.2'));
+    const ogRes = await worker.fetch(new Request('https://terminal-wishes.dulith.me/og.png?v=v1.9.3'));
     expect(ogRes.status).toBe(200);
     expect(ogRes.headers.get('content-type')).toBe('image/png');
     expect(ogRes.headers.get('cache-control')).toBe('public, max-age=300, must-revalidate');
-    expect(ogRes.headers.get('etag')).toBe('W/"v1.9.2"');
+    expect(ogRes.headers.get('etag')).toBe('W/"v1.9.3"');
 
     const ogAliasRes = await worker.fetch(new Request('https://terminal-wishes.dulith.me/og-image.png', {
-      headers: { 'if-none-match': 'W/"v1.9.2"' },
+      headers: { 'if-none-match': 'W/"v1.9.3"' },
     }));
     expect(ogAliasRes.status).toBe(304);
-    expect(ogAliasRes.headers.get('etag')).toBe('W/"v1.9.2"');
+    expect(ogAliasRes.headers.get('etag')).toBe('W/"v1.9.3"');
     expect(ogAliasRes.headers.get('cache-control')).toBe('public, max-age=300, must-revalidate');
 
     const favRes = await worker.fetch(new Request('https://terminal-wishes.dulith.me/favicon.png'));

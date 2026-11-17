@@ -417,8 +417,8 @@ esac
 
 echo ""
 if [ -n "$RECIPIENT_HANDLE" ]; then
-    REC_PLAIN="From ${SENDER}  •  ◇ ${RECIPIENT_HANDLE}"
-    REC_RICH="${ESC_DIM}From ${ESC_NC}${ESC_SEC}${SENDER}${ESC_NC}${ESC_DIM}  •  ${ESC_NC}${ESC_PRI}$(osc8_link "$RECIPIENT_URL" "◇ ${RECIPIENT_HANDLE}")${ESC_NC}"
+    REC_PLAIN="◇ ${RECIPIENT_HANDLE}"
+    REC_RICH="${ESC_PRI}$(osc8_link "$RECIPIENT_URL" "◇ ${RECIPIENT_HANDLE}")${ESC_NC}"
     center_vis "${#REC_PLAIN}" "$REC_RICH"
 fi
 
@@ -457,11 +457,7 @@ if [ -n "$FOOTER_B64" ]; then
     FOOTER_TEXT=$(decode_b64 "$FOOTER_B64")
     printf "${PAD_STR}${PRIMARY}├${BORDER_LINE}┤${NC}\n"
     while IFS= read -r fline; do
-        f_rich="$fline"
-        if [ -n "$GITHUB_URL" ] && [[ "$fline" == *"Signed:"* ]]; then
-            f_rich=$(osc8_link "$GITHUB_URL" "$fline")
-        fi
-        print_box_line "$ACCENT" "$fline" "$f_rich"
+        print_box_line "$ACCENT" "$fline" "$fline"
     done <<< "$FOOTER_TEXT"
 fi
 printf "${PAD_STR}${PRIMARY}╰${BORDER_LINE}╯${NC}\n"

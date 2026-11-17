@@ -1,4 +1,5 @@
 import { spawn, spawnSync, type ChildProcess } from 'node:child_process';
+import crypto from 'node:crypto';
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
@@ -293,6 +294,28 @@ export function getTrackCueAt(track: JukeboxTrack, elapsedMs: number): TrackCue 
   return { lyric: lastLyric, pitchNorm: 0.4, beatPulse: 0.5 };
 }
 
+export function getPersistentAudioCachePath(trackId: string, customAudioUrl?: string): string {
+  const urlHash = crypto
+    .createHash('sha256')
+    .update(customAudioUrl || trackId)
+    .digest('hex')
+    .slice(0, 10);
+  const fileName = `${trackId}-${urlHash}.mp3`;
+  try {
+    const home = os.homedir();
+    if (process.platform === 'win32') {
+      const base = process.env.LOCALAPPDATA || (home ? path.join(home, 'AppData', 'Local') : '');
+      if (base) return path.join(base, 'terminal-wishes', 'cache', fileName);
+    } else {
+      const base = process.env.XDG_CACHE_HOME || (home ? path.join(home, '.cache') : '');
+      if (base) return path.join(base, 'terminal-wishes', fileName);
+    }
+  } catch {
+    // fallback below
+  }
+  return path.join(os.tmpdir(), `tw-audio-${fileName}`);
+}
+
 const activeJukeboxes = new Set<AudioJukebox>();
 let exitHookRegistered = false;
 
@@ -371,19 +394,43 @@ export class AudioJukebox {
     const local = this.findLocalMp3(track);
     if (local) return local;
 
-    const tmpPath = path.join(os.tmpdir(), `tw-audio-${track.id}-${process.pid}.mp3`);
-    try {
-      if (fs.statSync(tmpPath).size > 0) {
-        this.tempFiles.add(tmpPath);
-        return tmpPath;
+    const urlHash = crypto
+      .createHash('sha256')
+      .update(customAudioUrl || track.id)
+      .digest('hex')
+      .slice(0, 10);
+    const cachePath = getPersistentAudioCachePath(track.id, customAudioUrl);
+    const tmpFallbackPath = path.join(os.tmpdir(), `tw-audio-${track.id}-${urlHash}.mp3`);
+
+    for (const candidate of [cachePath, tmpFallbackPath]) {
+      try {
+        if (fs.statSync(candidate).size > 0) {
+          return candidate;
+        }
+      } catch {
+        // not cached yet
       }
-    } catch {
-      // not cached yet
     }
 
     const cacheKey = `${track.id}:${customAudioUrl}`;
     const existing = this.inFlightDownloads.get(cacheKey);
     if (existing) return existing;
+
+    const writeAtomic = (dest: string, buf: Buffer): boolean => {
+      const tmp = `${dest}.tmp.${process.pid}`;
+      try {
+        fs.mkdirSync(path.dirname(dest), { recursive: true });
+        fs.writeFileSync(tmp, buf);
+        fs.renameSync(tmp, dest);
+        return true;
+      } catch {
+        return false;
+      } finally {
+        try {
+          if (fs.existsSync(tmp)) fs.unlinkSync(tmp);
+        } catch {}
+      }
+    };
 
     const promise = (async (): Promise<string | null> => {
       const controller = new AbortController();
@@ -394,9 +441,9 @@ export class AudioJukebox {
         if (!res.ok) return null;
         const buf = Buffer.from(await res.arrayBuffer());
         if (buf.length === 0) return null;
-        fs.writeFileSync(tmpPath, buf);
-        this.tempFiles.add(tmpPath);
-        return tmpPath;
+        if (writeAtomic(cachePath, buf)) return cachePath;
+        if (writeAtomic(tmpFallbackPath, buf)) return tmpFallbackPath;
+        return null;
       } catch {
         return null;
       } finally {

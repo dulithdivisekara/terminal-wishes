@@ -63,19 +63,23 @@ type Tab = 0 | 1 | 2 | 3 | 4;
 
 const THEME_ORDER = ['celebration', 'aurora', 'cyberpunk', 'amber', 'matrix'] as const;
 const CONFETTI_CHARS = ['✦', '✧', '★', '·', '˚', '*'];
+const RIBBON_CHARS = ['▀', '▄', '█', '▪', '▫', '✦', '✧'];
 
-function formatCountdown(targetDate?: string): string {
-  const now = new Date();
+export function formatCountdown(targetDate?: string, now = new Date()): string {
   let target = targetDate ? new Date(`${targetDate}T00:00:00`) : new Date(now.getFullYear(), 11, 1);
   if (Number.isNaN(target.getTime())) {
     target = new Date(now.getFullYear(), 11, 1);
   }
-  if (now.getMonth() === target.getMonth() && now.getDate() === target.getDate()) {
-    return `${ICONS.star} Happy Dec 01!`;
+  if (
+    now.getFullYear() === target.getFullYear() &&
+    now.getMonth() === target.getMonth() &&
+    now.getDate() === target.getDate()
+  ) {
+    return 'Happy 27th Birthday Today!';
   }
   const diff = target.getTime() - now.getTime();
   if (diff <= 0) {
-    return targetDate || 'Dec 01';
+    return 'Chapter 27 Unlocked • Dec 01';
   }
   const totalSec = Math.floor(diff / 1000);
   const d = Math.floor(totalSec / 86400);
@@ -83,6 +87,21 @@ function formatCountdown(targetDate?: string): string {
   const m = Math.floor((totalSec % 3600) / 60);
   const s = totalSec % 60;
   return `${d}d ${String(h).padStart(2, '0')}h ${String(m).padStart(2, '0')}m ${String(s).padStart(2, '0')}s to Dec 01`;
+}
+
+function makeConfettiRibbon(width: number, tick: number, colors: string[]): string {
+  const out: string[] = [];
+  for (let i = 0; i < width; i++) {
+    const wave = (i * 5 + tick * 3) % 7;
+    if (wave <= 3) {
+      const ch = RIBBON_CHARS[(i + tick * 2) % RIBBON_CHARS.length];
+      const col = colors[(i + tick) % colors.length];
+      out.push(chalk.hex(col)(ch));
+    } else {
+      out.push(' ');
+    }
+  }
+  return out.join('');
 }
 
 function makeSparkleStrip(
@@ -215,8 +234,9 @@ export const WishPlayer: React.FC<{ payload: WishPayload; onExit?: () => void }>
     return () => clearInterval(id);
   }, [payload.targetDate]);
 
-  // Animation heartbeat (~90ms)
+  // Animation heartbeat (~120ms, skipped while on passcode lock screen)
   useEffect(() => {
+    if (stage === 'passcode') return;
     const id = setInterval(() => {
       setTick((t) => (t + 1) % 10000);
       setConfettiTicks((c) => (c > 0 ? c - 1 : 0));
@@ -226,7 +246,7 @@ export const WishPlayer: React.FC<{ payload: WishPayload; onExit?: () => void }>
         }
         setFireworkLines(fireworksRef.current.step());
       }
-    }, 90);
+    }, 120);
     return () => clearInterval(id);
   }, [stage, tab, autoFireworks, palette.gradient]);
 
@@ -604,12 +624,12 @@ export const WishPlayer: React.FC<{ payload: WishPayload; onExit?: () => void }>
   const senderName = payload.sender || 'Unahapuluwa';
   const senderHandle = (payload.senderHandle || 'dulithdivisekara').replace(/^@+/, '');
   const recipientHandle = (payload.recipientHandle || 'dissanayakepinky').replace(/^@+/, '');
-  const versionStr = payload.version || 'v1.9.2';
+  const versionStr = payload.version || 'v1.9.3';
   const githubTarget = payload.githubUrl || 'https://github.com/dulithdivisekara';
 
   const recipientInstaLink = osc8Link(`${ICONS.profile} ${recipientHandle}`, payload.recipientUrl);
   const senderInstaLink = osc8Link(senderHandle, payload.senderUrl);
-  const githubAuthorLink = osc8Link('Signed: Dulith Divisekara', githubTarget);
+  const githubAuthorLink = 'Signed: Dulith Divisekara';
   const githubVersionLink = osc8Link(`${ICONS.command} ${versionStr}`, githubTarget);
 
   const currentTrack = JUKEBOX_TRACKS[trackIdx];
@@ -813,7 +833,7 @@ export const WishPlayer: React.FC<{ payload: WishPayload; onExit?: () => void }>
           >
             {confettiTicks > 0 ? (
               <Box marginBottom={1}>
-                <Text>{makeSparkleStrip(Math.max(24, totalW - 8), tick, sparkleColors, true)}</Text>
+                <Text>{makeConfettiRibbon(Math.max(24, totalW - 8), tick, sparkleColors)}</Text>
               </Box>
             ) : null}
             {isCompact ? (
@@ -829,18 +849,20 @@ export const WishPlayer: React.FC<{ payload: WishPayload; onExit?: () => void }>
             )}
             <Box marginTop={1}>
               <Text color={palette.mutedHex}>
-                {makeSparkleStrip(isWide ? 7 : 3, Math.floor(tick / 2), sparkleColors, confettiTicks > 0)}{' '}
+                {makeSparkleStrip(isWide ? 7 : 3, Math.floor(tick / 2), sparkleColors, false)}{' '}
                 <Text color={palette.accentHex}>{countdownText}</Text>
-                <Text color={palette.mutedHex}>  •  </Text>
-                <Text color={palette.secondaryHex}>From {senderName}</Text>
-                <Text color={palette.mutedHex}>  •  </Text>
-                <Text color={palette.primaryHex}>{recipientInstaLink}</Text>{' '}
-                {makeSparkleStrip(isWide ? 7 : 3, Math.floor(tick / 2) + 4, sparkleColors, confettiTicks > 0)}
+                {!isCompact ? (
+                  <>
+                    <Text color={palette.mutedHex}>  •  </Text>
+                    <Text color={palette.primaryHex}>{recipientInstaLink}</Text>
+                  </>
+                ) : null}{' '}
+                {makeSparkleStrip(isWide ? 7 : 3, Math.floor(tick / 2) + 4, sparkleColors, false)}
               </Text>
             </Box>
             {confettiTicks > 0 ? (
               <Box>
-                <Text>{makeSparkleStrip(Math.max(24, totalW - 8), tick + 5, sparkleColors, true)}</Text>
+                <Text>{makeConfettiRibbon(Math.max(24, totalW - 8), tick + 3, sparkleColors)}</Text>
               </Box>
             ) : null}
           </Box>
@@ -882,7 +904,7 @@ export const WishPlayer: React.FC<{ payload: WishPayload; onExit?: () => void }>
                 paddingX={1}
                 paddingY={isShort ? 0 : 1}
               >
-                <Text>{renderGradientLine(`${ICONS.star} DEC 01 SPECIAL ${ICONS.star}`, palette.gradient)}</Text>
+                <Text>{renderGradientLine('27TH BIRTHDAY EDITION', palette.gradient)}</Text>
                 <Box flexDirection="column" alignItems="center" marginY={1}>
                   {cakeLines.map((line, i) => (
                     <Text key={i}>{line}</Text>
@@ -1006,7 +1028,7 @@ export const WishPlayer: React.FC<{ payload: WishPayload; onExit?: () => void }>
                 {tab === 2 && (
                   <Box flexDirection="column" gap={1}>
                     <Text bold color="#CDB4DB">
-                      {ICONS.star} 27th Birthday Shanthi Akka Quiz {ICONS.star}
+                      27th Birthday Shanthi Akka Quiz
                     </Text>
                     {!quizDone ? (
                       <Box flexDirection="column" gap={1}>
@@ -1036,7 +1058,7 @@ export const WishPlayer: React.FC<{ payload: WishPayload; onExit?: () => void }>
                 {tab === 3 && (
                   <Box flexDirection="column" gap={1}>
                     <Text bold color="#A8FF78">
-                      {ICONS.command} RELEASE v27.0 — SHANTHI_AKKA_OS CHANGELOG
+                      {ICONS.command} RELEASE v1.9.3 — TERMINAL-WISHES CHANGELOG
                     </Text>
                     <Box flexDirection="column">
                       {RELEASE_CHANGELOG.map((item) => (
@@ -1054,7 +1076,7 @@ export const WishPlayer: React.FC<{ payload: WishPayload; onExit?: () => void }>
                       flexDirection="column"
                     >
                       <Text color={palette.secondaryHex}>
-                        {ICONS.secret} Encrypted Birthday Note ([D] decode):
+                        {ICONS.secret} Build Signature ([D] decode):
                       </Text>
                       <Text bold color={decodeProgress >= 1 ? palette.primaryHex : palette.accentHex}>
                         {renderHexDecodeLine(SECRET_DECODER_TEXT, decodeProgress, tick)}
