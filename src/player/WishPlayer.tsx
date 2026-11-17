@@ -62,8 +62,8 @@ type Stage = 'passcode' | 'boot' | 'gift' | 'gift_open' | 'cake' | 'blowout' | '
 type Tab = 0 | 1 | 2 | 3 | 4;
 
 const THEME_ORDER = ['celebration', 'aurora', 'cyberpunk', 'amber', 'matrix'] as const;
-const CONFETTI_CHARS = ['✦', '✧', '★', '·', '˚', '*'];
-const RIBBON_CHARS = ['▀', '▄', '█', '▪', '▫', '✦', '✧'];
+export const CONFETTI_CHARS = ['✦', '✧', '★', '·', '˚', '*'];
+export const RIBBON_CHARS = ['⠿', '⠻', '⠽', '⠯', '⠾', '⠷', '⠄', '⠂', '⠁', '✦', '✧', '·', '˚', '*'];
 
 export function formatCountdown(targetDate?: string, now = new Date()): string {
   let target = targetDate ? new Date(`${targetDate}T00:00:00`) : new Date(now.getFullYear(), 11, 1);
@@ -89,13 +89,14 @@ export function formatCountdown(targetDate?: string, now = new Date()): string {
   return `${d}d ${String(h).padStart(2, '0')}h ${String(m).padStart(2, '0')}m ${String(s).padStart(2, '0')}s to Dec 01`;
 }
 
-function makeConfettiRibbon(width: number, tick: number, colors: string[]): string {
+export function makeConfettiRibbon(width: number, tick: number, colors: string[]): string {
   const out: string[] = [];
   for (let i = 0; i < width; i++) {
-    const wave = (i * 5 + tick * 3) % 7;
-    if (wave <= 3) {
-      const ch = RIBBON_CHARS[(i + tick * 2) % RIBBON_CHARS.length];
-      const col = colors[(i + tick) % colors.length];
+    const phase = (i * 11 + tick * 3) % 13;
+    const alt = (i * 5 + tick * 7) % 17;
+    if (phase <= 2 || alt === 0) {
+      const ch = RIBBON_CHARS[(i * 3 + tick * 2 + phase) % RIBBON_CHARS.length];
+      const col = colors[(i + tick + phase) % colors.length];
       out.push(chalk.hex(col)(ch));
     } else {
       out.push(' ');
@@ -624,7 +625,7 @@ export const WishPlayer: React.FC<{ payload: WishPayload; onExit?: () => void }>
   const senderName = payload.sender || 'Unahapuluwa';
   const senderHandle = (payload.senderHandle || 'dulithdivisekara').replace(/^@+/, '');
   const recipientHandle = (payload.recipientHandle || 'dissanayakepinky').replace(/^@+/, '');
-  const versionStr = payload.version || 'v1.9.3';
+  const versionStr = payload.version || 'v1.9.4';
   const githubTarget = payload.githubUrl || 'https://github.com/dulithdivisekara';
 
   const recipientInstaLink = osc8Link(`${ICONS.profile} ${recipientHandle}`, payload.recipientUrl);
@@ -833,7 +834,7 @@ export const WishPlayer: React.FC<{ payload: WishPayload; onExit?: () => void }>
           >
             {confettiTicks > 0 ? (
               <Box marginBottom={1}>
-                <Text>{makeConfettiRibbon(Math.max(24, totalW - 8), tick, sparkleColors)}</Text>
+                <Text wrap="truncate">{makeConfettiRibbon(Math.max(12, totalW - 8), tick, sparkleColors)}</Text>
               </Box>
             ) : null}
             {isCompact ? (
@@ -862,7 +863,7 @@ export const WishPlayer: React.FC<{ payload: WishPayload; onExit?: () => void }>
             </Box>
             {confettiTicks > 0 ? (
               <Box>
-                <Text>{makeConfettiRibbon(Math.max(24, totalW - 8), tick + 3, sparkleColors)}</Text>
+                <Text wrap="truncate">{makeConfettiRibbon(Math.max(12, totalW - 8), tick + 3, sparkleColors)}</Text>
               </Box>
             ) : null}
           </Box>
@@ -1058,7 +1059,7 @@ export const WishPlayer: React.FC<{ payload: WishPayload; onExit?: () => void }>
                 {tab === 3 && (
                   <Box flexDirection="column" gap={1}>
                     <Text bold color="#A8FF78">
-                      {ICONS.command} RELEASE v1.9.3 — TERMINAL-WISHES CHANGELOG
+                      {ICONS.command} RELEASE v1.9.4 — TERMINAL-WISHES CHANGELOG
                     </Text>
                     <Box flexDirection="column">
                       {RELEASE_CHANGELOG.map((item) => (

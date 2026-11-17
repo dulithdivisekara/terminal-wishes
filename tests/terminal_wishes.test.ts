@@ -12,7 +12,7 @@ import stringWidth from 'string-width';
 import { getChalkInstance, getPalette, renderGradientLine } from '../src/player/palettes.js';
 import { ICONS } from '../src/player/icons.js';
 import { AudioJukebox, JUKEBOX_TRACKS, getPersistentAudioCachePath, getTrackCueAt, synthesizeWav } from '../src/player/audio.js';
-import { formatCountdown } from '../src/player/WishPlayer.js';
+import { CONFETTI_CHARS, RIBBON_CHARS, formatCountdown, makeConfettiRibbon } from '../src/player/WishPlayer.js';
 import {
   FEATURE_FLAGS,
   RELEASE_CHANGELOG,
@@ -74,7 +74,7 @@ describe('parser', () => {
     expect(wish.meta.recipient_handle).toBe('dissanayakepinky');
     expect(wish.meta.sender_handle).toBe('dulithdivisekara');
     expect(wish.meta.github_url).toBe('https://github.com/dulithdivisekara');
-    expect(wish.meta.version).toBe('v1.9.3');
+    expect(wish.meta.version).toBe('v1.9.4');
     expect(wish.footer).toContain('Dulith Divisekara');
     expect(wish.message).toContain('27th Birthday');
     expect(wish.message).toContain('Senior Lecturer');
@@ -304,6 +304,14 @@ describe('icons, audio & extras', () => {
     expect(formatCountdown('2026-12-01', new Date(2026, 11, 1, 10, 0, 0))).toBe('Happy 27th Birthday Today!');
     expect(formatCountdown('2026-12-01', new Date(2026, 11, 2, 10, 0, 0))).toBe('Chapter 27 Unlocked • Dec 01');
     expect(formatCountdown('2026-12-01', new Date(2027, 11, 1, 10, 0, 0))).toBe('Chapter 27 Unlocked • Dec 01');
+
+    // Confetti ribbon & sparkle chars must be strictly 1 cell wide to prevent card wrapping
+    for (const ch of [...RIBBON_CHARS, ...CONFETTI_CHARS]) {
+      expect(stringWidth(ch), `Char ${ch} must have cell width 1`).toBe(1);
+    }
+    const ribbonPlain = makeConfettiRibbon(80, 5, ['#FF8FAB', '#8ECAE6', '#FFD166']).replace(/\x1b\[[0-9;]*m/g, '');
+    expect(stringWidth(ribbonPlain)).toBe(80);
+    expect(ribbonPlain.trim().length).toBeGreaterThan(0);
   });
 });
 
@@ -331,7 +339,7 @@ describe('cross-pc portability & fallback templates', () => {
 
       for (const content of [sh, ps1, html]) {
         expect(content).not.toMatch(/\{\{[A-Z0-9_]+\}\}/);
-        expect(content).toContain('v1.9.3');
+        expect(content).toContain('v1.9.4');
       }
       expect(sh).toContain('https://github.com/dulithdivisekara');
       expect(ps1).toContain('https://github.com/dulithdivisekara');
@@ -360,9 +368,9 @@ describe('cross-pc portability & fallback templates', () => {
       expect(html).not.toContain('Auto-checks dependencies');
       expect(html).not.toContain('macOS • Linux • Windows');
       expect(html).toContain('<title>terminal-wishes | &gt;_</title>');
-      expect(html).toContain('https://terminal-wishes.dulith.me/og.png?v=v1.9.3');
-      expect(html).toContain('/favicon.ico?v=v1.9.3');
-      expect(html).toContain('/apple-touch-icon.png?v=v1.9.3');
+      expect(html).toContain('https://terminal-wishes.dulith.me/og.png?v=v1.9.4');
+      expect(html).toContain('/favicon.ico?v=v1.9.4');
+      expect(html).toContain('/apple-touch-icon.png?v=v1.9.4');
       expect(html).toContain('https://pinky.dulith.me');
       expect(html).not.toContain('For loved ones');
       expect(html).toContain('themeToggleBtn');
@@ -375,7 +383,7 @@ describe('cross-pc portability & fallback templates', () => {
       expect(html).toContain('Built-in • PowerShell 5.1+');
       expect(html).toContain('https://github.com/dulithdivisekara');
       expect(html).not.toContain('https://github.com/dulithdivisekara/terminal-wishes');
-      expect(html).toContain('<span class="version-pill">⌘ v1.9.3</span>');
+      expect(html).toContain('<span class="version-pill">⌘ v1.9.4</span>');
       expect(html).toContain('glass-card');
       expect(html).toContain('/favicon.png');
       expect(html).toContain('__stopLoadingFavicon');
@@ -482,20 +490,20 @@ describe('cross-pc portability & fallback templates', () => {
     const portalHtml = await portalRes.text();
     expect(portalHtml).toContain('<title>terminal-wishes | &gt;_</title>');
     expect(portalHtml).toContain('curl -sL https://pinky.dulith.me | bash');
-    expect(portalHtml).toContain('/og.png?v=v1.9.3');
+    expect(portalHtml).toContain('/og.png?v=v1.9.4');
 
     // Icon & OG assets on portal host with cache-control + ETag 304 validation
-    const ogRes = await worker.fetch(new Request('https://terminal-wishes.dulith.me/og.png?v=v1.9.3'));
+    const ogRes = await worker.fetch(new Request('https://terminal-wishes.dulith.me/og.png?v=v1.9.4'));
     expect(ogRes.status).toBe(200);
     expect(ogRes.headers.get('content-type')).toBe('image/png');
     expect(ogRes.headers.get('cache-control')).toBe('public, max-age=300, must-revalidate');
-    expect(ogRes.headers.get('etag')).toBe('W/"v1.9.3"');
+    expect(ogRes.headers.get('etag')).toBe('W/"v1.9.4"');
 
     const ogAliasRes = await worker.fetch(new Request('https://terminal-wishes.dulith.me/og-image.png', {
-      headers: { 'if-none-match': 'W/"v1.9.3"' },
+      headers: { 'if-none-match': 'W/"v1.9.4"' },
     }));
     expect(ogAliasRes.status).toBe(304);
-    expect(ogAliasRes.headers.get('etag')).toBe('W/"v1.9.3"');
+    expect(ogAliasRes.headers.get('etag')).toBe('W/"v1.9.4"');
     expect(ogAliasRes.headers.get('cache-control')).toBe('public, max-age=300, must-revalidate');
 
     const favRes = await worker.fetch(new Request('https://terminal-wishes.dulith.me/favicon.png'));

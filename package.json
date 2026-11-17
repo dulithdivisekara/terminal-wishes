@@ -1,6 +1,6 @@
 {
   "name": "terminal-wishes",
-  "version": "1.9.3",
+  "version": "1.9.4",
   "description": "Interactive Ink terminal studio & Liquid Glass web portal for delivering multi-OS animated wishes via curl or PowerShell.",
   "type": "module",
   "main": "dist/cli.js",
