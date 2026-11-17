@@ -14,12 +14,12 @@ export const FEATURE_FLAGS = {
 } as const;
 
 export const WISH_JAR_CARDS = [
-  'May your code compile on the first try and your iced coffee stay chilled all year!',
-  'Zero merge conflicts, zero Monday blues, and 100% good vibes for Dec 1 and beyond.',
-  'Official reminder from Unahapuluwa: you are way cooler than you give yourself credit for.',
-  'May every side-quest this year turn into an awesome story worth laughing about.',
-  'Warning: excessive cake consumption is mandatory today. Do not skip dessert.',
-  'Hope this new year brings big wins, peaceful nights, and zero surprise production bugs.',
+  'Happy 27th! Wishing you a clean sweep on your Master’s final exams — Senior Lecturer mode is officially ON.',
+  'Reminder from Unahapuluwa: stop skipping meals when you are buried in work. Eat on time!',
+  'Never stop travelling — there are way too many scenic spots and big life milestones waiting for you.',
+  'Even at 27, your random 16-year-old kid energy is still pretty cute (and way crazier now!).',
+  'Those evening calls on your way back to boarding are honestly the most relaxing part of my day.',
+  'I might be too skinny for heavy lifting, but you will always have my 100% emotional support.',
 ];
 
 export interface TreatOption {
@@ -28,9 +28,9 @@ export interface TreatOption {
 }
 
 export const TREAT_OPTIONS: TreatOption[] = [
-  { name: 'Iced Coffee / Boba Run', note: 'Any flavor, any size, zero questions asked' },
-  { name: 'Birthday Cake Slice', note: 'Extra frosting mandatory' },
-  { name: 'Surprise Snack & Dessert Box', note: 'Hand-picked by Unahapuluwa' },
+  { name: 'Proper On-Time Meal Treat', note: 'Mandatory: no skipping lunch or dinner while working!' },
+  { name: 'Post-Exam Iced Coffee & Cake', note: 'To celebrate acing your Master’s finals & Senior Lecturer win' },
+  { name: 'Next Travel Pit-Stop Snack Box', note: 'Hand-picked fuel by Unahapuluwa for your next trip' },
 ];
 
 export interface QuizQuestion {
@@ -43,25 +43,25 @@ export interface QuizQuestion {
 
 export const QUIZ_QUESTIONS: QuizQuestion[] = [
   {
-    q: '1/3: Who actually ships a birthday card as a curl command?',
-    opts: ['A) A normal person', 'B) Unahapuluwa', 'C) A rogue cron job'],
+    q: '1/3: Who is turning 27 but still acts 16 half the time?',
+    opts: ['A) A strict professor', 'B) Pinky (Senior Lecturer!)', 'C) A random stranger'],
     answer: 1,
-    okMsg: 'Correct! Only Unahapuluwa does this.',
-    failMsg: 'Nope — definitely Unahapuluwa!',
+    okMsg: '100%! Cute kid energy, Senior Lecturer title.',
+    failMsg: 'Nope — definitely Pinky!',
   },
   {
-    q: '2/3: What is the #1 mandatory rule for Dec 1?',
-    opts: ['A) Eat real cake & celebrate', 'B) Fix production bugs', 'C) Read documentation'],
+    q: '2/3: What is the #1 rule Pinky keeps breaking while working?',
+    opts: ['A) Taking meals on time', 'B) Evening boarding calls', 'C) Checking her phone'],
     answer: 0,
-    okMsg: '100% right! Cake first, everything else later.',
-    failMsg: 'Wrong! Cake always comes first on Dec 1.',
+    okMsg: 'Yes! Please actually eat your meals on time!',
+    failMsg: 'Wrong! Stop skipping meals when busy working!',
   },
   {
-    q: '3/3: What is Pinky’s vibe rating for the year ahead?',
-    opts: ['A) Pretty good', 'B) Solid 8/10', 'C) Unstoppable 11/10'],
-    answer: 2,
-    okMsg: 'Certified unstoppable 11/10!',
-    failMsg: 'Too low! Definitely Unstoppable 11/10.',
+    q: '3/3: Who is always there for emotional support (even if skinny)?',
+    opts: ['A) A gym bro', 'B) Unahapuluwa', 'C) Nobody'],
+    answer: 1,
+    okMsg: 'Always Unahapuluwa — crazier than ever!',
+    failMsg: 'Always Unahapuluwa!',
   },
 ];
 
@@ -71,13 +71,13 @@ export interface ChangelogEntry {
 }
 
 export const RELEASE_CHANGELOG: ChangelogEntry[] = [
-  { tag: 'FEAT', summary: 'Upgraded Pinky OS to Build 2026.12.01 (unlimited smiles)' },
-  { tag: 'BUFF', summary: '+100% luck on deadlines, exams & late-night builds' },
-  { tag: 'FIX ', summary: 'Patched stress leaks; enforced Dec 01 dessert breaks' },
-  { tag: 'NOTE', summary: 'Iced coffee dependency left unpinned (always latest)' },
+  { tag: 'FEAT', summary: 'Promoted to Senior Lecturer — now go ace those Master’s finals!' },
+  { tag: 'BUFF', summary: '27 going on 16 energy + endless travel destinations unlocked' },
+  { tag: 'FIX ', summary: 'Patched exam-stress tears; enforced on-time meals while working' },
+  { tag: 'NOTE', summary: 'Evening boarding-walk calls & Unahapuluwa support: always online' },
 ];
 
-export const SECRET_DECODER_TEXT = 'Wishing you the brightest year ahead, Pinky! — Unahapuluwa';
+export const SECRET_DECODER_TEXT = 'Happy 27th Pinky! Eat on time, ace finals & keep travelling — Unahapuluwa';
 
 /**
  * Word-wraps paragraphs strictly without leading orphan spaces on wrapped lines.

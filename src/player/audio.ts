@@ -187,10 +187,24 @@ function buildWinMp3Script(file: string): string {
     `public static extern int mciSendString(string c, System.Text.StringBuilder r, int l, IntPtr h);' ` +
     `-Name WinMM -Namespace TW; ` +
     `$rc = [TW.WinMM]::mciSendString('open "${escaped}" type mpegvideo alias twmp3', $null, 0, [IntPtr]::Zero); ` +
-    `if ($rc -ne 0) { exit 1 }; ` +
+    `if ($rc -eq 0) { ` +
     `$rc = [TW.WinMM]::mciSendString('play twmp3 wait', $null, 0, [IntPtr]::Zero); ` +
-    `[void][TW.WinMM]::mciSendString('close twmp3', $null, 0, [IntPtr]::Zero); ` +
-    `if ($rc -ne 0) { exit 1 }`
+    `[void][TW.WinMM]::mciSendString('close twmp3', $null, 0, [IntPtr]::Zero) ` +
+    `}; ` +
+    `if ($rc -ne 0) { ` +
+    `$w = $null; ` +
+    `try { ` +
+    `$w = New-Object -ComObject WMPlayer.OCX; ` +
+    `$w.settings.autoStart = $true; ` +
+    `$w.URL = '${escaped}'; ` +
+    `$t = 0; ` +
+    `while ($t -lt 50 -and ($w.playState -eq 0 -or $w.playState -eq 9 -or $w.playState -eq 10)) { Start-Sleep -Milliseconds 100; $t++ }; ` +
+    `if ($w.playState -ne 3) { exit 1 }; ` +
+    `while ($w.playState -eq 3 -or $w.playState -eq 6) { Start-Sleep -Milliseconds 200 } ` +
+    `} catch { exit 1 } finally { ` +
+    `if ($w) { try { $w.close() } catch {}; try { [void][System.Runtime.InteropServices.Marshal]::ReleaseComObject($w) } catch {} } ` +
+    `} ` +
+    `}`
   );
 }
 
@@ -232,9 +246,9 @@ function detectAudioCommand(format: 'wav' | 'mp3'): AudioCmd | null {
           { bin: 'ffplay', args: (f) => ['-nodisp', '-autoexit', '-loglevel', 'quiet', f] },
           { bin: 'mpv', args: (f) => ['--no-video', '--really-quiet', f] },
           { bin: 'mpg123', args: (f) => ['-q', f] },
-          { bin: 'pw-play', args: (f) => [f] },
           { bin: 'cvlc', args: (f) => ['--play-and-exit', '--quiet', '--intf', 'dummy', f] },
           { bin: 'gst-play-1.0', args: (f) => ['--quiet', f] },
+          { bin: 'pw-play', args: (f) => [f] },
           { bin: 'paplay', args: (f) => [f] },
         ];
 

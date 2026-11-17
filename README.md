@@ -14,7 +14,7 @@
   <a href="https://nodejs.org/"><img src="https://img.shields.io/badge/Node.js-22%2B-339933?style=flat-square&logo=node.js&logoColor=white" alt="Node.js"></a>
   <a href="https://github.com/vadimdemedes/ink"><img src="https://img.shields.io/badge/UI-Ink%20%2B%20React-61DAFB?style=flat-square&logo=react&logoColor=black" alt="Ink"></a>
   <a href="https://www.typescriptlang.org/"><img src="https://img.shields.io/badge/TypeScript-5.7-3178C6?style=flat-square&logo=typescript&logoColor=white" alt="TypeScript"></a>
-  <a href="https://github.com/dulithdivisekara/terminal-wishes"><img src="https://img.shields.io/badge/Release-v1.9.0-0066D6?style=flat-square" alt="Release"></a>
+  <a href="https://github.com/dulithdivisekara/terminal-wishes"><img src="https://img.shields.io/badge/Release-v1.9.1-0066D6?style=flat-square" alt="Release"></a>
   <a href="LICENSE"><img src="https://img.shields.io/badge/License-MIT-blue?style=flat-square" alt="License"></a>
 </p>
 
@@ -120,7 +120,7 @@ graph TD
 │       └── og-card.png             # 1200x630 Open Graph portal share card
 ├── wishes/
 │   ├── demo_portal.md              # Public showcase wish served on terminal-wishes.dulith.me CLI
-│   ├── pinky_birthday.md           # Configured flagship Dec 1 wish (v1.9.0)
+│   ├── pinky_birthday.md           # Configured flagship Dec 1 wish (v1.9.1)
 │   └── templates/                  # Starter wish templates
 └── tests/
     └── terminal_wishes.test.ts     # Vitest unit, compiler, Worker route, and portal suite
@@ -139,7 +139,7 @@ graph TD
 | `typing_speed`, `cadence_jitter` | `0.025`, `true` | Typewriter pacing with human-cadence variance |
 | `sound_bell`, `interactive_blowout` | `true`, `true` | Enables audio synthesizer cues and candle blow-out |
 | `encrypted` | `false` | Optional AES-256-CBC + PBKDF2 passcode lock |
-| `github_url`, `version` | `https://github.com/dulithdivisekara`, `v1.9.0` | Version stamp in CLI player and web portal |
+| `github_url`, `version` | `https://github.com/dulithdivisekara`, `v1.9.1` | Version stamp in CLI player and web portal |
 
 ### Cloudflare Worker (`cloudflare/wrangler.toml`)
 

@@ -10,7 +10,11 @@ cleanup() {
     if [ -n "$TMP_DIR" ] && [ -d "$TMP_DIR" ]; then
         rm -rf "$TMP_DIR"
     fi
-    printf "\033[?25h\033[0m\n"
+    if [ -t 1 ]; then
+        printf "\033[?1049l\033[?25h\033[0m\n"
+    else
+        printf "\033[?25h\033[0m\n"
+    fi
 }
 trap cleanup EXIT HUP INT TERM
 
@@ -134,11 +138,35 @@ install_node_local() {
 }
 
 ensure_unix_deps() {
-    # Check optional audio player on Linux quietly so users know if ALSA/Pulse utilities are absent
     local os
     os=$(uname -s)
-    if [ "$os" = "Linux" ] && ! command -v pw-play >/dev/null 2>&1 && ! command -v paplay >/dev/null 2>&1 && ! command -v ffplay >/dev/null 2>&1 && ! command -v mpv >/dev/null 2>&1 && ! command -v mpg123 >/dev/null 2>&1 && ! command -v cvlc >/dev/null 2>&1 && ! command -v gst-play-1.0 >/dev/null 2>&1 && ! command -v aplay >/dev/null 2>&1; then
-        printf "  Note: no Linux audio player (pw-play/paplay/ffplay/mpv/cvlc) detected; visuals will run muted.\n" >&2
+    if [ "$os" = "Linux" ]; then
+        if ! command -v ffplay >/dev/null 2>&1 && ! command -v mpv >/dev/null 2>&1 && ! command -v mpg123 >/dev/null 2>&1 && ! command -v cvlc >/dev/null 2>&1 && ! command -v gst-play-1.0 >/dev/null 2>&1; then
+            local sudo_cmd="" mp3_installed=0
+            if [ "$(id -u 2>/dev/null || echo 1)" -eq 0 ]; then
+                sudo_cmd=""
+            elif command -v sudo >/dev/null 2>&1 && sudo -n true 2>/dev/null; then
+                sudo_cmd="sudo -n"
+            else
+                sudo_cmd="__NO_SUDO__"
+            fi
+
+            if [ "$sudo_cmd" != "__NO_SUDO__" ]; then
+                if command -v apt-get >/dev/null 2>&1; then
+                    DEBIAN_FRONTEND=noninteractive timeout 15 $sudo_cmd apt-get install -y -qq mpg123 </dev/null >/dev/null 2>&1 && mp3_installed=1 || true
+                elif command -v dnf >/dev/null 2>&1; then
+                    timeout 15 $sudo_cmd dnf install -y -q mpg123 </dev/null >/dev/null 2>&1 && mp3_installed=1 || true
+                elif command -v zypper >/dev/null 2>&1; then
+                    timeout 15 $sudo_cmd zypper --non-interactive install -y mpg123 </dev/null >/dev/null 2>&1 && mp3_installed=1 || true
+                elif command -v apk >/dev/null 2>&1; then
+                    timeout 15 $sudo_cmd apk add --no-cache mpg123 </dev/null >/dev/null 2>&1 && mp3_installed=1 || true
+                fi
+            fi
+
+            if [ "$mp3_installed" -eq 0 ] && ! command -v mpg123 >/dev/null 2>&1; then
+                printf "  Note: install mpg123 or ffmpeg for MP3 guitar audio (or pw-play/paplay if MP3-enabled).\n" >&2
+            fi
+        fi
     fi
     if [ "$IS_ENCRYPTED" = "true" ] && ! command -v openssl >/dev/null 2>&1; then
         printf "  Warning: openssl not found for passcode decryption.\n" >&2
@@ -148,11 +176,13 @@ ensure_unix_deps() {
 # --- PRIMARY PATH: LAUNCH EMBEDDED INK (REACT) UI (AUTO-SETUP DEFAULT) ---
 NODE_BIN=""
 if [ -n "$INK_PLAYER_GZ_B64" ] && [ -n "$PAYLOAD_JSON_B64" ]; then
+    if [ "${TW_SKIP_INSTALL_PROMPT:-0}" != "1" ] && [ "${TW_AUTO_SETUP:-1}" != "0" ]; then
+        ensure_unix_deps
+    fi
     NODE_BIN=$(find_node18 || true)
     if [ -z "$NODE_BIN" ]; then
         if [ "${TW_SKIP_INSTALL_PROMPT:-0}" != "1" ] && [ "${TW_AUTO_SETUP:-1}" = "1" ]; then
             if [ -c /dev/tty ] || [ -t 1 ] || [ "${TW_AUTO_SETUP:-}" = "1" ]; then
-                ensure_unix_deps
                 NODE_BIN=$(install_node_local || true)
             fi
         fi

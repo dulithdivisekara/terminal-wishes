@@ -15,7 +15,7 @@ sender: "Unahapuluwa"
 sender_handle: "dulithdivisekara"
 sender_url: "https://www.instagram.com/dulithdivisekara/"
 github_url: "https://github.com/dulithdivisekara"
-version: "v1.9.0"
+version: "v1.9.1"
 audio_url: "https://pinky.dulith.me/audio/birthday-song-pinky.mp3"
 ---
 
@@ -25,18 +25,19 @@ HAPPY BDAY PINKY
 # MESSAGE
 Hey Pinky!
 
-Happy December 1st — and Happy Birthday!
+Happy 27th Birthday!
 
-Since you're the one person I know who would genuinely smile at getting a birthday card straight inside a terminal via curl, I built this little corner of the internet just for you instead of sending a boring text.
+First off, thank you for everything — for all the help with my academics, the life advice, and just being there. One day you blamed me and said, "I'm not your crazy friend," and honestly that really hurt on that day. But looking at us now, it's definitely not like that anymore — if anything, we're even crazier!
 
-Here's to another awesome year ahead:
-- Endless iced coffee, good food, and zero stressful deadlines
-- Projects that actually work on the first run (mostly!)
-- Lots of random laughs, chaos, and great memories ahead
+Even though you're 27 now, half the time you still act like you're 16, and honestly that's pretty cute — sometimes you're still just a kid to me. I still remember how you cried like a child when exam stress hit hard. Just keep in mind you have to ace these Master's final exams now — especially since you just landed the Senior Lecturer position! Wishing you all the very best for your exams and everything ahead.
 
-Thank you for always being so real, kind, and fun to talk to. Go grab some real cake, enjoy every bit of your day, and keep shining!
+Don't ever stop travelling either. You still have so many destinations to visit — not just scenic places, but big life achievements too.
 
-Happy Birthday again — from your very own Unahapuluwa.
+Also, those evening calls when you're heading back to your boarding place are easily the most relaxing part of my day. I really enjoy those moments. And please, stop skipping meals when you're busy working — take your meals on time!
+
+I might not have much physical strength (yes, you can keep laughing and teasing me about being skinny), but I'll always be here to support you emotionally as much as I can. Unahapuluwa is always there for you.
+
+Happy 27th again, Pinky!
 
 # FOOTER
 Signed: Dulith Divisekara  •  Dec 01 Edition

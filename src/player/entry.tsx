@@ -29,6 +29,8 @@ function main() {
 
   let exiting = false;
   let ppidTimer: NodeJS.Timeout | null = null;
+  let instance: ReturnType<typeof render> | null = null;
+  let enteredAltScreen = false;
   const initialPpid = process.ppid;
 
   const shutdown = (code = 0) => {
@@ -37,6 +39,15 @@ function main() {
     if (ppidTimer) {
       clearInterval(ppidTimer);
       ppidTimer = null;
+    }
+    try {
+      instance?.unmount();
+    } catch {}
+    if (enteredAltScreen) {
+      enteredAltScreen = false;
+      try {
+        process.stdout.write('\x1b[?1049l\x1b[?25h');
+      } catch {}
     }
     cleanupAllAudio();
     if (stdin !== process.stdin && 'destroy' in stdin && typeof stdin.destroy === 'function') {
@@ -64,11 +75,20 @@ function main() {
     }
   }
 
+  process.on('uncaughtException', () => shutdown(1));
+  process.on('unhandledRejection', () => shutdown(1));
   stdin.on('close', () => shutdown(0));
   stdin.on('end', () => shutdown(0));
   process.stdout.on('error', () => shutdown(0));
 
-  const instance = render(<WishPlayer payload={payload} />, {
+  if (process.stdout.isTTY) {
+    try {
+      process.stdout.write('\x1b[?1049h\x1b[2J\x1b[H');
+      enteredAltScreen = true;
+    } catch {}
+  }
+
+  instance = render(<WishPlayer payload={payload} />, {
     stdin,
     stdout: process.stdout,
     exitOnCtrlC: true,

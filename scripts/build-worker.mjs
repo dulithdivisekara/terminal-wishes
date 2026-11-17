@@ -20,7 +20,7 @@ const shContent = fs.readFileSync(shPath, 'utf8');
 const ps1Content = fs.readFileSync(ps1Path, 'utf8');
 const htmlContent = fs.readFileSync(htmlPath, 'utf8');
 
-const pkgVersion = JSON.parse(fs.readFileSync('package.json', 'utf8')).version || '1.9.0';
+const pkgVersion = JSON.parse(fs.readFileSync('package.json', 'utf8')).version || '1.9.1';
 const demoShPath = path.join(terminalBuildDir, 'demo_portal.sh');
 const demoPs1Path = path.join(terminalBuildDir, 'demo_portal.ps1');
 

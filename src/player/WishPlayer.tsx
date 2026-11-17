@@ -160,6 +160,8 @@ export const WishPlayer: React.FC<{ payload: WishPayload; onExit?: () => void }>
   const [decodeProgress, setDecodeProgress] = useState(0);
   const [autoFireworks, setAutoFireworks] = useState(true);
   const [confettiTicks, setConfettiTicks] = useState(0);
+  const [noteScroll, setNoteScroll] = useState(0);
+  const manualScrollRef = useRef(false);
 
   // Jukebox Audio Engine (pure PCM WAV synth, zero \x07 beeps)
   const audioRef = useRef<AudioJukebox | null>(null);
@@ -482,11 +484,13 @@ export const WishPlayer: React.FC<{ payload: WishPayload; onExit?: () => void }>
         return;
       }
       if (lower === 'u' && FEATURE_FLAGS.secretToast) {
-        showToast(`${ICONS.star} Unahapuluwa bonus: Dec 01 luck + iced coffee!`);
+        showToast(`${ICONS.star} Unahapuluwa bonus: 27th luck, ace those finals & eat on time!`);
         return;
       }
       if (lower === 'r') {
         setCandlesLit([true, true, true]);
+        setNoteScroll(0);
+        manualScrollRef.current = false;
         setStage('cake');
         return;
       }
@@ -515,8 +519,16 @@ export const WishPlayer: React.FC<{ payload: WishPayload; onExit?: () => void }>
         return;
       }
 
-      if (tab === 0 && input === ' ') {
-        setTypedLen(wrappedMessage.length);
+      if (tab === 0) {
+        if (input === ' ') {
+          setTypedLen(wrappedMessage.length);
+        } else if (key.upArrow) {
+          manualScrollRef.current = true;
+          setNoteScroll((s) => Math.max(0, s - 1));
+        } else if (key.downArrow) {
+          manualScrollRef.current = true;
+          setNoteScroll((s) => Math.min(maxNoteScroll, s + 1));
+        }
       } else if (tab === 1) {
         if (input === ' ' || lower === 'n') {
           setJarIdx((i) => (i + 1) % WISH_JAR_CARDS.length);
@@ -589,7 +601,8 @@ export const WishPlayer: React.FC<{ payload: WishPayload; onExit?: () => void }>
   const leftW = 31;
   const rightW = isWide ? 74 : Math.max(40, Math.min(size.columns - 4, 76));
   const totalW = isWide ? leftW + 1 + rightW : rightW;
-  const isCompact = size.columns < 62;
+  const isShort = size.rows <= 26;
+  const isCompact = size.columns < 62 || isShort;
 
   const sparkleColors = [palette.primaryHex, palette.secondaryHex, palette.accentHex];
   const bannerTitle = payload.bannerTitle || `HAPPY ${payload.occasion.toUpperCase()} ${payload.recipient.toUpperCase()}`;
@@ -608,7 +621,7 @@ export const WishPlayer: React.FC<{ payload: WishPayload; onExit?: () => void }>
   const senderName = payload.sender || 'Unahapuluwa';
   const senderHandle = (payload.senderHandle || 'dulithdivisekara').replace(/^@+/, '');
   const recipientHandle = (payload.recipientHandle || 'dissanayakepinky').replace(/^@+/, '');
-  const versionStr = payload.version || 'v1.9.0';
+  const versionStr = payload.version || 'v1.9.1';
   const githubTarget = payload.githubUrl || 'https://github.com/dulithdivisekara';
 
   const recipientInstaLink = osc8Link(`${ICONS.profile} ${recipientHandle}`, payload.recipientUrl);
@@ -628,12 +641,30 @@ export const WishPlayer: React.FC<{ payload: WishPayload; onExit?: () => void }>
   );
 
   const notePct = wrappedMessage.length > 0 ? Math.min(100, Math.round((typedLen / wrappedMessage.length) * 100)) : 100;
+  const maxNoteLines = Math.max(3, size.rows - (isCompact ? 16 : 18));
+  const typedNoteLines = wrappedMessage.slice(0, typedLen).split('\n');
+  const maxNoteScroll = Math.max(0, typedNoteLines.length - maxNoteLines);
+  const clampedNoteScroll = manualScrollRef.current
+    ? Math.min(noteScroll, maxNoteScroll)
+    : maxNoteScroll;
+  const visibleNoteText = typedNoteLines
+    .slice(clampedNoteScroll, clampedNoteScroll + maxNoteLines)
+    .join('\n');
+
+  useEffect(() => {
+    if (!manualScrollRef.current) {
+      setNoteScroll(maxNoteScroll);
+    } else if (noteScroll > maxNoteScroll) {
+      setNoteScroll(maxNoteScroll);
+    }
+  }, [maxNoteScroll, noteScroll]);
+
   const quizRank =
     quizScore === QUIZ_QUESTIONS.length
-      ? 'Principal Vibe Engineer'
+      ? 'Senior Lecturer Supreme'
       : quizScore >= 2
-        ? 'Senior Cake Architect'
-        : 'Certified Dec 01 VIP';
+        ? '27 Going on 16 VIP'
+        : 'Certified Dec 01 Legend';
 
   return (
     <Box
@@ -795,7 +826,7 @@ export const WishPlayer: React.FC<{ payload: WishPayload; onExit?: () => void }>
             borderStyle="round"
             borderColor={palette.borderInk}
             paddingX={2}
-            paddingY={1}
+            paddingY={isShort ? 0 : 1}
           >
             {confettiTicks > 0 ? (
               <Box marginBottom={1}>
@@ -862,11 +893,11 @@ export const WishPlayer: React.FC<{ payload: WishPayload; onExit?: () => void }>
                 alignItems="center"
                 justifyContent="space-between"
                 width={leftW}
-                minHeight={22}
+                minHeight={isWide && !isShort ? Math.min(22, Math.max(12, size.rows - 13)) : undefined}
                 borderStyle="round"
                 borderColor={palette.cardBorderInk}
                 paddingX={1}
-                paddingY={1}
+                paddingY={isShort ? 0 : 1}
               >
                 <Text>{renderGradientLine(`${ICONS.star} DEC 01 SPECIAL ${ICONS.star}`, palette.gradient)}</Text>
                 <Box flexDirection="column" alignItems="center" marginY={1}>
@@ -924,11 +955,11 @@ export const WishPlayer: React.FC<{ payload: WishPayload; onExit?: () => void }>
               flexDirection="column"
               justifyContent="space-between"
               width={rightW}
-              minHeight={isWide ? 22 : undefined}
+              minHeight={isWide && !isShort ? Math.min(22, Math.max(12, size.rows - 13)) : undefined}
               borderStyle="round"
               borderColor={palette.borderInk}
               paddingX={2}
-              paddingY={1}
+              paddingY={isShort ? 0 : 1}
             >
               {/* Styled 6-Tab Pill Navbar */}
               <Box flexDirection="column">
@@ -948,16 +979,22 @@ export const WishPlayer: React.FC<{ payload: WishPayload; onExit?: () => void }>
                 {tab === 0 && (
                   <Box flexDirection="column" justifyContent="space-between" flexGrow={1}>
                     <Box flexDirection="column">
-                      <Text color="white">{wrappedMessage.slice(0, typedLen)}</Text>
+                      <Text color="white">{visibleNoteText}</Text>
                       {typedLen < wrappedMessage.length ? (
                         <Text color={palette.accentHex}>▌</Text>
                       ) : null}
                     </Box>
-                    {typedLen < wrappedMessage.length ? (
-                      <Box marginTop={1}>
-                        <Text color={palette.mutedHex}>
-                          {ICONS.secret} Typing {notePct}% — press [SPACE] or [S] to reveal full note
-                        </Text>
+                    {typedLen < wrappedMessage.length || typedNoteLines.length > maxNoteLines ? (
+                      <Box marginTop={1} justifyContent="space-between">
+                        {typedLen < wrappedMessage.length ? (
+                          <Text color={palette.mutedHex}>
+                            {ICONS.secret} Typing {notePct}% — [SPACE]/[S] reveal
+                          </Text>
+                        ) : (
+                          <Text color={palette.mutedHex}>
+                            {ICONS.secret} [↑/↓] Scroll ({clampedNoteScroll + 1}-{Math.min(typedNoteLines.length, clampedNoteScroll + maxNoteLines)}/{typedNoteLines.length})
+                          </Text>
+                        )}
                       </Box>
                     ) : null}
                   </Box>
@@ -1030,7 +1067,7 @@ export const WishPlayer: React.FC<{ payload: WishPayload; onExit?: () => void }>
                 {tab === 3 && (
                   <Box flexDirection="column" gap={1}>
                     <Text bold color="#CDB4DB">
-                      {ICONS.star} Dec 01 Best-Friend Quiz {ICONS.star}
+                      {ICONS.star} 27th Birthday Best-Friend Quiz {ICONS.star}
                     </Text>
                     {!quizDone ? (
                       <Box flexDirection="column" gap={1}>
@@ -1060,7 +1097,7 @@ export const WishPlayer: React.FC<{ payload: WishPayload; onExit?: () => void }>
                 {tab === 4 && (
                   <Box flexDirection="column" gap={1}>
                     <Text bold color="#A8FF78">
-                      {ICONS.command} RELEASE v2026.12.01 — PINKY_EDITION CHANGELOG
+                      {ICONS.command} RELEASE v27.0 — PINKY_BIRTHDAY CHANGELOG
                     </Text>
                     <Box flexDirection="column">
                       {RELEASE_CHANGELOG.map((item) => (
