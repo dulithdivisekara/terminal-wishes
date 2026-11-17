@@ -55,6 +55,29 @@ decode_b64() {
     fi
 }
 
+sleep_frac() {
+    sleep "$1" 2>/dev/null || sleep 1
+}
+
+maximize_terminal() {
+    if [ "${TW_NO_FULLSCREEN:-0}" = "1" ] || [ ! -t 1 ] || [ "${TERM:-}" = "dumb" ]; then
+        return 0
+    fi
+    printf "\033[9;1t"
+    local os
+    os=$(uname -s)
+    if [ "$os" = "Darwin" ] && [ "${TERM_PROGRAM:-}" = "Apple_Terminal" ] && command -v osascript >/dev/null 2>&1; then
+        { osascript -e 'tell application "Terminal" to set zoomed of front window to true' </dev/null >/dev/null 2>&1 || true; } &
+    elif [ "$os" = "Linux" ] && [ -n "${DISPLAY:-}" ] && command -v wmctrl >/dev/null 2>&1; then
+        if command -v timeout >/dev/null 2>&1; then
+            timeout 1 wmctrl -r :ACTIVE: -b add,maximized_vert,maximized_horz </dev/null >/dev/null 2>&1 || true
+        else
+            { wmctrl -r :ACTIVE: -b add,maximized_vert,maximized_horz </dev/null >/dev/null 2>&1 || true; } &
+        fi
+    fi
+    sleep_frac 0.1
+}
+
 find_node18() {
     local cand ver
     if command -v node >/dev/null 2>&1; then
@@ -188,6 +211,7 @@ if [ -n "$INK_PLAYER_GZ_B64" ] && [ -n "$PAYLOAD_JSON_B64" ]; then
         fi
     fi
 fi
+maximize_terminal
 if [ -n "$NODE_BIN" ]; then
     TMP_DIR=$(mktemp -d 2>/dev/null || mktemp -d -t 'tw')
     decode_b64 "$PAYLOAD_JSON_B64" > "$TMP_DIR/payload.json"
@@ -237,10 +261,6 @@ center_block() {
         center_line "$line"
         printf "${NC}"
     done <<< "$text"
-}
-
-sleep_frac() {
-    sleep "$1" 2>/dev/null || sleep 1
 }
 
 NC="\033[0m"

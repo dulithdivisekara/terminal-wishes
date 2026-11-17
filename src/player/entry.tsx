@@ -83,6 +83,9 @@ function main() {
 
   if (process.stdout.isTTY) {
     try {
+      if (process.env.TW_NO_FULLSCREEN !== '1' && process.env.TERM !== 'dumb') {
+        process.stdout.write('\x1b[9;1t');
+      }
       process.stdout.write('\x1b[?1049h\x1b[2J\x1b[H');
       enteredAltScreen = true;
     } catch {}

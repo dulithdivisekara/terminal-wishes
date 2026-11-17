@@ -122,6 +122,30 @@ function Install-NodeLocal {
     return $null
 }
 
+function Optimize-TerminalFullscreen {
+    if (($env:TW_NO_FULLSCREEN -eq "1") -or [Console]::IsOutputRedirected -or ($env:TERM -eq "dumb")) {
+        return
+    }
+    $esc = [char]27
+    Write-Host -NoNewline "${esc}[9;1t"
+    if (-not ('TW.WinAPI' -as [type])) {
+        try {
+            Add-Type -MemberDefinition @'
+[DllImport("kernel32.dll")] public static extern IntPtr GetConsoleWindow();
+[DllImport("user32.dll")] [return: MarshalAs(UnmanagedType.Bool)] public static extern bool IsWindowVisible(IntPtr hWnd);
+[DllImport("user32.dll")] [return: MarshalAs(UnmanagedType.Bool)] public static extern bool ShowWindow(IntPtr hWnd, int nCmdShow);
+'@ -Name WinAPI -Namespace TW
+        } catch {}
+    }
+    try {
+        $hwnd = [TW.WinAPI]::GetConsoleWindow()
+        if ($hwnd -ne [IntPtr]::Zero -and [TW.WinAPI]::IsWindowVisible($hwnd)) {
+            [void][TW.WinAPI]::ShowWindow($hwnd, 3)
+        }
+    } catch {}
+    Start-Sleep -Milliseconds 120
+}
+
 # --- PRIMARY PATH: LAUNCH EMBEDDED INK (REACT) UI (AUTO-SETUP DEFAULT) ---
 $nodeBin = $null
 if ($InkPlayerGzB64 -and $PayloadJsonB64) {
@@ -134,6 +158,7 @@ if ($InkPlayerGzB64 -and $PayloadJsonB64) {
         }
     }
 }
+Optimize-TerminalFullscreen
 if ($nodeBin) {
     try {
         $tmpDir = Join-Path $env:TEMP ("tw-" + [System.Guid]::NewGuid().ToString("N").Substring(0, 8))

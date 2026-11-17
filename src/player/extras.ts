@@ -7,7 +7,7 @@ export const FEATURE_FLAGS = {
   wishJarPinning: true,  // Tab 2: [P] pin favorite wishes into keepsake export
   treatVoucher: false,   // Removed voucher tab
   miniQuiz: true,        // Tab 3: funny 4-question Shanthi Akka quiz + rank badge
-  releaseNotes: true,    // Tab 4: v1.9.4 terminal-wishes Changelog + [D] Signature decoder
+  releaseNotes: true,    // Tab 4: v1.10.0 terminal-wishes Changelog + [D] Signature decoder
   fireworksShow: true,   // Tab 5: 2x4 Braille physics fireworks + [K] universal confetti burst
   keepsakeExport: true,  // [E] Bordered ASCII certificate saved to ~/pinky-dec01-wish.txt
   secretToast: true,     // [U] Unahapuluwa toast
@@ -84,7 +84,7 @@ export const RELEASE_CHANGELOG: ChangelogEntry[] = [
   { tag: 'EDGE ', summary: 'Cloudflare Worker edge delivery with host-isolated routing' },
 ];
 
-export const SECRET_DECODER_TEXT = 'terminal-wishes v1.9.4 — Built by Dulith Divisekara (github.com/dulithdivisekara)';
+export const SECRET_DECODER_TEXT = 'terminal-wishes v1.10.0 — Built by Dulith Divisekara (github.com/dulithdivisekara)';
 
 /**
  * Word-wraps paragraphs strictly without leading orphan spaces on wrapped lines.
