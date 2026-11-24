@@ -666,10 +666,10 @@ export const WishPlayer: React.FC<{ payload: WishPayload; onExit?: () => void }>
 
   const quizRank =
     quizScore === QUIZ_QUESTIONS.length
-      ? 'Senior Lecturer Supreme'
+      ? 'Grand Champion'
       : quizScore >= 2
-        ? '28 Going on 16 VIP'
-        : 'Passed by Grace Marks';
+        ? 'Honor Roll'
+        : 'Good Effort';
 
   return (
     <Box
