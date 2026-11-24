@@ -198,10 +198,10 @@ export const WishPlayer: React.FC<{ payload: WishPayload; onExit?: () => void }>
   const quizTimerRef = useRef<NodeJS.Timeout | null>(null);
 
   const leftW = 31;
-  const isWide = size.columns >= 108;
+  const isWide = size.columns >= 104;
   const rightW = isWide
-    ? Math.min(106, Math.max(74, size.columns - leftW - 7))
-    : Math.max(40, Math.min(size.columns - 4, 88));
+    ? Math.min(130, Math.max(74, size.columns - leftW - 7))
+    : Math.max(40, Math.min(size.columns - 4, 112));
   const fwWidth = Math.max(32, Math.min(rightW - 6, 86));
   const fwHeight = Math.max(8, Math.min(11, size.rows - 20));
   const fireworksRef = useRef<FireworksEngine>(new FireworksEngine(fwWidth, fwHeight));
@@ -646,7 +646,7 @@ export const WishPlayer: React.FC<{ payload: WishPayload; onExit?: () => void }>
   );
 
   const notePct = wrappedMessage.length > 0 ? Math.min(100, Math.round((typedLen / wrappedMessage.length) * 100)) : 100;
-  const maxNoteLines = Math.max(3, size.rows - (isCompact ? 16 : 18));
+  const maxNoteLines = Math.max(3, size.rows - (isCompact ? 14 : 16));
   const typedNoteLines = wrappedMessage.slice(0, typedLen).split('\n');
   const maxNoteScroll = Math.max(0, typedNoteLines.length - maxNoteLines);
   const clampedNoteScroll = manualScrollRef.current
@@ -1017,7 +1017,7 @@ export const WishPlayer: React.FC<{ payload: WishPayload; onExit?: () => void }>
                       borderColor={pinnedJarIdxs.includes(jarIdx) ? palette.accentHex : palette.cardBorderInk}
                       paddingX={2}
                       paddingY={1}
-                      width={Math.min(62, rightW - 6)}
+                      width={Math.min(80, rightW - 6)}
                     >
                       <Text color="white">{WISH_JAR_CARDS[jarIdx]}</Text>
                     </Box>
@@ -1086,7 +1086,7 @@ export const WishPlayer: React.FC<{ payload: WishPayload; onExit?: () => void }>
                       {decodeProgress >= 1 ? (
                         <Text bold color={palette.accentHex}>
                           {osc8Link(
-                            `${ICONS.secret} Click here for another secret: ${SECRET_JOURNAL_URL}`,
+                            `${ICONS.secret} Click here for another secret`,
                             SECRET_JOURNAL_URL
                           )}
                         </Text>
