@@ -25,6 +25,7 @@ import {
   RELEASE_CHANGELOG,
   renderHexDecodeLine,
   SECRET_DECODER_TEXT,
+  SECRET_JOURNAL_URL,
   WISH_JAR_CARDS,
   wrapNoteText,
 } from './extras.js';
@@ -75,11 +76,11 @@ export function formatCountdown(targetDate?: string, now = new Date()): string {
     now.getMonth() === target.getMonth() &&
     now.getDate() === target.getDate()
   ) {
-    return 'Happy 27th Birthday Today!';
+    return 'Happy 28th Birthday Today!';
   }
   const diff = target.getTime() - now.getTime();
   if (diff <= 0) {
-    return 'Chapter 27 Unlocked • Dec 01';
+    return 'Chapter 28 Unlocked • Dec 01';
   }
   const totalSec = Math.floor(diff / 1000);
   const d = Math.floor(totalSec / 86400);
@@ -426,7 +427,7 @@ export const WishPlayer: React.FC<{ payload: WishPayload; onExit?: () => void }>
   const answerQuiz = (choiceIdx: number) => {
     if (quizDone) return;
     const current = QUIZ_QUESTIONS[quizIdx];
-    const correct = choiceIdx === current.answer;
+    const correct = current.answer === -1 || choiceIdx === current.answer;
     if (correct) setQuizScore((s) => s + 1);
     setQuizFeedback(correct ? current.okMsg : current.failMsg);
 
@@ -599,7 +600,7 @@ export const WishPlayer: React.FC<{ payload: WishPayload; onExit?: () => void }>
       setPassError('');
       setStage('boot');
     } else {
-      setPassError('Incorrect passcode — try again!');
+      setPassError('Incorrect passcode, try again!');
       setPassInput('');
     }
   };
@@ -667,7 +668,7 @@ export const WishPlayer: React.FC<{ payload: WishPayload; onExit?: () => void }>
     quizScore === QUIZ_QUESTIONS.length
       ? 'Senior Lecturer Supreme'
       : quizScore >= 2
-        ? '27 Going on 16 VIP'
+        ? '28 Going on 16 VIP'
         : 'Certified Dec 01 Legend';
 
   return (
@@ -905,7 +906,7 @@ export const WishPlayer: React.FC<{ payload: WishPayload; onExit?: () => void }>
                 paddingX={1}
                 paddingY={isShort ? 0 : 1}
               >
-                <Text>{renderGradientLine('27TH BIRTHDAY EDITION', palette.gradient)}</Text>
+                <Text>{renderGradientLine('28TH BIRTHDAY EDITION', palette.gradient)}</Text>
                 <Box flexDirection="column" alignItems="center" marginY={1}>
                   {cakeLines.map((line, i) => (
                     <Text key={i}>{line}</Text>
@@ -993,7 +994,7 @@ export const WishPlayer: React.FC<{ payload: WishPayload; onExit?: () => void }>
                       <Box marginTop={1} justifyContent="space-between">
                         {typedLen < wrappedMessage.length ? (
                           <Text color={palette.mutedHex}>
-                            {ICONS.secret} Typing {notePct}% — [SPACE]/[S] reveal
+                            {ICONS.secret} Typing {notePct}% - [SPACE]/[S] reveal
                           </Text>
                         ) : (
                           <Text color={palette.mutedHex}>
@@ -1029,7 +1030,7 @@ export const WishPlayer: React.FC<{ payload: WishPayload; onExit?: () => void }>
                 {tab === 2 && (
                   <Box flexDirection="column" gap={1}>
                     <Text bold color="#CDB4DB">
-                      27th Birthday Shanthi Akka Quiz
+                      28th Birthday Shanthi Akka Quiz
                     </Text>
                     {!quizDone ? (
                       <Box flexDirection="column" gap={1}>
@@ -1046,7 +1047,7 @@ export const WishPlayer: React.FC<{ payload: WishPayload; onExit?: () => void }>
                     ) : (
                       <Box flexDirection="column" gap={1}>
                         <Text bold color="#38EF7D">
-                          {ICONS.save} Final Score: {quizScore}/{QUIZ_QUESTIONS.length} — Rank: {quizRank}
+                          {ICONS.save} Final Score: {quizScore}/{QUIZ_QUESTIONS.length} - Rank: {quizRank}
                         </Text>
                         <Text color={palette.accentHex}>
                           Press [N] to play again or [5] for the fireworks finale!
@@ -1059,7 +1060,7 @@ export const WishPlayer: React.FC<{ payload: WishPayload; onExit?: () => void }>
                 {tab === 3 && (
                   <Box flexDirection="column" gap={1}>
                     <Text bold color="#A8FF78">
-                      {ICONS.command} RELEASE v1.11.0 — TERMINAL-WISHES CHANGELOG
+                      {ICONS.command} RELEASE v1.11.0 - TERMINAL-WISHES CHANGELOG
                     </Text>
                     <Box flexDirection="column">
                       {RELEASE_CHANGELOG.map((item) => (
@@ -1082,6 +1083,14 @@ export const WishPlayer: React.FC<{ payload: WishPayload; onExit?: () => void }>
                       <Text bold color={decodeProgress >= 1 ? palette.primaryHex : palette.accentHex}>
                         {renderHexDecodeLine(SECRET_DECODER_TEXT, decodeProgress, tick)}
                       </Text>
+                      {decodeProgress >= 1 ? (
+                        <Text bold color={palette.accentHex}>
+                          {osc8Link(
+                            `${ICONS.secret} Click here for another secret: ${SECRET_JOURNAL_URL}`,
+                            SECRET_JOURNAL_URL
+                          )}
+                        </Text>
+                      ) : null}
                     </Box>
                   </Box>
                 )}

@@ -76,10 +76,13 @@ describe('parser', () => {
     expect(wish.meta.github_url).toBe('https://github.com/dulithdivisekara');
     expect(wish.meta.version).toBe('v1.11.0');
     expect(wish.footer).toContain('Dulith Divisekara');
-    expect(wish.message).toContain('27th Birthday');
+    expect(wish.message).toContain('28th Birthday');
     expect(wish.message).toContain('Senior Lecturer');
     expect(wish.message).toContain('Unahapuluwa');
-    expect(wish.message).toContain('Happy 27th again, Eladena!');
+    expect(wish.message).toContain('dup dup');
+    expect(wish.message).toContain('Obsidian notes');
+    expect(wish.message).toContain('resource person');
+    expect(wish.message).toContain('Happy 28th again, Eladena!');
 
     const romanticRe = /\b(love|loves|loved|loving|lovely|lover|beloved|romanc\w*|crush|soulmate|girlfriend|boyfriend)\b/i;
     expect(wish.message).not.toMatch(romanticRe);
@@ -91,10 +94,13 @@ describe('parser', () => {
     expect(extrasSrc).toContain('Queen Elizabeth');
     expect(extrasSrc).toContain('Ala goniya');
     expect(extrasSrc).toContain('iOS 18');
+    expect(extrasSrc).toContain('Lumos Maxima');
+    expect(extrasSrc).toContain('Sri Number Wandiya');
+    expect(extrasSrc).toContain('https://app.notion.com/p/2026-10-10-63d58c36fe2c8321ac4e81bc905e13f5');
     expect(playerSrc).not.toContain('3 Voucher');
     expect(playerSrc).not.toContain('Dec 01 Edition');
     expect(playerSrc).not.toContain('DEC 01 SPECIAL');
-    expect(playerSrc).not.toContain('{ICONS.star} 27th Birthday Shanthi Akka Quiz');
+    expect(playerSrc).not.toContain('{ICONS.star} 28th Birthday Shanthi Akka Quiz');
 
     // Release tab must be purely professional project details (zero personal data)
     const releaseText = `${RELEASE_CHANGELOG.map((r) => `${r.tag} ${r.summary}`).join('\n')}\n${SECRET_DECODER_TEXT}`;
@@ -301,9 +307,9 @@ describe('icons, audio & extras', () => {
     expect(cacheA).not.toBe(cacheB);
 
     // Year-aware countdown behavior on and after target date
-    expect(formatCountdown('2026-12-01', new Date(2026, 11, 1, 10, 0, 0))).toBe('Happy 27th Birthday Today!');
-    expect(formatCountdown('2026-12-01', new Date(2026, 11, 2, 10, 0, 0))).toBe('Chapter 27 Unlocked • Dec 01');
-    expect(formatCountdown('2026-12-01', new Date(2027, 11, 1, 10, 0, 0))).toBe('Chapter 27 Unlocked • Dec 01');
+    expect(formatCountdown('2026-12-01', new Date(2026, 11, 1, 10, 0, 0))).toBe('Happy 28th Birthday Today!');
+    expect(formatCountdown('2026-12-01', new Date(2026, 11, 2, 10, 0, 0))).toBe('Chapter 28 Unlocked • Dec 01');
+    expect(formatCountdown('2026-12-01', new Date(2027, 11, 1, 10, 0, 0))).toBe('Chapter 28 Unlocked • Dec 01');
 
     // Confetti ribbon & sparkle chars must be strictly 1 cell wide to prevent card wrapping
     for (const ch of [...RIBBON_CHARS, ...CONFETTI_CHARS]) {

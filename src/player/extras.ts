@@ -15,11 +15,12 @@ export const FEATURE_FLAGS = {
 
 export const WISH_JAR_CARDS = [
   'Official reminder: stop drinking so much coffee, or poop might literally get stuck in your butt!',
-  'You keep calling yourself "slim" — yeah right, slim like an Ala goniya!',
-  'Still running iOS 18 on an iPhone 16 that supports iOS 27? Peak grandma energy at 27!',
+  'You keep calling yourself "slim": yeah right, slim like an Ala goniya!',
+  'Still running iOS 18 on an iPhone 16 that supports iOS 27? Peak grandma energy at 28!',
   'Please engineer a crane system to carry your massive bag from uni to the boarding house.',
   'Say hi to your absolute bestie Queen Elizabeth today (we all know how much you adore her).',
-  'Ace your Master’s finals, Shanthi Akka — we are holding you to that Senior Lecturer easy-exam promise!',
+  'Ace your Master’s finals, Shanthi Akka! We are holding you to that Senior Lecturer easy-exam promise!',
+  'Found out later you are an extreme Harry Potter fan (not my thing at all, I know zero about it). Still, try saying "Lumos", "Lumos Maxima", and "Nox" to Siri on your iPhone. Bet you didn\'t know Siri knows those!',
 ];
 
 export interface TreatOption {
@@ -43,34 +44,43 @@ export interface QuizQuestion {
 
 export const QUIZ_QUESTIONS: QuizQuestion[] = [
   {
-    q: '1/4: Which iconic nickname wins the Hall of Fame?',
+    q: '1/5: Which iconic nickname wins the Hall of Fame?',
     opts: ['A) Shanthi Akka', 'B) Unahapuli', 'C) Eladena'],
     answer: 0,
     okMsg: 'Certified classic! Shanthi Akka takes the crown.',
     failMsg: 'Close, but Shanthi Akka is undefeated!',
   },
   {
-    q: '2/4: Who is Pinky’s #1 all-time favorite bestie?',
+    q: '2/5: Who is Pinky’s #1 all-time favorite bestie?',
     opts: ['A) Queen Elizabeth', 'B) Iced Coffee', 'C) Her boarding house bed'],
     answer: 0,
     okMsg: 'Haha! Definitely besties with Queen Elizabeth (100% sarcasm).',
     failMsg: 'Wrong! Obviously Queen Elizabeth (don’t glare at the screen).',
   },
   {
-    q: '3/4: How "slim" is Shanthi Akka really?',
+    q: '3/5: How "slim" is Shanthi Akka really?',
     opts: ['A) Twig skinny', 'B) Slim like an Ala goniya', 'C) Aerodynamic'],
     answer: 1,
     okMsg: '100% accurate! Certified Ala goniya energy.',
-    failMsg: 'Nice try — definitely slim like an Ala goniya!',
+    failMsg: 'Nice try, definitely slim like an Ala goniya!',
   },
   {
-    q: '4/4: Why does Pinky’s iPhone 16 still run iOS 18?',
+    q: '4/5: Why does Pinky’s iPhone 16 still run iOS 18?',
     opts: ['A) Waiting for iOS 27', 'B) Refusing to grow old', 'C) Too busy carrying a crane-sized bag'],
     answer: 1,
-    okMsg: 'Update your phone, grandma! Happy 27th!',
-    failMsg: 'Update from iOS 18 already — you are 27 now!',
+    okMsg: 'Update your phone, grandma! Happy 28th!',
+    failMsg: 'Update from iOS 18 already, you are 28 now!',
+  },
+  {
+    q: '5/5: Do you agree with this: "Shanthi Akka = Sri Number Wandiya 🚗"?',
+    opts: ['A) Yes', 'B) Definitely Yes', 'C) 100% Yes (No option to say No!)'],
+    answer: -1,
+    okMsg: '100% unanimous! Certified Sri Number Wandiya 🚗!',
+    failMsg: '100% unanimous! Certified Sri Number Wandiya 🚗!',
   },
 ];
+
+export const SECRET_JOURNAL_URL = 'https://app.notion.com/p/2026-10-10-63d58c36fe2c8321ac4e81bc905e13f5';
 
 export interface ChangelogEntry {
   tag: string;
@@ -84,7 +94,7 @@ export const RELEASE_CHANGELOG: ChangelogEntry[] = [
   { tag: 'EDGE ', summary: 'Cloudflare Worker edge delivery with host-isolated routing' },
 ];
 
-export const SECRET_DECODER_TEXT = 'terminal-wishes v1.11.0 — Built by Dulith Divisekara (github.com/dulithdivisekara)';
+export const SECRET_DECODER_TEXT = 'terminal-wishes v1.11.0 - Built by Dulith Divisekara (github.com/dulithdivisekara)';
 
 /**
  * Word-wraps paragraphs strictly without leading orphan spaces on wrapped lines.
