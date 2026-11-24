@@ -44,39 +44,59 @@ export interface QuizQuestion {
 
 export const QUIZ_QUESTIONS: QuizQuestion[] = [
   {
-    q: '1/5: Which iconic nickname wins the Hall of Fame?',
-    opts: ['A) Shanthi Akka', 'B) Unahapuli', 'C) Eladena'],
+    q: '[1/5] If Pinky’s iconic nicknames competed in the Olympics, who takes Gold?',
+    opts: [
+      'A) Shanthi Akka (undefeated heavyweight)',
+      'B) Eladena (wild card entry)',
+      'C) Unahapuli (secretly running the show)',
+    ],
     answer: 0,
-    okMsg: 'Certified classic! Shanthi Akka takes the crown.',
-    failMsg: 'Close, but Shanthi Akka is undefeated!',
+    okMsg: 'Gold medal secured! Shanthi Akka reigns supreme.',
+    failMsg: 'Plot twist, Shanthi Akka still wins by a landslide!',
   },
   {
-    q: '2/5: Who is Pinky’s #1 all-time favorite bestie?',
-    opts: ['A) Queen Elizabeth', 'B) Iced Coffee', 'C) Her boarding house bed'],
+    q: '[2/5] Who is Pinky’s #1 all-time ride-or-die bestie?',
+    opts: [
+      'A) Queen Elizabeth (royal tea buddies)',
+      'B) Iced Coffee (bloodstream edition)',
+      'C) Her boarding house pillow',
+    ],
     answer: 0,
-    okMsg: 'Haha! Definitely besties with Queen Elizabeth (100% sarcasm).',
-    failMsg: 'Wrong! Obviously Queen Elizabeth (don’t glare at the screen).',
+    okMsg: 'Long live the Queen! (100% pure sarcasm)',
+    failMsg: 'Wrong! Obviously Queen Elizabeth, stop glaring at the screen!',
   },
   {
-    q: '3/5: How "slim" is Shanthi Akka really?',
-    opts: ['A) Twig skinny', 'B) Slim like an Ala goniya', 'C) Aerodynamic'],
+    q: '[3/5] Official scientific verdict on how "slim" Shanthi Akka is?',
+    opts: [
+      'A) Invisible sideways',
+      'B) Slim like an Ala goniya',
+      'C) Aerodynamic sports car',
+    ],
     answer: 1,
-    okMsg: '100% accurate! Certified Ala goniya energy.',
-    failMsg: 'Nice try, definitely slim like an Ala goniya!',
+    okMsg: 'Peer-reviewed and verified! Pure Ala goniya energy.',
+    failMsg: 'Nice try, science says slim like an Ala goniya!',
   },
   {
-    q: '4/5: Why does Pinky’s iPhone 16 still run iOS 18?',
-    opts: ['A) Waiting for iOS 27', 'B) Refusing to grow old', 'C) Too busy carrying a crane-sized bag'],
+    q: '[4/5] Why is Pinky’s iPhone 16 still stuck on iOS 18 in 2026?',
+    opts: [
+      'A) Waiting for iOS 28',
+      'B) Refusing to let her phone grow up too',
+      'C) Zero storage left after packing that crane-sized bag',
+    ],
     answer: 1,
     okMsg: 'Update your phone, grandma! Happy 28th!',
-    failMsg: 'Update from iOS 18 already, you are 28 now!',
+    failMsg: 'Time to hit Update, you are 28 now!',
   },
   {
-    q: '5/5: Do you agree with this: "Shanthi Akka = Sri Number Wandiya 🚗"?',
-    opts: ['A) Yes', 'B) Definitely Yes', 'C) 100% Yes (No option to say No!)'],
+    q: '[5/5] Final Boss Question. Do you agree that "Shanthi Akka = Sri Number Wandiya 🚗"?',
+    opts: [
+      'A) Yes, obviously',
+      'B) 100% Yes, no brake pedal',
+      'C) Yes (There is literally no "No" button)',
+    ],
     answer: -1,
-    okMsg: '100% unanimous! Certified Sri Number Wandiya 🚗!',
-    failMsg: '100% unanimous! Certified Sri Number Wandiya 🚗!',
+    okMsg: 'Unanimous verdict! Certified Sri Number Wandiya 🚗!',
+    failMsg: 'Unanimous verdict! Certified Sri Number Wandiya 🚗!',
   },
 ];
 
