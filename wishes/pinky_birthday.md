@@ -33,7 +33,7 @@ Even though you're 28 now, half the time you still act like you're 16, and hones
 
 Those evening calls when you're heading back to your boarding place are easily the most peaceful part of my day. So please don't hit me with those kata kadichcha katha sometimes, like that one day I asked why you hadn't called after getting back and you casually told me that calling back wasn't in your schedule. Just so you know, I'm keeping track of all these little moments in my Obsidian notes, ahh! And yes, I still have a little sus on that resource person friend of yours.
 
-Please take care of yourself, stop skipping meals when you're busy working, and eat on time. Never lose your spark for travelling either, from tough hikes and hard-to-reach places, and don't stop there, go achieve every big dream and goal waiting for you in life too. I might not have much physical strength (and yes, you can keep teasing me about being skinny), but Unahapuluwa will always be right here cheering for you and supporting you through everything.
+Please take care of yourself and stop skipping meals when work gets busy, your health comes first. Also, never lose your adventurous spirit, whether you're conquering tough hikes or exploring hard-to-reach places, and carry that same determination into achieving every big dream waiting for you in life. I might not have much physical strength (and yes, you can keep teasing me about being skinny), but Unahapuluwa will always be right here cheering for you and supporting you through everything.
 
 Happy 28th again, Eladena! Wishing you a year full of smiles, peace, and success.
 
