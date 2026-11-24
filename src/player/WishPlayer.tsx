@@ -666,10 +666,10 @@ export const WishPlayer: React.FC<{ payload: WishPayload; onExit?: () => void }>
 
   const quizRank =
     quizScore === QUIZ_QUESTIONS.length
-      ? '100% Certified Shanthi Akka Pro Max'
+      ? 'Senior Lecturer Supreme'
       : quizScore >= 2
-        ? '28 Going on 16 (Ala Goniya VIP)'
-        : 'Sri Number Wandiya (No Brakes!)';
+        ? '28 Going on 16 VIP'
+        : 'Passed by Grace Marks';
 
   return (
     <Box
