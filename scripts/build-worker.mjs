@@ -16,8 +16,8 @@ if (!fs.existsSync(shPath) || !fs.existsSync(ps1Path) || !fs.existsSync(htmlPath
   process.exit(1);
 }
 
-const shContent = fs.readFileSync(shPath, 'utf8');
-const ps1Content = fs.readFileSync(ps1Path, 'utf8');
+const shContent = fs.readFileSync(shPath, 'utf8').replace(/^\uFEFF/, '');
+const ps1Content = fs.readFileSync(ps1Path, 'utf8').replace(/^\uFEFF/, '');
 const htmlContent = fs.readFileSync(htmlPath, 'utf8');
 
 const pkgVersion = JSON.parse(fs.readFileSync('package.json', 'utf8')).version || '1.11.0';

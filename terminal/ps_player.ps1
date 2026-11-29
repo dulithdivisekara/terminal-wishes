@@ -1,4 +1,4 @@
-﻿# ==============================================================================
+# ==============================================================================
 # TERMINAL-WISHES: Multi-OS Animated Terminal Wish Player
 # Hybrid Runner: Launches embedded Ink (React) UI when Node >= 18 is present,
 # with automatic centered rounded-box pure PowerShell fallback.
@@ -180,6 +180,15 @@ function Optimize-TerminalFullscreen {
                         # VK_F11 = 0x7A
                         [TW.WinAPI]::keybd_event(0x7A, 0, 0, [UIntPtr]::Zero)
                         [TW.WinAPI]::keybd_event(0x7A, 0, 0x0002, [UIntPtr]::Zero)
+                        Start-Sleep -Milliseconds 80
+                        # Zoom out 2 levels (Ctrl + '-') so full wish fits cleanly
+                        for ($z = 0; $z -lt 2; $z++) {
+                            [TW.WinAPI]::keybd_event(0x11, 0, 0, [UIntPtr]::Zero)
+                            [TW.WinAPI]::keybd_event(0xBD, 0, 0, [UIntPtr]::Zero)
+                            [TW.WinAPI]::keybd_event(0xBD, 0, 0x0002, [UIntPtr]::Zero)
+                            [TW.WinAPI]::keybd_event(0x11, 0, 0x0002, [UIntPtr]::Zero)
+                            Start-Sleep -Milliseconds 40
+                        }
                         $sentToggle = $true
                     } else {
                         # Alt+Enter (VK_MENU = 0x12, VK_RETURN = 0x0D)

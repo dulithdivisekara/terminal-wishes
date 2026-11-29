@@ -18,6 +18,11 @@ export function useTerminalSize(): TerminalSize {
   useEffect(() => {
     if (!stdout) return;
     const onResize = () => {
+      if (stdout.isTTY) {
+        try {
+          stdout.write('\x1b[2J\x1b[H');
+        } catch {}
+      }
       setSize({
         columns: stdout.columns || 80,
         rows: stdout.rows || 24,
