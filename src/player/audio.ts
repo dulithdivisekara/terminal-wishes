@@ -184,27 +184,17 @@ interface AudioCmd {
 function buildWinMp3Script(file: string): string {
   const escaped = file.replace(/'/g, "''");
   return (
-    `Add-Type -MemberDefinition '[DllImport("winmm.dll", CharSet = CharSet.Unicode)] ` +
-    `public static extern int mciSendString(string c, System.Text.StringBuilder r, int l, IntPtr h);' ` +
-    `-Name WinMM -Namespace TW; ` +
-    `$rc = [TW.WinMM]::mciSendString('open "${escaped}" type mpegvideo alias twmp3', $null, 0, [IntPtr]::Zero); ` +
-    `if ($rc -eq 0) { ` +
-    `$rc = [TW.WinMM]::mciSendString('play twmp3 wait', $null, 0, [IntPtr]::Zero); ` +
-    `[void][TW.WinMM]::mciSendString('close twmp3', $null, 0, [IntPtr]::Zero) ` +
-    `}; ` +
-    `if ($rc -ne 0) { ` +
     `$w = $null; ` +
     `try { ` +
     `$w = New-Object -ComObject WMPlayer.OCX; ` +
     `$w.settings.autoStart = $true; ` +
     `$w.URL = '${escaped}'; ` +
     `$t = 0; ` +
-    `while ($t -lt 50 -and ($w.playState -eq 0 -or $w.playState -eq 9 -or $w.playState -eq 10)) { Start-Sleep -Milliseconds 100; $t++ }; ` +
+    `while ($t -lt 160 -and ($w.playState -eq 0 -or $w.playState -eq 9 -or $w.playState -eq 10)) { Start-Sleep -Milliseconds 25; $t++ }; ` +
     `if ($w.playState -ne 3) { exit 1 }; ` +
-    `while ($w.playState -eq 3 -or $w.playState -eq 6) { Start-Sleep -Milliseconds 200 } ` +
+    `while ($w.playState -eq 3 -or $w.playState -eq 6) { Start-Sleep -Milliseconds 150 } ` +
     `} catch { exit 1 } finally { ` +
     `if ($w) { try { $w.close() } catch {}; try { [void][System.Runtime.InteropServices.Marshal]::ReleaseComObject($w) } catch {} } ` +
-    `} ` +
     `}`
   );
 }

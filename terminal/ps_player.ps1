@@ -1,4 +1,4 @@
-# ==============================================================================
+﻿# ==============================================================================
 # TERMINAL-WISHES: Multi-OS Animated Terminal Wish Player
 # Hybrid Runner: Launches embedded Ink (React) UI when Node >= 18 is present,
 # with automatic centered rounded-box pure PowerShell fallback.
@@ -135,6 +135,7 @@ function Optimize-TerminalFullscreen {
 [StructLayout(LayoutKind.Sequential)] public struct MONITORINFO { public int cbSize; public RECT rcMonitor; public RECT rcWork; public uint dwFlags; }
 [DllImport("kernel32.dll")] public static extern IntPtr GetConsoleWindow();
 [DllImport("user32.dll")] public static extern IntPtr GetForegroundWindow();
+[DllImport("user32.dll")] [return: MarshalAs(UnmanagedType.Bool)] public static extern bool SetForegroundWindow(IntPtr hWnd);
 [DllImport("user32.dll")] [return: MarshalAs(UnmanagedType.Bool)] public static extern bool IsWindowVisible(IntPtr hWnd);
 [DllImport("user32.dll")] [return: MarshalAs(UnmanagedType.Bool)] public static extern bool ShowWindow(IntPtr hWnd, int nCmdShow);
 [DllImport("user32.dll")] [return: MarshalAs(UnmanagedType.Bool)] public static extern bool GetWindowRect(IntPtr hWnd, out RECT lpRect);
@@ -154,6 +155,10 @@ function Optimize-TerminalFullscreen {
                     $hwnd = $fg
                 }
             }
+            if ($hwnd -eq [IntPtr]::Zero) {
+                $wt = Get-Process -Name "WindowsTerminal" -ErrorAction SilentlyContinue | Where-Object { $_.MainWindowHandle -ne [IntPtr]::Zero } | Select-Object -First 1
+                if ($wt) { $hwnd = $wt.MainWindowHandle }
+            }
         } else {
             $con = [TW.WinAPI]::GetConsoleWindow()
             if ($con -ne [IntPtr]::Zero -and [TW.WinAPI]::IsWindowVisible($con)) {
@@ -168,20 +173,21 @@ function Optimize-TerminalFullscreen {
             if ($hMon -ne [IntPtr]::Zero -and [TW.WinAPI]::GetWindowRect($hwnd, [ref]$rect) -and [TW.WinAPI]::GetMonitorInfo($hMon, [ref]$mi)) {
                 $isFs = ($rect.Left -ge $mi.rcMonitor.Left) -and ($rect.Top -ge $mi.rcMonitor.Top) -and (($rect.Right - $rect.Left) -ge ($mi.rcMonitor.Right - $mi.rcMonitor.Left)) -and (($rect.Bottom - $rect.Top) -ge ($mi.rcMonitor.Bottom - $mi.rcMonitor.Top))
                 if (-not $isFs) {
+                    [void][TW.WinAPI]::ShowWindow($hwnd, 3)
+                    [void][TW.WinAPI]::SetForegroundWindow($hwnd)
+                    Start-Sleep -Milliseconds 60
                     if ($env:WT_SESSION) {
                         # VK_F11 = 0x7A
                         [TW.WinAPI]::keybd_event(0x7A, 0, 0, [UIntPtr]::Zero)
                         [TW.WinAPI]::keybd_event(0x7A, 0, 0x0002, [UIntPtr]::Zero)
                         $sentToggle = $true
-                    } elseif ([TW.WinAPI]::GetForegroundWindow() -eq $hwnd) {
+                    } else {
                         # Alt+Enter (VK_MENU = 0x12, VK_RETURN = 0x0D)
                         [TW.WinAPI]::keybd_event(0x12, 0, 0, [UIntPtr]::Zero)
                         [TW.WinAPI]::keybd_event(0x0D, 0, 0, [UIntPtr]::Zero)
                         [TW.WinAPI]::keybd_event(0x0D, 0, 0x0002, [UIntPtr]::Zero)
                         [TW.WinAPI]::keybd_event(0x12, 0, 0x0002, [UIntPtr]::Zero)
                         $sentToggle = $true
-                    } else {
-                        [void][TW.WinAPI]::ShowWindow($hwnd, 3)
                     }
                 }
             }
@@ -190,7 +196,7 @@ function Optimize-TerminalFullscreen {
     if (-not $sentToggle) {
         Write-Host -NoNewline "${esc}[10;1t${esc}[9;1t"
     }
-    Start-Sleep -Milliseconds 150
+    Start-Sleep -Milliseconds 300
 }
 
 # --- PRIMARY PATH: LAUNCH EMBEDDED INK (REACT) UI (AUTO-SETUP DEFAULT) ---
