@@ -279,17 +279,27 @@ export const WishPlayer: React.FC<{ payload: WishPayload; onExit?: () => void }>
 
   useEffect(() => {
     if (stage !== 'blowout') return;
-    if (FEATURE_FLAGS.audioJukebox && payload.soundBell) {
-      audioRef.current?.playBlowoutChime();
-    }
+    let cancelled = false;
+    const chimeWait =
+      FEATURE_FLAGS.audioJukebox && payload.soundBell && audioRef.current
+        ? audioRef.current.playBlowoutChime()
+        : Promise.resolve();
+    let minTimer: NodeJS.Timeout | null = null;
+    const minWait = new Promise<void>((resolve) => {
+      minTimer = setTimeout(resolve, 1500);
+    });
     fireworksRef.current.launchBurst(undefined, undefined, 36, palette.gradient);
     fireworksRef.current.launchBurst(undefined, undefined, 36, palette.gradient);
     setFireworkLines(fireworksRef.current.step());
-    const timer = setTimeout(() => {
+    void Promise.all([minWait, chimeWait]).then(() => {
+      if (cancelled) return;
       setTypedLen(0);
       setStage('card');
-    }, 1500);
-    return () => clearTimeout(timer);
+    });
+    return () => {
+      cancelled = true;
+      if (minTimer) clearTimeout(minTimer);
+    };
   }, [stage, payload.soundBell, palette.gradient]);
 
   // Tab 1 typewriter cadence (tracks rightW)

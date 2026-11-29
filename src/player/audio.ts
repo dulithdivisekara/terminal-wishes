@@ -393,7 +393,32 @@ export class AudioJukebox {
     return null;
   }
 
+  private winHelperWarmed = false;
+
+  private prewarmWinMp3Helper(): void {
+    if (process.platform !== 'win32' || this.winHelperWarmed) return;
+    this.winHelperWarmed = true;
+    try {
+      const dllPath = path.join(os.tmpdir(), 'tw-winmm.dll');
+      if (fs.existsSync(dllPath)) return;
+      const script =
+        `$d = Join-Path $env:TEMP 'tw-winmm.dll'; ` +
+        `if (!(Test-Path $d)) { ` +
+        `Add-Type -MemberDefinition '[DllImport("winmm.dll", CharSet = CharSet.Unicode)] ` +
+        `public static extern int mciSendString(string c, System.Text.StringBuilder r, int l, IntPtr h);' ` +
+        `-Name WinMM -Namespace TW -OutputAssembly $d }`;
+      const p = spawn('powershell', ['-NoProfile', '-NonInteractive', '-Command', script], {
+        stdio: 'ignore',
+        detached: false,
+      });
+      p.unref();
+    } catch {
+      // ignore prewarm errors
+    }
+  }
+
   async prefetchTrack(track: JukeboxTrack, customAudioUrl?: string): Promise<string | null> {
+    this.prewarmWinMp3Helper();
     if (track.kind !== 'mp3' || !customAudioUrl) return null;
 
     const local = this.findLocalMp3(track);
@@ -517,30 +542,45 @@ export class AudioJukebox {
     spawnLoop();
   }
 
-  playBlowoutChime(): void {
-    if (!this.wavCmd) return;
-    try {
-      const wav = synthesizeWav(BLOWOUT_CHIME_STEPS, 136, 1);
-      const tmp = path.join(os.tmpdir(), `tw-chime-${process.pid}-${Date.now()}.wav`);
-      fs.writeFileSync(tmp, wav);
-      this.tempFiles.add(tmp);
-
-      const p = spawn(this.wavCmd.bin, this.wavCmd.args(tmp), {
-        stdio: 'ignore',
-        detached: false,
-      });
-      this.chimeChildren.add(p);
-
-      const done = () => {
-        this.chimeChildren.delete(p);
-        try { fs.unlinkSync(tmp); } catch {}
-        this.tempFiles.delete(tmp);
+  playBlowoutChime(): Promise<void> {
+    const wavCmd = this.wavCmd;
+    if (!wavCmd) return Promise.resolve();
+    return new Promise((resolve) => {
+      let settled = false;
+      const finish = () => {
+        if (settled) return;
+        settled = true;
+        clearTimeout(safetyTimer);
+        resolve();
       };
-      p.on('error', done);
-      p.on('exit', done);
-    } catch {
-      // Fail silently on headless hosts without audio sink
-    }
+      const safetyTimer = setTimeout(finish, 4500);
+      safetyTimer.unref?.();
+
+      try {
+        const wav = synthesizeWav(BLOWOUT_CHIME_STEPS, 136, 1);
+        const tmp = path.join(os.tmpdir(), `tw-chime-${process.pid}-${Date.now()}.wav`);
+        fs.writeFileSync(tmp, wav);
+        this.tempFiles.add(tmp);
+
+        const p = spawn(wavCmd.bin, wavCmd.args(tmp), {
+          stdio: 'ignore',
+          detached: false,
+        });
+        this.chimeChildren.add(p);
+
+        const done = () => {
+          this.chimeChildren.delete(p);
+          try { fs.unlinkSync(tmp); } catch {}
+          this.tempFiles.delete(tmp);
+          finish();
+        };
+        p.on('error', done);
+        p.on('exit', done);
+      } catch {
+        // Fail silently on headless hosts without audio sink
+        finish();
+      }
+    });
   }
 
   startTrack(track: JukeboxTrack, customAudioUrl?: string, onUnavailable?: () => void): boolean {
