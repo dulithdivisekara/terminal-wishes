@@ -197,6 +197,14 @@ export const WishPlayer: React.FC<{ payload: WishPayload; onExit?: () => void }>
   const toastTimerRef = useRef<NodeJS.Timeout | null>(null);
   const quizTimerRef = useRef<NodeJS.Timeout | null>(null);
 
+  const isLowSpec = useMemo(() => {
+    try {
+      return process.env.TW_LOW_PERF === '1' || os.cpus().length <= 2;
+    } catch {
+      return false;
+    }
+  }, []);
+
   const leftW = 31;
   const isWide = size.columns >= 104;
   const rightW = isWide
@@ -236,21 +244,24 @@ export const WishPlayer: React.FC<{ payload: WishPayload; onExit?: () => void }>
     return () => clearInterval(id);
   }, [payload.targetDate]);
 
-  // Animation heartbeat (~120ms, skipped while on passcode lock screen)
+  // Adaptive animation heartbeat (slower on low-spec or non-firework tabs to save CPU)
   useEffect(() => {
     if (stage === 'passcode') return;
+    const isFireworksActive = stage === 'blowout' || (stage === 'card' && tab === 4);
+    const tickMs = isFireworksActive ? (isLowSpec ? 170 : 120) : isLowSpec ? 240 : 180;
+    const burstSize = isLowSpec ? 18 : 34;
     const id = setInterval(() => {
       setTick((t) => (t + 1) % 10000);
       setConfettiTicks((c) => (c > 0 ? c - 1 : 0));
-      if (stage === 'blowout' || (stage === 'card' && tab === 4)) {
+      if (isFireworksActive) {
         if ((stage === 'blowout' || autoFireworks) && Math.random() < 0.24) {
-          fireworksRef.current.launchBurst(undefined, undefined, 34, palette.gradient);
+          fireworksRef.current.launchBurst(undefined, undefined, burstSize, palette.gradient);
         }
         setFireworkLines(fireworksRef.current.step());
       }
-    }, 120);
+    }, tickMs);
     return () => clearInterval(id);
-  }, [stage, tab, autoFireworks, palette.gradient]);
+  }, [stage, tab, autoFireworks, palette.gradient, isLowSpec]);
 
   useEffect(() => {
     if (stage !== 'boot') return;
@@ -311,12 +322,14 @@ export const WishPlayer: React.FC<{ payload: WishPayload; onExit?: () => void }>
   useEffect(() => {
     if (stage !== 'card' || tab !== 0) return;
     if (typedLen >= wrappedMessage.length) return;
-    const ms = Math.max(8, Math.round((payload.typingSpeed || 0.025) * 650));
+    const baseMs = Math.max(40, Math.round((payload.typingSpeed || 0.025) * 1800));
+    const ms = isLowSpec ? Math.max(55, baseMs) : baseMs;
+    const stepChars = isLowSpec ? 10 : 8;
     const timer = setTimeout(() => {
-      setTypedLen((n) => Math.min(wrappedMessage.length, n + 3));
+      setTypedLen((n) => Math.min(wrappedMessage.length, n + stepChars));
     }, ms);
     return () => clearTimeout(timer);
-  }, [stage, tab, typedLen, wrappedMessage.length, payload.typingSpeed]);
+  }, [stage, tab, typedLen, wrappedMessage.length, payload.typingSpeed, isLowSpec]);
 
   // Tab 4 (4 Release) Hex-to-ASCII decoder progression
   useEffect(() => {
@@ -619,17 +632,34 @@ export const WishPlayer: React.FC<{ payload: WishPayload; onExit?: () => void }>
   const isShort = size.rows <= 26;
   const isCompact = size.columns < 62 || isShort;
 
-  const sparkleColors = [palette.primaryHex, palette.secondaryHex, palette.accentHex];
+  const animTick = Math.floor(tick / 2);
+  const sparkleColors = useMemo(
+    () => [palette.primaryHex, palette.secondaryHex, palette.accentHex],
+    [palette.primaryHex, palette.secondaryHex, palette.accentHex]
+  );
   const bannerTitle = payload.bannerTitle || `HAPPY ${payload.occasion.toUpperCase()} ${payload.recipient.toUpperCase()}`;
-  const bannerLines = renderSleekPixelBanner(
-    bannerTitle,
-    Math.floor(tick / 2),
-    palette.gradient,
-    Math.max(28, totalW - 8)
+  const bannerW = Math.max(28, totalW - 8);
+  const bannerLines = useMemo(
+    () => renderSleekPixelBanner(bannerTitle, animTick, palette.gradient, bannerW),
+    [bannerTitle, animTick, palette.gradient, bannerW]
   );
 
-  const giftLines = getGiftBoxFrame(Math.floor(tick / 2), stage === 'gift_open', activeTheme);
-  const cakeLines = getPixelCakeFrame(Math.floor(tick / 2), stage === 'blowout', activeTheme, candlesLit);
+  const giftLines = useMemo(
+    () => getGiftBoxFrame(animTick, stage === 'gift_open', activeTheme),
+    [animTick, stage, activeTheme]
+  );
+  const cakeLines = useMemo(
+    () => getPixelCakeFrame(animTick, stage === 'blowout', activeTheme, candlesLit),
+    [animTick, stage, activeTheme, candlesLit]
+  );
+  const topRibbon = useMemo(
+    () => (confettiTicks > 0 ? makeConfettiRibbon(Math.max(12, totalW - 8), tick, sparkleColors) : ''),
+    [confettiTicks, totalW, tick, sparkleColors]
+  );
+  const botRibbon = useMemo(
+    () => (confettiTicks > 0 ? makeConfettiRibbon(Math.max(12, totalW - 8), tick + 3, sparkleColors) : ''),
+    [confettiTicks, totalW, tick, sparkleColors]
+  );
 
   const navDivider = '─'.repeat(Math.max(20, rightW - 6));
   const leftDivider = '─'.repeat(leftW - 4);
@@ -845,7 +875,7 @@ export const WishPlayer: React.FC<{ payload: WishPayload; onExit?: () => void }>
           >
             {confettiTicks > 0 ? (
               <Box marginBottom={1}>
-                <Text wrap="truncate">{makeConfettiRibbon(Math.max(12, totalW - 8), tick, sparkleColors)}</Text>
+                <Text wrap="truncate">{topRibbon}</Text>
               </Box>
             ) : null}
             {isCompact ? (
@@ -874,7 +904,7 @@ export const WishPlayer: React.FC<{ payload: WishPayload; onExit?: () => void }>
             </Box>
             {confettiTicks > 0 ? (
               <Box>
-                <Text wrap="truncate">{makeConfettiRibbon(Math.max(12, totalW - 8), tick + 3, sparkleColors)}</Text>
+                <Text wrap="truncate">{botRibbon}</Text>
               </Box>
             ) : null}
           </Box>

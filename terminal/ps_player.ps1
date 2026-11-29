@@ -1,4 +1,4 @@
-# ==============================================================================
+﻿# ==============================================================================
 # TERMINAL-WISHES: Multi-OS Animated Terminal Wish Player
 # Hybrid Runner: Launches embedded Ink (React) UI when Node >= 18 is present,
 # with automatic centered rounded-box pure PowerShell fallback.
@@ -130,7 +130,11 @@ function Optimize-TerminalFullscreen {
     $sentToggle = $false
     try {
         if (-not ('TW.WinAPI' -as [type])) {
-            Add-Type -MemberDefinition @'
+            $winApiDll = Join-Path $env:TEMP "tw-winapi.dll"
+            if (Test-Path $winApiDll) {
+                Add-Type -Path $winApiDll
+            } else {
+                Add-Type -MemberDefinition @'
 [StructLayout(LayoutKind.Sequential)] public struct RECT { public int Left, Top, Right, Bottom; }
 [StructLayout(LayoutKind.Sequential)] public struct MONITORINFO { public int cbSize; public RECT rcMonitor; public RECT rcWork; public uint dwFlags; }
 [DllImport("kernel32.dll")] public static extern IntPtr GetConsoleWindow();
@@ -143,7 +147,9 @@ function Optimize-TerminalFullscreen {
 [DllImport("user32.dll")] [return: MarshalAs(UnmanagedType.Bool)] public static extern bool GetMonitorInfo(IntPtr hMonitor, ref MONITORINFO lpmi);
 [DllImport("user32.dll")] public static extern void keybd_event(byte bVk, byte bScan, uint dwFlags, UIntPtr dwExtraInfo);
 [DllImport("user32.dll", CharSet = CharSet.Auto)] public static extern int GetClassName(IntPtr hWnd, System.Text.StringBuilder lpClassName, int nMaxCount);
-'@ -Name WinAPI -Namespace TW
+'@ -Name WinAPI -Namespace TW -OutputAssembly $winApiDll
+                Add-Type -Path $winApiDll
+            }
         }
         $hwnd = [IntPtr]::Zero
         if ($env:WT_SESSION) {

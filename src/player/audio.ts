@@ -223,6 +223,7 @@ function detectAudioCommand(format: 'wav' | 'mp3'): AudioCmd | null {
       return {
         bin: 'powershell',
         args: (f) => [
+          '-NoLogo',
           '-NoProfile',
           '-NonInteractive',
           '-Command',
@@ -232,7 +233,7 @@ function detectAudioCommand(format: 'wav' | 'mp3'): AudioCmd | null {
     }
     return {
       bin: 'powershell',
-      args: (f) => ['-NoProfile', '-NonInteractive', '-Command', buildWinMp3Script(f)],
+      args: (f) => ['-NoLogo', '-NoProfile', '-NonInteractive', '-Command', buildWinMp3Script(f)],
     };
   }
 
@@ -407,7 +408,7 @@ export class AudioJukebox {
         `Add-Type -MemberDefinition '[DllImport("winmm.dll", CharSet = CharSet.Unicode)] ` +
         `public static extern int mciSendString(string c, System.Text.StringBuilder r, int l, IntPtr h);' ` +
         `-Name WinMM -Namespace TW -OutputAssembly $d }`;
-      const p = spawn('powershell', ['-NoProfile', '-NonInteractive', '-Command', script], {
+      const p = spawn('powershell', ['-NoLogo', '-NoProfile', '-NonInteractive', '-Command', script], {
         stdio: 'ignore',
         detached: false,
       });
