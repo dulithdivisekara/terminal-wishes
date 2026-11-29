@@ -187,8 +187,8 @@ function Optimize-TerminalFullscreen {
                         [TW.WinAPI]::keybd_event(0x7A, 0, 0, [UIntPtr]::Zero)
                         [TW.WinAPI]::keybd_event(0x7A, 0, 0x0002, [UIntPtr]::Zero)
                         Start-Sleep -Milliseconds 80
-                        # Zoom out 2 levels (Ctrl + '-') so full wish fits cleanly
-                        for ($z = 0; $z -lt 2; $z++) {
+                        # Zoom out 3 levels (Ctrl + '-') so full wish fits with clean margins
+                        for ($z = 0; $z -lt 3; $z++) {
                             [TW.WinAPI]::keybd_event(0x11, 0, 0, [UIntPtr]::Zero)
                             [TW.WinAPI]::keybd_event(0xBD, 0, 0, [UIntPtr]::Zero)
                             [TW.WinAPI]::keybd_event(0xBD, 0, 0x0002, [UIntPtr]::Zero)

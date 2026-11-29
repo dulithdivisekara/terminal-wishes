@@ -686,7 +686,7 @@ export const WishPlayer: React.FC<{ payload: WishPayload; onExit?: () => void }>
   );
 
   const notePct = wrappedMessage.length > 0 ? Math.min(100, Math.round((typedLen / wrappedMessage.length) * 100)) : 100;
-  const maxNoteLines = Math.max(3, size.rows - (isCompact ? 14 : 16));
+  const maxNoteLines = Math.max(3, size.rows - (isCompact ? 17 : 20));
   const typedNoteLines = wrappedMessage.slice(0, typedLen).split('\n');
   const maxNoteScroll = Math.max(0, typedNoteLines.length - maxNoteLines);
   const clampedNoteScroll = manualScrollRef.current
