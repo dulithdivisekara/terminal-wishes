@@ -101,9 +101,23 @@ function main() {
     } catch {}
   }
 
+  // Wrap multi-line Ink frame writes in DEC Synchronized Output (CSI ?2026h/l)
+  // so Windows Terminal, iTerm2, Ghostty, and Kitty paint atomically with zero flicker.
+  const origWrite = process.stdout.write.bind(process.stdout);
+  const syncedStdout = process.stdout;
+  if (process.stdout.isTTY) {
+    const wrappedWrite = ((chunk: unknown, ...rest: unknown[]) => {
+      if (typeof chunk === 'string' && chunk.includes('\n') && !chunk.includes('\x1b[?1049')) {
+        return (origWrite as (...a: unknown[]) => boolean)(`\x1b[?2026h${chunk}\x1b[?2026l`, ...rest);
+      }
+      return (origWrite as (...a: unknown[]) => boolean)(chunk, ...rest);
+    }) as typeof process.stdout.write;
+    syncedStdout.write = wrappedWrite;
+  }
+
   instance = render(<WishPlayer payload={payload} />, {
     stdin,
-    stdout: process.stdout,
+    stdout: syncedStdout,
     exitOnCtrlC: true,
   });
 

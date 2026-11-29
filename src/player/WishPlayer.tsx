@@ -244,11 +244,20 @@ export const WishPlayer: React.FC<{ payload: WishPayload; onExit?: () => void }>
     return () => clearInterval(id);
   }, [payload.targetDate]);
 
-  // Adaptive animation heartbeat (slower on low-spec or non-firework tabs to save CPU)
+  // Tab 1 typewriter cadence (tracks rightW)
+  const wrappedMessage = useMemo(
+    () => wrapNoteText(messageText, rightW - 6),
+    [messageText, rightW]
+  );
+
+  // Adaptive animation heartbeat (slower on low-spec or non-firework tabs to eliminate flicker)
+  const isTypingDone = typedLen >= wrappedMessage.length;
   useEffect(() => {
     if (stage === 'passcode') return;
     const isFireworksActive = stage === 'blowout' || (stage === 'card' && tab === 4);
-    const tickMs = isFireworksActive ? (isLowSpec ? 170 : 120) : isLowSpec ? 240 : 180;
+    const isTypingNote = stage === 'card' && tab === 0 && !isTypingDone;
+    if (isTypingNote) return;
+    const tickMs = isFireworksActive ? (isLowSpec ? 170 : 120) : isLowSpec ? 420 : 320;
     const burstSize = isLowSpec ? 18 : 34;
     const id = setInterval(() => {
       setTick((t) => (t + 1) % 10000);
@@ -261,7 +270,7 @@ export const WishPlayer: React.FC<{ payload: WishPayload; onExit?: () => void }>
       }
     }, tickMs);
     return () => clearInterval(id);
-  }, [stage, tab, autoFireworks, palette.gradient, isLowSpec]);
+  }, [stage, tab, autoFireworks, palette.gradient, isLowSpec, isTypingDone]);
 
   useEffect(() => {
     if (stage !== 'boot') return;
@@ -312,12 +321,6 @@ export const WishPlayer: React.FC<{ payload: WishPayload; onExit?: () => void }>
       if (minTimer) clearTimeout(minTimer);
     };
   }, [stage, payload.soundBell, palette.gradient]);
-
-  // Tab 1 typewriter cadence (tracks rightW)
-  const wrappedMessage = useMemo(
-    () => wrapNoteText(messageText, rightW - 6),
-    [messageText, rightW]
-  );
 
   useEffect(() => {
     if (stage !== 'card' || tab !== 0) return;
