@@ -226,7 +226,7 @@ function detectAudioCommand(format: 'wav' | 'mp3'): AudioCmd | null {
           '-NoProfile',
           '-NonInteractive',
           '-Command',
-          `(New-Object Media.SoundPlayer '${f.replace(/'/g, "''")}').PlaySync()`,
+          `(New-Object System.Media.SoundPlayer '${f.replace(/'/g, "''")}').PlaySync()`,
         ],
       };
     }
@@ -337,6 +337,7 @@ function ensureProcessExitHook(): void {
 
 export class AudioJukebox {
   private activeChildren = new Set<ChildProcess>();
+  private chimeChildren = new Set<ChildProcess>();
   private loopTimer: NodeJS.Timeout | null = null;
   private tempFiles = new Set<string>();
   private inFlightDownloads = new Map<string, Promise<string | null>>();
@@ -528,10 +529,10 @@ export class AudioJukebox {
         stdio: 'ignore',
         detached: false,
       });
-      this.activeChildren.add(p);
+      this.chimeChildren.add(p);
 
       const done = () => {
-        this.activeChildren.delete(p);
+        this.chimeChildren.delete(p);
         try { fs.unlinkSync(tmp); } catch {}
         this.tempFiles.delete(tmp);
       };
@@ -593,6 +594,10 @@ export class AudioJukebox {
 
   cleanup(): void {
     this.stop();
+    for (const p of this.chimeChildren) {
+      this.killChildProcess(p);
+    }
+    this.chimeChildren.clear();
     for (const file of this.tempFiles) {
       try {
         fs.unlinkSync(file);
