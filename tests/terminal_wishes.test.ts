@@ -219,13 +219,11 @@ describe('icons, audio & extras', () => {
   });
 
   it('synthesizes valid 16-bit PCM WAV tracks with active cues', () => {
-    expect(JUKEBOX_TRACKS.length).toBe(2);
-    expect(JUKEBOX_TRACKS[0].id).toBe('guitar-birthday');
-    expect(JUKEBOX_TRACKS[0].kind).toBe('mp3');
-    expect(JUKEBOX_TRACKS[1].id).toBe('birthday-box');
-    expect(JUKEBOX_TRACKS[1].kind).toBe('synth');
+    expect(JUKEBOX_TRACKS.length).toBe(1);
+    expect(JUKEBOX_TRACKS[0].id).toBe('birthday-box');
+    expect(JUKEBOX_TRACKS[0].kind).toBe('synth');
 
-    const wav = synthesizeWav(JUKEBOX_TRACKS[1].steps, JUKEBOX_TRACKS[1].bpm, 1);
+    const wav = synthesizeWav(JUKEBOX_TRACKS[0].steps, JUKEBOX_TRACKS[0].bpm, 1);
     expect(wav.toString('ascii', 0, 4)).toBe('RIFF');
     expect(wav.toString('ascii', 8, 12)).toBe('WAVE');
     expect(wav.length).toBeGreaterThan(10000);
@@ -276,8 +274,8 @@ describe('icons, audio & extras', () => {
 
     const jb = new AudioJukebox();
     const g0 = jb.getGeneration();
-    jb.startTrack(JUKEBOX_TRACKS[0], 'https://demo.dulith.me/audio/sample-birthday.mp3');
-    jb.startTrack(JUKEBOX_TRACKS[1]);
+    jb.startTrack(JUKEBOX_TRACKS[0]);
+    jb.startTrack(JUKEBOX_TRACKS[0]);
     expect(jb.getGeneration()).toBeGreaterThan(g0 + 1);
     expect(jb.getActiveChildCount()).toBeLessThanOrEqual(1);
     jb.cleanup();
@@ -285,9 +283,9 @@ describe('icons, audio & extras', () => {
     expect(jb.isPlaying()).toBe(false);
 
     // Persistent MP3 cache path is hash-keyed by URL and stable across calls
-    const cacheA = getPersistentAudioCachePath('guitar-birthday', 'https://demo.dulith.me/audio/sample-birthday.mp3');
-    const cacheB = getPersistentAudioCachePath('guitar-birthday', 'https://demo.dulith.me/audio/other.mp3');
-    expect(cacheA).toContain('guitar-birthday-');
+    const cacheA = getPersistentAudioCachePath('birthday-box', 'https://demo.dulith.me/audio/sample-a.mp3');
+    const cacheB = getPersistentAudioCachePath('birthday-box', 'https://demo.dulith.me/audio/other.mp3');
+    expect(cacheA).toContain('birthday-box-');
     expect(cacheA.endsWith('.mp3')).toBe(true);
     expect(cacheA).not.toBe(cacheB);
 

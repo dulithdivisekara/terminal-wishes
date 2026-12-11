@@ -62,27 +62,6 @@ const BIRTHDAY_STEPS: MusicStep[] = [
 
 export const JUKEBOX_TRACKS: JukeboxTrack[] = [
   {
-    id: 'guitar-birthday',
-    title: 'Birthday Song (Guitar)',
-    kind: 'mp3',
-    localRelPath: 'assets/audio/sample-birthday.mp3',
-    bpm: 100,
-    steps: [
-      { notes: [60, 48], beats: 1.0, lyric: 'Guitar birthday wish melody' },
-      { notes: [62, 53], beats: 1.0 },
-      { notes: [64, 55], beats: 1.0 },
-      { notes: [65, 53], beats: 1.0 },
-      { notes: [67, 55], beats: 1.5, lyric: 'Happy birthday to you' },
-      { notes: [69, 57], beats: 1.5 },
-      { notes: [72, 60], beats: 2.0, lyric: 'Acoustic strings & warm wishes' },
-      { notes: [69, 57], beats: 1.0 },
-      { notes: [65, 53], beats: 1.0 },
-      { notes: [64, 52], beats: 1.5, lyric: 'Happy birthday to you!' },
-      { notes: [62, 55], beats: 1.5 },
-      { notes: [60, 48], beats: 2.0 },
-    ],
-  },
-  {
     id: 'birthday-box',
     title: 'Happy Birthday Box',
     kind: 'synth',
