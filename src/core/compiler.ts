@@ -66,7 +66,7 @@ export class WishCompiler {
       recipientUrl: meta.recipient_url || '',
       occasion: meta.occasion || 'birthday',
       targetDate: meta.target_date || '',
-      sender: meta.sender || 'Unahapuluwa',
+      sender: meta.sender || 'Dulith Divisekara',
       senderHandle: meta.sender_handle || '',
       senderUrl: meta.sender_url || '',
       githubUrl: meta.github_url || 'https://github.com/dulithdivisekara',

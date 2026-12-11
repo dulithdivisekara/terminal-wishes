@@ -35,7 +35,7 @@ import {
 
 describe('crypto', () => {
   it('encrypts and decrypts with OpenSSL PBKDF2 format', () => {
-    const secret = 'WISH_OK\nHappy Birthday Pinky!';
+    const secret = 'WISH_OK\nHappy Birthday Alex!';
     const pass = 'DEC01-BESTIE';
     const enc = encryptOpenSSL(secret, pass);
     const ok = decryptOpenSSL(enc, pass);
@@ -62,51 +62,40 @@ describe('crypto', () => {
 });
 
 describe('parser', () => {
-  it('parses frontmatter and sections from pinky_birthday.md', () => {
-    const wish = parseWishFile('wishes/pinky_birthday.md');
-    expect(wish.meta.recipient).toBe('Pinky');
+  it('parses frontmatter and sections from sample_birthday.md', () => {
+    const wish = parseWishFile('wishes/sample_birthday.md');
+    expect(wish.meta.recipient).toBe('Alex');
     expect(wish.meta.occasion).toBe('birthday');
     expect(wish.meta.target_date).toBe('2026-12-01');
     expect(wish.meta.theme).toBe('celebration');
     expect(wish.meta.animation_type).toBe('cake');
-    expect(wish.banner).toContain('PINKY');
-    expect(wish.meta.sender).toBe('Unahapuluwa');
-    expect(wish.meta.recipient_handle).toBe('dissanayakepinky');
+    expect(wish.banner).toContain('HAPPY BDAY DEMO');
+    expect(wish.meta.sender).toBe('Dulith Divisekara');
+    expect(wish.meta.recipient_handle).toBe('terminal-wishes');
     expect(wish.meta.sender_handle).toBe('dulithdivisekara');
     expect(wish.meta.github_url).toBe('https://github.com/dulithdivisekara');
     expect(wish.meta.version).toBe('v1.11.0');
     expect(wish.footer).toContain('Dulith Divisekara');
-    expect(wish.message).toContain('28th Birthday');
-    expect(wish.message).toContain('Senior Lecturer');
-    expect(wish.message).toContain('Unahapuluwa');
-    expect(wish.message).toContain('dup dup');
-    expect(wish.message).toContain('Obsidian notes');
-    expect(wish.message).toContain('resource person');
-    expect(wish.message).toContain('Happy 28th again, Eladena!');
+    expect(wish.message).toContain('Sample Birthday Template');
+    expect(wish.message).toContain('1 Note');
+    expect(wish.message).toContain('2 Wish Jar');
+    expect(wish.message).toContain('3 Quiz');
+    expect(wish.message).toContain('4 Release');
+    expect(wish.message).toContain('5 Show');
 
-    const romanticRe = /\b(love|loves|loved|loving|lovely|lover|beloved|romanc\w*|crush|soulmate|girlfriend|boyfriend)\b/i;
-    expect(wish.message).not.toMatch(romanticRe);
+    const personalRe = /pinky|shanthi|eladena|unahapuluwa|dissanayake|notion\.com/i;
+    expect(wish.message).not.toMatch(personalRe);
     const extrasSrc = fs.readFileSync(path.resolve(process.cwd(), 'src/player/extras.ts'), 'utf8');
     const playerSrc = fs.readFileSync(path.resolve(process.cwd(), 'src/player/WishPlayer.tsx'), 'utf8');
-    expect(extrasSrc).not.toMatch(romanticRe);
-    expect(playerSrc).not.toMatch(romanticRe);
-    expect(extrasSrc).toContain('Shanthi Akka');
-    expect(extrasSrc).toContain('Queen Elizabeth');
-    expect(extrasSrc).toContain('Ala goniya');
-    expect(extrasSrc).toContain('iOS 18');
-    expect(extrasSrc).toContain('Lumos Maxima');
-    expect(extrasSrc).toContain('Sri Number Wandiya');
-    expect(extrasSrc).toContain('https://app.notion.com/p/2026-10-10-63d58c36fe2c8321ac4e81bc905e13f5');
-    expect(playerSrc).not.toContain('3 Voucher');
-    expect(playerSrc).not.toContain('Dec 01 Edition');
-    expect(playerSrc).not.toContain('DEC 01 SPECIAL');
-    expect(playerSrc).not.toContain('{ICONS.star} 28th Birthday Shanthi Akka Quiz');
+    expect(extrasSrc).not.toMatch(personalRe);
+    expect(playerSrc).not.toMatch(personalRe);
+    expect(extrasSrc).toContain('16-bit PCM WAV');
+    expect(extrasSrc).toContain('https://github.com/dulithdivisekara/terminal-wishes');
 
-    // Release tab must be purely professional project details (zero personal data)
+    // Release tab must be purely professional project details
     const releaseText = `${RELEASE_CHANGELOG.map((r) => `${r.tag} ${r.summary}`).join('\n')}\n${SECRET_DECODER_TEXT}`;
     expect(releaseText).toContain('terminal-wishes');
     expect(releaseText).toContain('Cloudflare');
-    expect(releaseText).not.toMatch(/pinky|shanthi|eladena|unahapuluwa/i);
   });
 
   it('falls back gracefully when no section headers are present', () => {
@@ -120,8 +109,8 @@ describe('banners', () => {
     const block = renderBlockBanner('HI');
     expect(block.split('\n').length).toBe(5);
 
-    const compact = renderCompactBanner('HI PINKY');
-    expect(compact).toContain('HI PINKY');
+    const compact = renderCompactBanner('HI DEMO');
+    expect(compact).toContain('HI DEMO');
     expect(compact.split('\n').length).toBe(3);
   });
 });
@@ -130,12 +119,12 @@ describe('compiler', () => {
   it('compiles open and encrypted wishes into valid bash, ps1, and html', () => {
     const tmpDir = fs.mkdtempSync(path.join(os.tmpdir(), 'tw-test-'));
     const compiler = new WishCompiler('terminal', 'web', tmpDir, 'dist');
-    const pinky = parseWishFile('wishes/pinky_birthday.md');
+    const sample = parseWishFile('wishes/sample_birthday.md');
 
-    const openRes = compiler.compile(pinky, 'pinky_open');
-    expect(openRes.shPath).toContain(path.join('terminal', 'pinky_open.sh'));
-    expect(openRes.ps1Path).toContain(path.join('terminal', 'pinky_open.ps1'));
-    expect(openRes.htmlPath).toContain(path.join('web', 'pinky_open.html'));
+    const openRes = compiler.compile(sample, 'sample_open');
+    expect(openRes.shPath).toContain(path.join('terminal', 'sample_open.sh'));
+    expect(openRes.ps1Path).toContain(path.join('terminal', 'sample_open.ps1'));
+    expect(openRes.htmlPath).toContain(path.join('web', 'sample_open.html'));
     expect(fs.existsSync(openRes.shPath)).toBe(true);
     expect(fs.existsSync(openRes.ps1Path)).toBe(true);
     expect(fs.existsSync(openRes.htmlPath)).toBe(true);
@@ -157,19 +146,19 @@ describe('compiler', () => {
 
     // Encrypted compile
     const encWish = {
-      ...pinky,
-      meta: { ...pinky.meta, encrypted: true, passcode: 'DEC01', hint: 'Her birthday' },
+      ...sample,
+      meta: { ...sample.meta, encrypted: true, passcode: 'DEC01', hint: 'Sample hint' },
     };
-    const encRes = compiler.compile(encWish, 'pinky_enc');
+    const encRes = compiler.compile(encWish, 'sample_enc');
     execFileSync('bash', ['-n', encRes.shPath]);
     const encSh = fs.readFileSync(encRes.shPath, 'utf8');
     expect(encSh).toContain('IS_ENCRYPTED="true"');
-    expect(encSh).toContain('Her birthday');
+    expect(encSh).toContain('Sample hint');
   });
 
   it('renders pastel gradient text for celebration theme', () => {
     const pal = getPalette('celebration');
-    const grad = renderGradientLine('HAPPY BDAY PINKY', pal.gradient);
+    const grad = renderGradientLine('HAPPY BDAY DEMO', pal.gradient);
     expect(grad).toContain('H');
     expect(grad).toContain('Y');
   });
@@ -201,7 +190,7 @@ describe('compiler', () => {
     const shimmer = shimmerGradientBlock('HI', 2, [[255, 143, 171], [142, 202, 230]]);
     expect(shimmer).toContain('H');
 
-    const sleek = renderSleekPixelBanner('HAPPY BDAY PINKY', 0, [[255, 143, 171], [142, 202, 230]], 94);
+    const sleek = renderSleekPixelBanner('HAPPY BDAY DEMO', 0, [[255, 143, 171], [142, 202, 230]], 94);
     expect(sleek.length).toBe(3);
 
     const cakePink = getPixelCakeFrame(0, false, 'celebration');
@@ -236,10 +225,6 @@ describe('icons, audio & extras', () => {
     expect(JUKEBOX_TRACKS[1].id).toBe('birthday-box');
     expect(JUKEBOX_TRACKS[1].kind).toBe('synth');
 
-    const mp3Path = path.resolve(process.cwd(), 'assets/audio/birthday-song-pinky.mp3');
-    expect(fs.existsSync(mp3Path)).toBe(true);
-    expect(fs.statSync(mp3Path).size).toBe(1475136);
-
     const wav = synthesizeWav(JUKEBOX_TRACKS[1].steps, JUKEBOX_TRACKS[1].bpm, 1);
     expect(wav.toString('ascii', 0, 4)).toBe('RIFF');
     expect(wav.toString('ascii', 8, 12)).toBe('WAVE');
@@ -267,19 +252,19 @@ describe('icons, audio & extras', () => {
     expect(full).toBe(SECRET_DECODER_TEXT);
 
     const cert = buildAsciiCertificate({
-      recipient: 'Pinky',
-      recipientHandle: 'dissanayakepinky',
+      recipient: 'Alex',
+      recipientHandle: 'terminal-wishes',
       targetDate: '2026-12-01',
-      sender: 'Unahapuluwa',
+      sender: 'Dulith Divisekara',
       senderHandle: 'dulithdivisekara',
-      messageText: 'Happy Birthday Pinky!',
+      messageText: 'Happy Birthday Alex!',
       pinnedWishes: ['Zero merge conflicts all year!'],
       claimedTreat: 'Iced Coffee / Boba Run',
-      claimCode: 'PINKY-DEC01-1234',
-      footer: 'Signed: Dulith Divisekara  •  Dec 01 Edition',
+      claimCode: 'DEMO-DEC01-1234',
+      footer: 'Signed: Dulith Divisekara  •  Sample Birthday Template',
     });
     expect(cert).toContain('PINNED WISH JAR HIGHLIGHTS');
-    expect(cert).toContain('PINKY-DEC01-1234');
+    expect(cert).toContain('DEMO-DEC01-1234');
 
     const wrapped = wrapNoteText(
       'Since you are the one person I know who would genuinely smile at getting a birthday card straight inside a terminal.',
@@ -291,7 +276,7 @@ describe('icons, audio & extras', () => {
 
     const jb = new AudioJukebox();
     const g0 = jb.getGeneration();
-    jb.startTrack(JUKEBOX_TRACKS[0], 'https://pinky.dulith.me/audio/birthday-song-pinky.mp3');
+    jb.startTrack(JUKEBOX_TRACKS[0], 'https://demo.dulith.me/audio/sample-birthday.mp3');
     jb.startTrack(JUKEBOX_TRACKS[1]);
     expect(jb.getGeneration()).toBeGreaterThan(g0 + 1);
     expect(jb.getActiveChildCount()).toBeLessThanOrEqual(1);
@@ -300,16 +285,16 @@ describe('icons, audio & extras', () => {
     expect(jb.isPlaying()).toBe(false);
 
     // Persistent MP3 cache path is hash-keyed by URL and stable across calls
-    const cacheA = getPersistentAudioCachePath('guitar-birthday', 'https://pinky.dulith.me/audio/birthday-song-pinky.mp3');
-    const cacheB = getPersistentAudioCachePath('guitar-birthday', 'https://pinky.dulith.me/audio/other.mp3');
+    const cacheA = getPersistentAudioCachePath('guitar-birthday', 'https://demo.dulith.me/audio/sample-birthday.mp3');
+    const cacheB = getPersistentAudioCachePath('guitar-birthday', 'https://demo.dulith.me/audio/other.mp3');
     expect(cacheA).toContain('guitar-birthday-');
     expect(cacheA.endsWith('.mp3')).toBe(true);
     expect(cacheA).not.toBe(cacheB);
 
     // Year-aware countdown behavior on and after target date
-    expect(formatCountdown('2026-12-01', new Date(2026, 11, 1, 10, 0, 0))).toBe('Happy 28th Birthday Today!');
-    expect(formatCountdown('2026-12-01', new Date(2026, 11, 2, 10, 0, 0))).toBe('Chapter 28 Unlocked • Dec 01');
-    expect(formatCountdown('2026-12-01', new Date(2027, 11, 1, 10, 0, 0))).toBe('Chapter 28 Unlocked • Dec 01');
+    expect(formatCountdown('2026-12-01', new Date(2026, 11, 1, 10, 0, 0))).toBe('Happy Birthday Today!');
+    expect(formatCountdown('2026-12-01', new Date(2026, 11, 2, 10, 0, 0))).toBe('Celebration Unlocked!');
+    expect(formatCountdown('2026-12-01', new Date(2027, 11, 1, 10, 0, 0))).toBe('Celebration Unlocked!');
 
     // Confetti ribbon & sparkle chars must be strictly 1 cell wide to prevent card wrapping
     for (const ch of [...RIBBON_CHARS, ...CONFETTI_CHARS]) {
@@ -334,11 +319,11 @@ describe('cross-pc portability & fallback templates', () => {
   });
 
   it('compiles portable bash/powershell scripts, passes bash -n, and builds clean general portal HTML', () => {
-    const wish = parseWishFile('wishes/pinky_birthday.md');
+    const wish = parseWishFile('wishes/sample_birthday.md');
     const tmpDir = fs.mkdtempSync(path.join(os.tmpdir(), 'tw-port-'));
     try {
       const compiler = new WishCompiler('terminal', 'web', tmpDir, 'dist');
-      const res = compiler.compile(wish, 'pinky_test');
+      const res = compiler.compile(wish, 'sample_test');
       const sh = fs.readFileSync(res.shPath, 'utf8');
       const ps1 = fs.readFileSync(res.ps1Path, 'utf8');
       const html = fs.readFileSync(res.htmlPath, 'utf8');
@@ -378,9 +363,6 @@ describe('cross-pc portability & fallback templates', () => {
       // General Liquid Glass web portal checks (zero personal leak, refined copy & tab title)
       expect(html).not.toMatch(/happy\s+birthday/i);
       expect(html).not.toContain('Happy December');
-      expect(html).not.toContain('For Pinky');
-      expect(html).not.toContain('Unahapuluwa');
-      expect(html).not.toContain('dissanayakepinky');
       expect(html).not.toContain('Auto-Setup Mode');
       expect(html).not.toContain('Auto-checks dependencies');
       expect(html).not.toContain('macOS • Linux • Windows');
@@ -388,7 +370,7 @@ describe('cross-pc portability & fallback templates', () => {
       expect(html).toContain('https://terminal-wishes.dulith.me/og.png?v=v1.11.0');
       expect(html).toContain('/favicon.ico?v=v1.11.0');
       expect(html).toContain('/apple-touch-icon.png?v=v1.11.0');
-      expect(html).toContain('https://pinky.dulith.me');
+      expect(html).toContain('https://demo.dulith.me');
       expect(html).not.toContain('For loved ones');
       expect(html).toContain('themeToggleBtn');
       expect(html).toContain('theme-toggle');
@@ -436,28 +418,28 @@ describe('cross-pc portability & fallback templates', () => {
     expect(ghSocial.bytes).toBeLessThan(1024 * 1024);
   });
 
-  it('routes pinky CLI and terminal-wishes browser requests cleanly via Cloudflare Worker', async () => {
-    const wish = parseWishFile('wishes/pinky_birthday.md');
+  it('routes demo CLI and terminal-wishes browser requests cleanly via Cloudflare Worker', async () => {
+    const wish = parseWishFile('wishes/sample_birthday.md');
     const demoWish = parseWishFile('wishes/demo_portal.md');
     const compiler = new WishCompiler('terminal', 'web', 'build', 'dist');
-    compiler.compile(wish, 'pinky_birthday');
+    compiler.compile(wish, 'sample_birthday');
     compiler.compile(demoWish, 'demo_portal');
-    execFileSync('node', ['scripts/build-worker.mjs', 'pinky_birthday'], { stdio: 'pipe' });
+    execFileSync('node', ['scripts/build-worker.mjs', 'sample_birthday'], { stdio: 'pipe' });
 
     const workerMod = await import(pathToFileURL(path.resolve('cloudflare/worker.js')).href + `?v=${Date.now()}`);
     const worker = workerMod.default;
 
-    // curl on pinky.dulith.me -> 200 bash script with Pinky wish
-    const cliRes = await worker.fetch(new Request('https://pinky.dulith.me/', {
+    // curl on demo.dulith.me -> 200 bash script with sample birthday wish
+    const cliRes = await worker.fetch(new Request('https://demo.dulith.me/', {
       headers: { 'user-agent': 'curl/8.5.0', 'accept': '*/*' },
     }));
     expect(cliRes.status).toBe(200);
     expect(cliRes.headers.get('content-type')).toContain('text/plain');
     const cliText = await cliRes.text();
     expect(cliText).toContain('#!/usr/bin/env bash');
-    expect(cliText).toContain('Pinky');
+    expect(cliText).toContain('Alex');
 
-    // curl on terminal-wishes.dulith.me -> 200 public demo bash script with zero private data
+    // curl on terminal-wishes.dulith.me -> 200 public demo bash script
     const portalCliRes = await worker.fetch(new Request('https://terminal-wishes.dulith.me/', {
       headers: { 'user-agent': 'curl/8.5.0', 'accept': '*/*' },
     }));
@@ -466,18 +448,16 @@ describe('cross-pc portability & fallback templates', () => {
     const portalCliText = await portalCliRes.text();
     expect(portalCliText).toContain('#!/usr/bin/env bash');
     expect(portalCliText).toContain('Developer');
-    expect(portalCliText.toLowerCase()).not.toContain('pinky');
-    expect(portalCliText).not.toContain('dissanayakepinky');
 
-    // PowerShell on pinky.dulith.me -> 200 PowerShell script
-    const psRes = await worker.fetch(new Request('https://pinky.dulith.me/', {
+    // PowerShell on demo.dulith.me -> 200 PowerShell script
+    const psRes = await worker.fetch(new Request('https://demo.dulith.me/', {
       headers: { 'user-agent': 'Mozilla/5.0 (Windows NT; Windows NT 10.0) WindowsPowerShell/5.1.22621', 'accept': '*/*' },
     }));
     expect(psRes.status).toBe(200);
     expect(await psRes.text()).toContain('Find-Node18');
 
-    // Browser on pinky.dulith.me (any path) -> 302 redirect to terminal-wishes.dulith.me with Vary + no-store
-    const redirRes = await worker.fetch(new Request('https://pinky.dulith.me/', {
+    // Browser on demo.dulith.me (any path) -> 302 redirect to terminal-wishes.dulith.me with Vary + no-store
+    const redirRes = await worker.fetch(new Request('https://demo.dulith.me/', {
       headers: { 'user-agent': 'Mozilla/5.0', 'accept': 'text/html,application/xhtml+xml' },
     }));
     expect(redirRes.status).toBe(302);
@@ -485,14 +465,14 @@ describe('cross-pc portability & fallback templates', () => {
     expect(redirRes.headers.get('cache-control')).toBe('no-store');
     expect(redirRes.headers.get('vary')).toBe('Accept, User-Agent');
 
-    const redirAnyRes = await worker.fetch(new Request('https://pinky.dulith.me/unknown-path', {
+    const redirAnyRes = await worker.fetch(new Request('https://demo.dulith.me/unknown-path', {
       headers: { 'user-agent': 'Mozilla/5.0', 'accept': 'text/html' },
     }));
     expect(redirAnyRes.status).toBe(302);
     expect(redirAnyRes.headers.get('location')).toBe('https://terminal-wishes.dulith.me/');
 
-    // Preview bot on pinky.dulith.me -> 302 redirect to portal
-    const botRes = await worker.fetch(new Request('https://pinky.dulith.me/html', {
+    // Preview bot on demo.dulith.me -> 302 redirect to portal
+    const botRes = await worker.fetch(new Request('https://demo.dulith.me/html', {
       headers: { 'user-agent': 'WhatsApp/2.23.20 A' },
     }));
     expect(botRes.status).toBe(302);
@@ -506,7 +486,7 @@ describe('cross-pc portability & fallback templates', () => {
     expect(portalRes.headers.get('content-type')).toContain('text/html');
     const portalHtml = await portalRes.text();
     expect(portalHtml).toContain('<title>terminal-wishes | &gt;_</title>');
-    expect(portalHtml).toContain('curl -sL https://pinky.dulith.me | bash');
+    expect(portalHtml).toContain('curl -sL https://demo.dulith.me | bash');
     expect(portalHtml).toContain('/og.png?v=v1.11.0');
 
     // Icon & OG assets on portal host with cache-control + ETag 304 validation
@@ -526,14 +506,5 @@ describe('cross-pc portability & fallback templates', () => {
     const favRes = await worker.fetch(new Request('https://terminal-wishes.dulith.me/favicon.png'));
     expect(favRes.status).toBe(200);
     expect(favRes.headers.get('content-type')).toBe('image/png');
-
-    // Private guitar MP3 route: 200 audio/mpeg on pinky.dulith.me, 404 on portal host
-    const mp3PrivateRes = await worker.fetch(new Request('https://pinky.dulith.me/audio/birthday-song-pinky.mp3'));
-    expect(mp3PrivateRes.status).toBe(200);
-    expect(mp3PrivateRes.headers.get('content-type')).toBe('audio/mpeg');
-    expect((await mp3PrivateRes.arrayBuffer()).byteLength).toBe(1475136);
-
-    const mp3PublicRes = await worker.fetch(new Request('https://terminal-wishes.dulith.me/audio/birthday-song-pinky.mp3'));
-    expect(mp3PublicRes.status).toBe(404);
   });
 });

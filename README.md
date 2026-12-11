@@ -31,7 +31,7 @@
 
 ## Overview
 
-`terminal-wishes` pairs a responsive **Ink** (React for CLIs) authoring studio with separated **terminal wish runners** (`terminal/`) and a **Liquid Glass web portal** (`web/`). Authors write wishes in Markdown with YAML frontmatter, preview animations locally, compile clean target outputs into `build/terminal/` and `build/web/`, and publish via dual **Cloudflare Workers** domains (`terminal-wishes.dulith.me` and `pinky.dulith.me`) or an unlisted **GitHub Gist**.
+`terminal-wishes` pairs a responsive **Ink** (React for CLIs) authoring studio with separated **terminal wish runners** (`terminal/`) and a **Liquid Glass web portal** (`web/`). Authors write wishes in Markdown with YAML frontmatter, preview animations locally, compile clean target outputs into `build/terminal/` and `build/web/`, and publish via dual **Cloudflare Workers** domains (`terminal-wishes.dulith.me` and `demo.dulith.me`) or an unlisted **GitHub Gist**.
 
 Every compiled wish adapts dynamically to the recipient's terminal dimensions, binds `/dev/tty` (Bash) or `[Console]::ReadKey` (PowerShell) for keyboard input when piped from `curl` or `irm`, checks system dependencies automatically, installs portable user-space Node.js `v22.14.0` when needed without admin privileges, and falls back gracefully to native Bash or PowerShell rendering when offline or minimal.
 
@@ -40,18 +40,18 @@ Every compiled wish adapts dynamically to the recipient's terminal dimensions, b
 | Target | Command / Endpoint | Runtime Behavior | Key Features |
 | :--- | :--- | :--- | :--- |
 | **Author Studio** | `npm start` | Node.js 18+ with Ink | Responsive TUI, Wish Wizard, live Ink preview, Gist & Cloudflare deploy |
-| **Linux & macOS** | `curl -sL https://pinky.dulith.me \| bash` | Launches embedded Ink UI (`~/.local/node` if absent) or falls back cleanly to Bash 3.2+ | Interactive blow-out, 6-tab Bento card, PCM WAV music box, OSC 8 links, ASCII export |
-| **Windows** | `irm https://pinky.dulith.me \| iex` | Launches embedded Ink UI (`%LOCALAPPDATA%\Programs\tw-node` if absent) or falls back to PowerShell 5.1+ | Interactive blow-out, `.NET` AES-256 decryption, TLS 1.2 + ZipFile bootstrap |
+| **Linux & macOS** | `curl -sL https://demo.dulith.me \| bash` | Launches embedded Ink UI (`~/.local/node` if absent) or falls back cleanly to Bash 3.2+ | Interactive blow-out, 6-tab Bento card, PCM WAV music box, OSC 8 links, ASCII export |
+| **Windows** | `irm https://demo.dulith.me \| iex` | Launches embedded Ink UI (`%LOCALAPPDATA%\Programs\tw-node` if absent) or falls back to PowerShell 5.1+ | Interactive blow-out, `.NET` AES-256 decryption, TLS 1.2 + ZipFile bootstrap |
 | **Web Portal** | `https://terminal-wishes.dulith.me` | Liquid Glass portal (`terminal-wishes \| >_`) | Liquid Glass theme toggle (Auto / Light / Dark), draggable optical Snell-refraction OS pill, frosted glass cards, one-click command copy, OG card |
 
 ### Cloudflare Worker Route Map
 
 | Host / Path | Content-Type / Status | Response |
 | :--- | :--- | :--- |
-| `pinky.dulith.me/` or `<any-path>` (Browser / Preview Bot) | `302` (`Cache-Control: no-store`, `Vary: Accept, User-Agent`) | Redirects browser and link-preview visits cleanly to `https://terminal-wishes.dulith.me/` |
-| `pinky.dulith.me/`, `/sh`, `/bash`, `/setup` (CLI) | `text/plain` | Private Bash wish script compiled from `wishes/pinky_birthday.md` |
+| `demo.dulith.me/` or `<any-path>` (Browser / Preview Bot) | `302` (`Cache-Control: no-store`, `Vary: Accept, User-Agent`) | Redirects browser and link-preview visits cleanly to `https://terminal-wishes.dulith.me/` |
+| `demo.dulith.me/`, `/sh`, `/bash`, `/setup` (CLI) | `text/plain` | Private Bash wish script compiled from `wishes/sample_birthday.md` |
 | `terminal-wishes.dulith.me/` (CLI) | `text/plain` | Universal public showcase wish compiled from `wishes/demo_portal.md` (zero personal data) |
-| `/ps1`, `/win`, `/windows`, `/setup.ps1` | `text/plain` | Host-isolated PowerShell wish script (`pinky_birthday` on `pinky`, showcase on `terminal-wishes`) |
+| `/ps1`, `/win`, `/windows`, `/setup.ps1` | `text/plain` | Host-isolated PowerShell wish script (`sample_birthday` on `demo`, showcase on `terminal-wishes`) |
 | `terminal-wishes.dulith.me/` or `/html` (Browser) | `text/html` | General Liquid Glass web portal compiled from `web/index.html` |
 | `/favicon.png`, `/favicon.ico`, `/apple-touch-icon.png` | `image/png`, `image/x-icon` | Derived matte `>_` icons served from `web/assets/` |
 | `/og.png`, `/og-image.png` | `image/png` (`max-age=300`, `ETag`) | 1200x630 redacted Open Graph preview card served from `web/assets/og-card.png` |
@@ -67,7 +67,7 @@ graph TD
     F --> G
     H[web/assets/* Icons & OG Card] --> G
     G --> I[terminal-wishes.dulith.me Portal]
-    G --> J[pinky.dulith.me curl / irm Wish CLI]
+    G --> J[demo.dulith.me curl / irm Wish CLI]
 ```
 
 ## Project Structure
@@ -120,7 +120,7 @@ graph TD
 │       └── og-card.png             # 1200x630 Open Graph portal share card
 ├── wishes/
 │   ├── demo_portal.md              # Public showcase wish served on terminal-wishes.dulith.me CLI
-│   ├── pinky_birthday.md           # Configured flagship Dec 1 wish (v1.11.0)
+│   ├── sample_birthday.md           # Sample birthday showcase wish (v1.11.0)
 │   └── templates/                  # Starter wish templates
 └── tests/
     └── terminal_wishes.test.ts     # Vitest unit, compiler, Worker route, and portal suite
@@ -128,12 +128,12 @@ graph TD
 
 ## Configuration
 
-### Wish Frontmatter (`wishes/pinky_birthday.md`)
+### Wish Frontmatter (`wishes/sample_birthday.md`)
 
 | Key | Current Value | Purpose |
 | :--- | :--- | :--- |
-| `recipient`, `recipient_handle`, `recipient_url` | `Pinky`, `dissanayakepinky`, Instagram URL | Recipient display name and OSC 8 footer link |
-| `sender`, `sender_handle`, `sender_url` | `Unahapuluwa`, `dulithdivisekara`, Instagram URL | Sender signature and footer profile link |
+| `recipient`, `recipient_handle`, `recipient_url` | `Alex`, `terminal-wishes`, Instagram URL | Recipient display name and OSC 8 footer link |
+| `sender`, `sender_handle`, `sender_url` | `Dulith Divisekara`, `dulithdivisekara`, Instagram URL | Sender signature and footer profile link |
 | `occasion`, `target_date` | `birthday`, `2026-12-01` | Occasion theme and live countdown target |
 | `theme`, `animation_type` | `celebration`, `cake` | Default truecolor palette and pixel-art scene |
 | `typing_speed`, `cadence_jitter` | `0.025`, `true` | Typewriter pacing with human-cadence variance |
@@ -144,13 +144,13 @@ graph TD
 ### Cloudflare Worker (`cloudflare/wrangler.toml`)
 
 ```toml
-name = "terminal-wishes-pinky-birthday"
+name = "terminal-wishes-sample-birthday"
 main = "worker.js"
 compatibility_date = "2026-11-01"
 
 routes = [
   { pattern = "terminal-wishes.dulith.me", custom_domain = true },
-  { pattern = "pinky.dulith.me", custom_domain = true }
+  { pattern = "demo.dulith.me", custom_domain = true }
 ]
 ```
 
@@ -194,16 +194,16 @@ npm start
 node dist/cli.js list
 
 # Build into build/terminal/*.{sh,ps1} and build/web/*.html
-node dist/cli.js build wishes/pinky_birthday.md
+node dist/cli.js build wishes/sample_birthday.md
 
 # Live terminal preview
-node dist/cli.js preview wishes/pinky_birthday.md
+node dist/cli.js preview wishes/sample_birthday.md
 
 # Compile Worker assets and deploy to dual custom Cloudflare domains
-node dist/cli.js deploy wishes/pinky_birthday.md --domain terminal-wishes.dulith.me,pinky.dulith.me
+node dist/cli.js deploy wishes/sample_birthday.md --domain terminal-wishes.dulith.me,demo.dulith.me
 
 # Publish to secret GitHub Gist
-node dist/cli.js publish wishes/pinky_birthday.md
+node dist/cli.js publish wishes/sample_birthday.md
 
 # Permanently delete a published Gist
 node dist/cli.js burn <gist_id_or_url>

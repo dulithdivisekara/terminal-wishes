@@ -17,8 +17,8 @@ Contributions, new wish templates, and cross-platform player improvements are we
    ```
 3. Verify any changes to `terminal/bash_player.sh` with `bash -n` after compiling a sample wish:
    ```bash
-   node dist/cli.js build wishes/pinky_birthday.md
-   bash -n build/terminal/pinky_birthday.sh
+   node dist/cli.js build wishes/sample_birthday.md
+   bash -n build/terminal/sample_birthday.sh
    ```
 
 ## Guidelines

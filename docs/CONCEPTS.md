@@ -5,7 +5,7 @@
 
 ## Overview
 
-`terminal-wishes` is an interactive, responsive terminal studio built with TypeScript, React, and Ink (`vadimdemedes/ink`) that lets authors craft, preview, compile, and publish animated terminal wishes—delivered to recipients via a single zero-dependency `curl` (Linux/macOS) or `irm` (Windows) command. The flagship wish is a Dec 1 best-friend birthday experience for Pinky, featuring an IT-nerd boot sequence, flickering ASCII cake candles, interactive candle blow-out, confetti/fireworks, and a typewriter birthday message.
+`terminal-wishes` is an interactive, responsive terminal studio built with TypeScript, React, and Ink (`vadimdemedes/ink`) that lets authors craft, preview, compile, and publish animated terminal wishes—delivered to recipients via a single zero-dependency `curl` (Linux/macOS) or `irm` (Windows) command. The flagship demo wish is a birthday experience featuring an IT-nerd boot sequence, flickering ASCII cake candles, interactive candle blow-out, confetti/fireworks, and a typewriter birthday message.
 
 ## Analysis
 
@@ -20,7 +20,7 @@ Goldfish multi-lens review identified three critical constraints and their resol
   * TypeScript + React + Ink interactive & responsive TUI (`terminal-wishes`).
   * Multi-OS zero-dependency compiled players (`.sh` for Linux/macOS, `.ps1` for Windows, `.html` web CRT fallback).
   * Interactive 4-stage birthday experience (optional passcode unlock, flickering candles + interactive blow-out, smoke-wisp wish moment, fireworks/confetti + typewriter message).
-  * Flagship Dec 1 best-friend birthday wish for Pinky (`wishes/pinky_birthday.md`).
+  * Sample birthday wish showcase (`wishes/sample_birthday.md`).
   * Additional curated templates (celebration, graduation/milestone, thank-you) + custom wish wizard in Ink.
   * GitHub repository rebrand/update to `dulithdivisekara/terminal-wishes`, minimalist `README.md`, `LICENSE`, `CONTRIBUTING.md`, `SECURITY.md`, `docs/`, and `v1.0.0` tag.
 * **Out-of-Scope Non-Goals:**

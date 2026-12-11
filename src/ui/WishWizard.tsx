@@ -110,7 +110,7 @@ Transmitted via terminal-wishes | Status: 200 OK
               value={recipient}
               onChange={setRecipient}
               onSubmit={() => setStep('occasion')}
-              placeholder="Pinky"
+              placeholder="Alex"
             />
           </Box>
         )}

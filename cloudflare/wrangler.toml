@@ -1,8 +1,8 @@
-name = "terminal-wishes-pinky-birthday"
+name = "terminal-wishes-sample-birthday"
 main = "worker.js"
 compatibility_date = "2026-11-01"
 
 routes = [
   { pattern = "terminal-wishes.dulith.me", custom_domain = true },
-  { pattern = "pinky.dulith.me", custom_domain = true }
+  { pattern = "demo.dulith.me", custom_domain = true }
 ]

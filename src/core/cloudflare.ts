@@ -15,7 +15,7 @@ export interface DeployResult {
 
 export function deployCloudflareWorker(
   wishName: string,
-  domainArg = 'terminal-wishes.dulith.me,pinky.dulith.me'
+  domainArg = 'terminal-wishes.dulith.me,demo.dulith.me'
 ): DeployResult {
   const parsed = domainArg
     .split(',')

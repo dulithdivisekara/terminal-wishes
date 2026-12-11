@@ -55,11 +55,11 @@ Usage:
     const passIdx = args.indexOf('--passcode');
     const overridePass = passIdx !== -1 ? args[passIdx + 1] : undefined;
     const domIdx = args.indexOf('--domain');
-    let domain = 'terminal-wishes.dulith.me,pinky.dulith.me';
+    let domain = 'terminal-wishes.dulith.me,demo.dulith.me';
     if (domIdx !== -1) {
       const next = args[domIdx + 1];
       if (!next || next.startsWith('--')) {
-        console.error('Error: --domain requires a domain name (e.g. terminal-wishes.dulith.me,pinky.dulith.me).');
+        console.error('Error: --domain requires a domain name (e.g. terminal-wishes.dulith.me,demo.dulith.me).');
         process.exit(1);
       }
       domain = next;

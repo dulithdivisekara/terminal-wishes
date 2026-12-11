@@ -76,18 +76,18 @@ export function formatCountdown(targetDate?: string, now = new Date()): string {
     now.getMonth() === target.getMonth() &&
     now.getDate() === target.getDate()
   ) {
-    return 'Happy 28th Birthday Today!';
+    return 'Happy Birthday Today!';
   }
   const diff = target.getTime() - now.getTime();
   if (diff <= 0) {
-    return 'Chapter 28 Unlocked • Dec 01';
+    return 'Celebration Unlocked!';
   }
   const totalSec = Math.floor(diff / 1000);
   const d = Math.floor(totalSec / 86400);
   const h = Math.floor((totalSec % 86400) / 3600);
   const m = Math.floor((totalSec % 3600) / 60);
   const s = totalSec % 60;
-  return `${d}d ${String(h).padStart(2, '0')}h ${String(m).padStart(2, '0')}m ${String(s).padStart(2, '0')}s to Dec 01`;
+  return `${d}d ${String(h).padStart(2, '0')}h ${String(m).padStart(2, '0')}m ${String(s).padStart(2, '0')}s to go`;
 }
 
 export function makeConfettiRibbon(width: number, tick: number, colors: string[]): string {
@@ -431,20 +431,20 @@ export const WishPlayer: React.FC<{ payload: WishPayload; onExit?: () => void }>
   const saveKeepsake = () => {
     if (!FEATURE_FLAGS.keepsakeExport) return;
     try {
-      const target = path.join(os.homedir(), 'pinky-dec01-wish.txt');
+      const target = path.join(os.homedir(), 'terminal-wish-keepsake.txt');
       const pinnedWishes = pinnedJarIdxs.map((idx) => WISH_JAR_CARDS[idx]).filter(Boolean);
       const cert = buildAsciiCertificate({
         recipient: payload.recipient,
-        recipientHandle: (payload.recipientHandle || 'dissanayakepinky').replace(/^@+/, ''),
+        recipientHandle: (payload.recipientHandle || 'terminal-wishes').replace(/^@+/, ''),
         targetDate: payload.targetDate || '2026-12-01',
-        sender: payload.sender || 'Unahapuluwa',
+        sender: payload.sender || 'Dulith Divisekara',
         senderHandle: (payload.senderHandle || 'dulithdivisekara').replace(/^@+/, ''),
         messageText,
         pinnedWishes,
         footer: payload.footer || 'Signed: Dulith Divisekara',
       });
       fs.writeFileSync(target, cert, 'utf8');
-      showToast(`${ICONS.save} Saved ~/pinky-dec01-wish.txt`);
+      showToast(`${ICONS.save} Saved ~/terminal-wish-keepsake.txt`);
     } catch {
       showToast(`${ICONS.secret} Could not write keepsake file.`);
     }
@@ -530,7 +530,7 @@ export const WishPlayer: React.FC<{ payload: WishPayload; onExit?: () => void }>
         return;
       }
       if (lower === 'u' && FEATURE_FLAGS.secretToast) {
-        showToast(`${ICONS.star} Unahapuluwa alert: eat on time, less coffee & update from iOS 18!`);
+        showToast(`${ICONS.star} Easter egg unlocked! Press [K] for confetti or [E] to save!`);
         return;
       }
       if (lower === 'r') {
@@ -666,9 +666,9 @@ export const WishPlayer: React.FC<{ payload: WishPayload; onExit?: () => void }>
 
   const navDivider = '─'.repeat(Math.max(20, rightW - 6));
   const leftDivider = '─'.repeat(leftW - 4);
-  const senderName = payload.sender || 'Unahapuluwa';
+  const senderName = payload.sender || 'Dulith Divisekara';
   const senderHandle = (payload.senderHandle || 'dulithdivisekara').replace(/^@+/, '');
-  const recipientHandle = (payload.recipientHandle || 'dissanayakepinky').replace(/^@+/, '');
+  const recipientHandle = (payload.recipientHandle || 'terminal-wishes').replace(/^@+/, '');
   const versionStr = payload.version || 'v1.11.0';
   const githubTarget = payload.githubUrl || 'https://github.com/dulithdivisekara';
 
@@ -709,10 +709,10 @@ export const WishPlayer: React.FC<{ payload: WishPayload; onExit?: () => void }>
 
   const quizRank =
     quizScore === QUIZ_QUESTIONS.length
-      ? 'Eladenak'
+      ? 'Grand Champion'
       : quizScore >= 2
-        ? 'Buriyak'
-        : 'Gandayek';
+        ? 'Honor Roll'
+        : 'Good Effort';
 
   return (
     <Box
@@ -949,7 +949,7 @@ export const WishPlayer: React.FC<{ payload: WishPayload; onExit?: () => void }>
                 paddingX={1}
                 paddingY={isShort ? 0 : 1}
               >
-                <Text>{renderGradientLine('28TH BIRTHDAY EDITION', palette.gradient)}</Text>
+                <Text>{renderGradientLine('SAMPLE WISH EDITION', palette.gradient)}</Text>
                 <Box flexDirection="column" alignItems="center" marginY={1}>
                   {cakeLines.map((line, i) => (
                     <Text key={i}>{line}</Text>
@@ -981,7 +981,7 @@ export const WishPlayer: React.FC<{ payload: WishPayload; onExit?: () => void }>
                   </Box>
                   <Box justifyContent="space-between">
                     <Text color={palette.secondaryHex}>{ICONS.calendar} Date</Text>
-                    <Text color={palette.accentHex}>Dec 01</Text>
+                    <Text color={palette.accentHex}>{payload.targetDate || '2026-12-01'}</Text>
                   </Box>
                   <Box justifyContent="space-between">
                     <Text color={palette.secondaryHex}>{ICONS.palette} Theme</Text>
@@ -1073,7 +1073,7 @@ export const WishPlayer: React.FC<{ payload: WishPayload; onExit?: () => void }>
                 {tab === 2 && (
                   <Box flexDirection="column" gap={1}>
                     <Text bold color="#CDB4DB">
-                      28th Birthday Shanthi Akka Quiz
+                      Interactive Terminal-Wishes Quiz
                     </Text>
                     {!quizDone ? (
                       <Box flexDirection="column" gap={1}>
@@ -1129,7 +1129,7 @@ export const WishPlayer: React.FC<{ payload: WishPayload; onExit?: () => void }>
                       {decodeProgress >= 1 ? (
                         <Text bold color={palette.accentHex}>
                           {osc8Link(
-                            `${ICONS.secret} Click here for another secret`,
+                            `${ICONS.secret} Click here to view the GitHub repository`,
                             SECRET_JOURNAL_URL
                           )}
                         </Text>

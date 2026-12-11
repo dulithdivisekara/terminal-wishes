@@ -6,21 +6,20 @@ export const FEATURE_FLAGS = {
   audioJukebox: true,    // [M] Play/Pause music box, [J] cycle tracks + live lyrics
   wishJarPinning: true,  // Tab 2: [P] pin favorite wishes into keepsake export
   treatVoucher: false,   // Removed voucher tab
-  miniQuiz: true,        // Tab 3: funny 4-question Shanthi Akka quiz + rank badge
+  miniQuiz: true,        // Tab 3: interactive 5-question trivia quiz + rank badge
   releaseNotes: true,    // Tab 4: v1.11.0 terminal-wishes Changelog + [D] Signature decoder
   fireworksShow: true,   // Tab 5: 2x4 Braille physics fireworks + [K] universal confetti burst
-  keepsakeExport: true,  // [E] Bordered ASCII certificate saved to ~/pinky-dec01-wish.txt
-  secretToast: true,     // [U] Unahapuluwa toast
+  keepsakeExport: true,  // [E] Bordered ASCII certificate saved to ~/terminal-wish-keepsake.txt
+  secretToast: true,     // [U] Secret toast
 } as const;
 
 export const WISH_JAR_CARDS = [
-  'Official reminder: stop drinking so much coffee, or poop might literally get stuck in your butt!',
-  'You keep calling yourself "slim": yeah right, slim like an Ala goniya!',
-  'Still running iOS 18 on an iPhone 16 that supports iOS 27? Peak grandma energy at 28!',
-  'Please engineer a crane system to carry your massive bag from uni to the boarding house.',
-  'Say hi to your absolute bestie Queen Elizabeth today (we all know how much you adore her).',
-  'Ace your Master’s finals, Shanthi Akka! We are holding you to that Senior Lecturer easy-exam promise!',
-  'Found out later you are an extreme Harry Potter fan (not my thing at all, I know zero about it). Still, try saying "Lumos", "Lumos Maxima", and "Nox" to Siri on your iPhone. Bet you didn\'t know Siri knows those!',
+  '1 Note: Write your wish in simple Markdown with YAML frontmatter for recipient, theme, and typing speed.',
+  '2 Wish Jar: Add bonus inside jokes, reminders, or memories here. Press [P] to pin favorites to the keepsake file!',
+  '3 Quiz: Customize 5 multiple-choice trivia questions with witty feedback and custom rank badges.',
+  '4 Release: Press [D] to run the live hex-to-ASCII build signature decoder and reveal a clickable OSC 8 hyperlink.',
+  '5 Show: Launch real-time 2x4 Braille physics fireworks with [SPACE]/[F] or trigger [K] confetti from any tab.',
+  'Audio Jukebox: Built-in 16-bit PCM WAV synthesizer works offline on macOS, Linux, and Windows with zero dependencies!',
 ];
 
 export interface TreatOption {
@@ -31,7 +30,7 @@ export interface TreatOption {
 export const TREAT_OPTIONS: TreatOption[] = [
   { name: 'Proper On-Time Meal Treat', note: 'Mandatory: no skipping lunch or dinner while working!' },
   { name: 'Post-Exam Iced Coffee & Cake', note: 'To celebrate acing your Master’s finals & Senior Lecturer goal' },
-  { name: 'Next Travel Pit-Stop Snack Box', note: 'Hand-picked fuel by Unahapuluwa for your next trip' },
+  { name: 'Next Travel Pit-Stop Snack Box', note: 'Hand-picked fuel for your next adventure' },
 ];
 
 export interface QuizQuestion {
@@ -44,63 +43,63 @@ export interface QuizQuestion {
 
 export const QUIZ_QUESTIONS: QuizQuestion[] = [
   {
-    q: '1/5: Who is the real boss of all nicknames?',
+    q: '1/5: How does terminal-wishes deliver wishes across macOS, Linux, and Windows?',
     opts: [
-      'A) Shanthi Akka',
-      'B) Eladena',
-      'C) Unahapuli',
+      'A) curl or PowerShell (irm)',
+      'B) Carrier pigeon',
+      'C) Floppy disk by mail',
     ],
     answer: 0,
-    okMsg: 'Shanthi Akka supremacy! Wadak na kiyala!',
-    failMsg: 'Apo na, Shanthi Akka thama number 1!',
+    okMsg: 'Spot on! One curl or irm command runs it anywhere.',
+    failMsg: 'Close, it actually runs via curl or PowerShell (irm)!',
   },
   {
-    q: '2/5: Who is Pinky’s #1 bestie forever?',
+    q: '2/5: Which key lets you cycle through the 5 color themes live?',
     opts: [
-      'A) Queen Elizabeth',
-      'B) Iced Coffee',
-      'C) Boarding house bed',
+      'A) [T] Theme',
+      'B) [Alt+F4]',
+      'C) Unplugging the router',
     ],
     answer: 0,
-    okMsg: 'Queen Elizabeth ekka tea ekak bonna yamu da?',
-    failMsg: 'Boruda? Obviously Queen Elizabeth ne!',
+    okMsg: 'Correct! Celebration, Aurora, Cyberpunk, Amber, and Matrix.',
+    failMsg: 'Hint: it starts with T — press [T] anytime!',
   },
   {
-    q: '3/5: How "slim" is Shanthi Akka really?',
+    q: '3/5: How does the built-in music box work without external MP3s?',
     opts: [
-      'A) Gas koora wage',
-      'B) Ala goniya wage',
-      'C) Hulan gahapu baloon ekak',
+      'A) Magic elves in the terminal',
+      'B) 16-bit PCM WAV synthesis',
+      'C) Morse code beeps',
     ],
     answer: 1,
-    okMsg: 'Hariyata hari! Certified Ala goniya!',
-    failMsg: 'Boru kiyanna epa, Ala goniya thama!',
+    okMsg: 'Verified! Pure 16-bit PCM WAV synthesized in Node.js.',
+    failMsg: 'Nice try — it synthesizes 16-bit PCM WAV audio on the fly!',
   },
   {
-    q: '4/5: Why is your iPhone 16 still on iOS 18?',
+    q: '4/5: What happens when you press [E] inside the wish card?',
     opts: [
-      'A) Storage na bag eka wage',
-      'B) Wayasata yanna baya nisaa',
-      'C) Update karanna amathaka una',
+      'A) Orders a pizza',
+      'B) Saves a UTF-8 ASCII keepsake certificate',
+      'C) Deletes System32',
     ],
     answer: 1,
-    okMsg: 'Update karanna grandma! Happy 28th!',
-    failMsg: 'Update ekak danna dan, wayasa 28i ne!',
+    okMsg: 'Saved! Keepsakes include your note and pinned Wish Jar cards.',
+    failMsg: 'Actually [E] saves a neat UTF-8 ASCII keepsake certificate!',
   },
   {
-    q: '5/5: Do you agree: "Shanthi Akka = Sri Number Wandiya 🚗"?',
+    q: '5/5: Do you agree that terminal-based birthday wishes are awesome?',
     opts: [
-      'A) Ow',
-      'B) Aniwaryenma Ow',
-      'C) Ow (Na kiyanna ba!)',
+      'A) Yes',
+      'B) Definitely Yes',
+      'C) 100% Yes (No option to say No!)',
     ],
     answer: -1,
-    okMsg: 'Hari ehenam! Certified Sri Number Wandiya 🚗!',
-    failMsg: 'Hari ehenam! Certified Sri Number Wandiya 🚗!',
+    okMsg: 'Unanimous verdict! Welcome to terminal-wishes!',
+    failMsg: 'Unanimous verdict! Welcome to terminal-wishes!',
   },
 ];
 
-export const SECRET_JOURNAL_URL = 'https://app.notion.com/p/2026-10-10-63d58c36fe2c8321ac4e81bc905e13f5';
+export const SECRET_JOURNAL_URL = 'https://github.com/dulithdivisekara/terminal-wishes';
 
 export interface ChangelogEntry {
   tag: string;
@@ -179,7 +178,7 @@ export interface CertificateOptions {
 }
 
 /**
- * Formats a clean UTF-8 bordered birthday certificate for ~/pinky-dec01-wish.txt.
+ * Formats a clean UTF-8 bordered birthday certificate for ~/terminal-wish-keepsake.txt.
  */
 export function buildAsciiCertificate(opts: CertificateOptions): string {
   const w = 64;
